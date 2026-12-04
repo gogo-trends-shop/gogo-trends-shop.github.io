@@ -190,6 +190,13 @@ h4{margin:6px 0 0;font-size:16px}
 .rpbar2{display:flex;justify-content:space-between;gap:8px;margin:8px 0;font-weight:900;font-size:12px;flex-wrap:wrap}
 @media print{body.rpp *{visibility:hidden!important}body.rpp #rpArea,body.rpp #rpArea *{visibility:visible!important}body.rpp #rpArea{position:absolute;top:0;right:0;left:0;background:#fff;padding:4mm}body.rpp #rpArea .rpw{overflow:visible;border:0}body.rpp #rpT{min-width:0;font-size:9px}body.rpp #rpT th{background:#eee}}
 </style>
+<style>
+.lb svg{width:var(--lbw,100%)!important;height:var(--lbh,90px)!important;flex:0 0 auto!important}
+.lb .no{font:700 3.2mm/1 "Courier New",monospace}
+#lbls.a4{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:0;width:210mm;min-height:297mm;background:#fff}
+#lbls.a4 .lb{box-shadow:0 0 0 1px #ccc;break-after:auto;page-break-after:auto}
+@media print{body.plbl.a4p #lbls{width:210mm;min-height:0;display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start}}
+</style>
 </head>
 <body>
 <div id="lblv"><div class="tb"><b id="lbn"></b><button id="lbp" class="pri">طباعة</button><button id="lbb">رجوع</button></div><div id="lbls"></div></div>
@@ -432,16 +439,23 @@ function c128(t){var v=[],i,m;if(/^\d+$/.test(t)){if(t.length%2===0){v.push(105)
 m=v[0];for(i=1;i<v.length;i++)m+=v[i]*i;v.push(m%103);return v.map(function(x){return C128[x]}).join("")+"1100011101011"}
 function bcSvg(t){var b=c128(t),q=10,n=b.length+2*q,d="",i=0,j;while(i<b.length){if(b[i]==="1"){j=i;while(j<b.length&&b[j]==="1")j++;d+="M"+(q+i)+" 0h"+(j-i)+"v1h-"+(j-i)+"z";i=j}else i++}
 return '<svg viewBox="0 0 '+n+' 1" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="'+d+'"/></svg>'}
-function lblHtml(p){var c=bcOf(p);return '<div class="lb"><div class="sh">'+esc(SET.name||"GOGO TRENDS")+'</div><div class="nm">'+esc(p.name)+'</div><div class="pr">'+fmt(p.price)+' ج</div>'+bcSvg(c)+'<div class="dg">'+esc(c)+'</div></div>'}
+function lblHtml(p){var c=bcOf(p);return '<div class="lb"><div class="sh">'+esc(SET.name||"GOGO TRENDS")+'</div><div class="nm">'+esc(p.name)+'</div>'+(window.lblNum?'<div class="no">#'+p.id+'</div>':'')+'<div class="pr">'+((p.price===''||p.price==null||isNaN(parseFloat(p.price)))?'بدون سعر':fmt(p.price)+' ج')+'</div>'+bcSvg(c)+'<div class="dg">'+esc(c)+'</div></div>'}
 function lblH(){var h=parseFloat(localStorage.getItem("jp-lblh"));return h>=20&&h<=120?h:40}
-function lblShow(ids,copies){var h=lblH(),a=[];ids.forEach(function(id){var p=byId[id];if(p)for(var k=0;k<copies;k++)a.push(lblHtml(p))});if(!a.length){toast("اختار صنف الأول");return}
-$("#lbls").style.setProperty("--lh",h+"mm");$("#lbls").innerHTML=a.join("");$("#lbn").textContent=a.length+" ملصق · عرض 80 مم · طول "+h+" مم";$("#lblv").classList.add("on");closeM();window.lblIds=ids}
+function lblCfg(id,d){var e=document.getElementById(id);return e?e.value:d}
+function lblShow(ids,copies){var h=parseFloat(lblCfg("lHh",lblH()))||40,w=parseFloat(lblCfg("lWw",72))||72,bh=parseFloat(lblCfg("lBh",90))||90,bw=parseFloat(lblCfg("lBw",180))||180,lf=parseFloat(lblCfg("lLf",30))||0,tp=parseFloat(lblCfg("lTp",8))||0,pap=lblCfg("lPap","lbl");
+window.lblNum=!!(document.getElementById("lNum")&&document.getElementById("lNum").checked);window.lblPaper=pap;
+var a=[];ids.forEach(function(id){var p=byId[id];if(p)for(var k=0;k<copies;k++)a.push(lblHtml(p))});if(!a.length){toast("اختار صنف الأول");return}
+var L=$("#lbls");L.style.setProperty("--lh",h+"mm");L.style.setProperty("--lw",w+"mm");document.documentElement.style.setProperty("--lbw",bw+"px");document.documentElement.style.setProperty("--lbh",bh+"px");
+L.classList.toggle("a4",pap==="a4");L.style.padding=pap==="a4"?(tp+"mm 0 0 "+lf+"mm"):"12px";
+L.innerHTML=a.join("");document.querySelectorAll(".lb").forEach(function(e){e.style.width=w+"mm"});
+var per=pap==="a4"?Math.max(1,Math.floor((210-lf)/w)):1;
+$("#lbn").textContent=a.length+" ملصق · "+(pap==="a4"?"ورقة A4 · "+per+" في الصف · عرض "+w+" مم":"عرض "+w+" مم · طول "+h+" مم");$("#lblv").classList.add("on");closeM();window.lblIds=ids}
 function lblDoPrint(){var ids=window.lblIds||[],miss=ids.map(function(i){return byId[i]}).filter(function(p){return p&&!p.barcode});
-function go(){var st=document.createElement("style");st.id="lbst";st.textContent="@page{size:80mm "+lblH()+"mm;margin:0}";document.head.appendChild(st);document.body.classList.add("plbl");var done=function(){document.body.classList.remove("plbl");var e=$("#lbst");if(e)e.remove();window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(function(){window.print()},60)}
+function go(){var st=document.createElement("style");st.id="lbst";st.textContent=(window.lblPaper==="a4"?"@page{size:A4;margin:0}":"@page{size:80mm "+lblH()+"mm;margin:0}");document.head.appendChild(st);document.body.classList.add("plbl");if(window.lblPaper==="a4")document.body.classList.add("a4p");var done=function(){document.body.classList.remove("plbl");document.body.classList.remove("a4p");var e=$("#lbst");if(e)e.remove();window.removeEventListener("afterprint",done)};window.addEventListener("afterprint",done);setTimeout(function(){window.print()},60)}
 if(!miss.length){go();return}tx("products","readwrite",function(t){miss.forEach(function(p){p.barcode=gen(p.id);t.objectStore("products").put(p)})}).then(function(){rebuild();plist();go()})}
 $("#lbb").onclick=function(){$("#lblv").classList.remove("on")};$("#lbp").onclick=lblDoPrint;
 function lblPick(pre){var sel={};(pre||[]).forEach(function(i){sel[i]=1});
-modal("طباعة باركود",'<div class="lp"><select id="lC"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><input id="lQ" type="search" placeholder="ابحث"></div><div class="lp"><button id="lA">اختار الظاهر</button><button id="lX">امسح الاختيار</button><b id="lK"></b></div><div id="lL" class="lpl"></div><div class="lp"><span>عدد النسخ لكل صنف</span><input id="lN" type="number" min="1" max="50" value="1"><span>طول الملصق (مم)</span><input id="lHh" type="number" min="20" max="120" value="'+lblH()+'"></div><small>العرض ثابت 80 مم. كل ملصق بيتطبع لوحده وتقطعه.</small><div class="acts"><button id="lP" class="pri">معاينة وطباعة</button></div>');
+modal("طباعة باركود",'<div class="lp"><select id="lC"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><input id="lQ" type="search" placeholder="ابحث"></div><div class="lp"><button id="lA">اختار الظاهر</button><button id="lX">امسح الاختيار</button><b id="lK"></b></div><div id="lL" class="lpl"></div><div class="lp"><span>عدد النسخ لكل صنف</span><input id="lN" type="number" min="1" max="50" value="1"><span>طول الملصق (مم)</span><input id="lHh" type="number" min="20" max="120" value="'+lblH()+'"><span>عرض الملصق (مم)</span><input id="lWw" type="number" min="30" max="100" value="72"></div><div class="lp"><span>ارتفاع الباركود</span><input id="lBh" type="number" min="20" max="200" value="90"><span>عرض الباركود</span><input id="lBw" type="number" min="40" max="260" value="180"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNum"> رقم المادة</label></div><div class="lp"><span>الورق</span><select id="lPap"><option value="lbl">ملصق (طابعة ملصقات)</option><option value="a4">ورقة A4</option></select><span>من الشمال (مم)</span><input id="lLf" type="number" min="0" max="80" value="30"><span>من فوق (مم)</span><input id="lTp" type="number" min="0" max="80" value="8"></div><small>على ورقة A4 الملصقات بتترص في صفوف من غير ما تتقطع. على طابعة الملصقات خليها "ملصق" وحدد طول الملصق بس.</small><div class="acts"><button id="lP" class="pri">معاينة وطباعة</button></div>');
 function vis(){var c=$("#lC").value,t=$("#lQ").value;return P.filter(function(p){return !p.off&&(!c||p.cat===c)&&match(p,t)})}
 function draw(){var a=vis().slice(0,400);$("#lL").innerHTML=a.map(function(p){return '<label><input type="checkbox" data-i="'+p.id+'"'+(sel[p.id]?" checked":"")+'><span>'+esc(p.name)+' <small>#'+p.id+' · '+fmt(p.price)+' ج</small></span></label>'}).join("")||'<div class="empty">مفيش نتيجة</div>';$("#lK").textContent="المختار: "+Object.keys(sel).length}
 $("#lL").onchange=function(e){var i=e.target.dataset.i;if(!i)return;if(e.target.checked)sel[i]=1;else delete sel[i];$("#lK").textContent="المختار: "+Object.keys(sel).length};
