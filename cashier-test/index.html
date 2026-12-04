@@ -452,7 +452,7 @@ function invRender(){
 }
 function invOpen(id){
   getAll("sales").then(function(ss){
-    var s=(ss||[]).filter(function(x){return x.id===id})[0];
+    var s=(ss||[]).filter(function(x){return String(x.id)===String(id)})[0];
     if(!s){toast("\u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0634 \u0645\u0648\u062c\u0648\u062f\u0629");return}
     if(!isOwner()&&!(s.by&&SESS&&s.by===SESS.uid)){toast("\u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u062f\u064a \u0645\u0634 \u0628\u062a\u0627\u0639\u062a\u0643");return}
     showSale(s);
@@ -682,7 +682,7 @@ modal(esc(c.name),'<div class="lkh"><div><b>'+esc(c.name)+'</b><small>'+esc(c.ph
 '<div class="g2"><label>تسجيل دفعة</label><input id="cpa" type="number" inputmode="decimal" min="0" placeholder="المبلغ" value="'+(b>0?Math.round(b*100)/100:"")+'"></div><div class="quick" id="cpm" style="margin:6px 0">'+PMS.map(function(m,i){return '<button data-m="'+m.k+'" class="'+(i?"":"on")+'">'+m.n+'</button>'}).join("")+'</div><div class="acts"><button id="cpS" class="pri">تسجيل الدفعة</button><button id="cEd">تعديل البيانات</button><button id="cBk">رجوع</button></div>'+'<h4>الحركة</h4><div class="lkl" id="cH">'+(ev.map(function(e){return e.h}).join("")||'<div class="empty">مفيش حركة.</div>')+'</div>');
 var m0=PMS[0].k;$("#cpm").onclick=function(e){var x=e.target.closest("button");if(!x)return;m0=x.dataset.m;[].forEach.call($("#cpm").children,function(y){y.classList.toggle("on",y===x)})};
 $("#cBk").onclick=function(){custList()};$("#cEd").onclick=function(){custNew(null,c)};
-var ch=$("#cH");if(ch)ch.onclick=function(e){var r=e.target.closest("[data-s]");if(!r)return;var id=r.getAttribute("data-s");getAll("sales").then(function(a){var x=(a||[]).filter(function(y){return y.id===id})[0];if(x)showSale(x)})};
+var ch=$("#cH");if(ch)ch.onclick=function(e){var r=e.target.closest("[data-s]");if(!r)return;var id=r.getAttribute("data-s");getAll("sales").then(function(a){var x=(a||[]).filter(function(y){return String(y.id)===String(id)})[0];if(x)showSale(x)})};
 $("#cpS").onclick=function(){var a=Math.round((parseFloat($("#cpa").value)||0)*100)/100;if(!(a>0)){toast("اكتب مبلغ صحيح");return}var now=Date.now();LS.cpay.push({key:newKey(),cid:c.key,amt:a,pm:m0,ts:now,day:dayKey(new Date(now)),u:now});lsSave("cpay");refreshAll();toast("اتسجلت الدفعة");custDetail(c)}})}
 function dbtFlow(){if(!cart.length){toast("الفاتورة فاضية");return}custList(function(c){var nd=need();balances(function(B){modal("بيع على حساب "+esc(c.name),'<div class="big2" style="margin-bottom:8px"><span>مطلوب للفاتورة</span><b>'+fmt(nd)+' ج</b></div>'+((B[c.key]||0)>0?'<div class="empty">متبقي عليه قبل كده '+fmt(B[c.key])+' ج</div>':'')+'<div><label>دفع دلوقتي ('+PMN[pm]+')</label><input id="dpa" type="number" inputmode="decimal" min="0" placeholder="0"></div><div class="big2" style="margin:8px 0"><span>هيتسجل على الحساب</span><b id="dpr">'+fmt(nd)+' ج</b></div><div class="acts"><button id="dpS" class="pri">تسجيل البيع على الحساب</button><button id="dpX">إلغاء</button></div>');setTimeout(function(){$("#dpa").focus()},60);
 $("#dpa").oninput=function(){var v=parseFloat(this.value)||0;$("#dpr").textContent=fmt(Math.max(0,nd-v))+' ج'};$("#dpX").onclick=closeM;
