@@ -217,6 +217,8 @@ h4{margin:6px 0 0;font-size:16px}
 <body>
 <div id="lblv"><div class="tb"><b id="lbn"></b><button id="lbp" class="pri">طباعة</button><button id="lbb">رجوع</button></div><div id="lbls"></div></div>
 <div id="spl"><img id="spi" alt=""><b>GOGO Cashier<small>GOGO TRENDS</small></b><i></i></div>
+<script>/* تسجيل ملف الأوفلاين: لازم يشتغل من أول زيارة، حتى قبل الدخول */
+if("serviceWorker" in navigator){var __swReg=function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}};if(document.readyState==="complete")__swReg();else window.addEventListener("load",__swReg)}</script>
 <script>
 (function(){var SBU="https://wftyrxmrokqfwnytcqzn.supabase.co",SKK="sb_publishable_mjQapvHC2BYwXUXJHiWkjA_GGeD1HLY",L=localStorage,sess=null;try{sess=JSON.parse(L.getItem("jpa-sess"))}catch(e){}
 window.SESS=sess;window.SBU=SBU;window.SKK=SKK;
@@ -862,7 +864,6 @@ if(!localStorage.getItem("jp-m25")){localStorage.setItem("jp-m25","1");P.forEach
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 for(var pi=1;pi<=8;pi++){var sc=document.createElement("script");sc.src="ph"+pi+".js";sc.async=true;document.body.appendChild(sc)}})
 .catch(function(){document.body.innerHTML='<div style="padding:30px;text-align:center;font-size:20px">المتصفح ده مش بيسمح بحفظ البيانات. افتح البرنامج من متصفح عادي مش وضع التصفح الخفي.</div>'});
-if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
 })();
 </script>
 <script>(function(){if(window.__NOAPP)return;var d=0;function h(){if(d)return;d=1;var e=document.getElementById("spl");if(!e)return;e.className="h";setTimeout(function(){e.remove()},400)}window.__sp=h;setTimeout(h,2500)})()</script>
