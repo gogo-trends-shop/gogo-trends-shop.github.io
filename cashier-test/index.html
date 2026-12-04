@@ -685,5 +685,10 @@ if("serviceWorker" in navigator)window.addEventListener("load",function(){naviga
 })();
 </script>
 <script>(function(){if(window.__NOAPP)return;var d=0;function h(){if(d)return;d=1;var e=document.getElementById("spl");if(!e)return;e.className="h";setTimeout(function(){e.remove()},400)}window.__sp=h;setTimeout(h,2500)})()</script>
+<script>/* قفل تلقائي: يخرج من الحساب لو الشاشة اتسابت من غير استخدام */
+(function(){var t=Date.now();
+["click","keydown","touchstart","pointerdown","wheel"].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},{passive:true})});
+setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"15");if(!(min>0))return;if(!localStorage.getItem("jpa-sess"))return;if(Date.now()-t<min*60000)return;var mk=document.getElementById("mask");if(mk&&mk.classList.contains("on"))return;var c=document.getElementById("cart");if(c&&c.querySelector(".ln"))return;localStorage.removeItem("jpa-sess");location.reload()}catch(e){}},8000)})();
+</script>
 </body>
-  </html>
+                                                                                                                                                                                                                                                                                                                                                                     </html>
