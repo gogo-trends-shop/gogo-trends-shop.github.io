@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.5</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.6</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1235,17 +1235,50 @@ modal(pick?"اختار العميل":"العملاء والحسابات",(pick?"
 var q=$("#cq"),out=$("#cl");setTimeout(function(){q.focus()},60);
 function res(){var t=q.value.trim().toLowerCase(),r=LS.cust.filter(function(c){return!t||(c.name||"").toLowerCase().indexOf(t)>=0||(c.phone||"").indexOf(t)>=0}).sort(function(a,b){return(B[b.key]||0)-(B[a.key]||0)||String(a.name).localeCompare(b.name)});
 out.innerHTML=r.length?r.map(function(c){var b=B[c.key]||0;return '<div class="lkrow" data-c="'+esc(c.key)+'"><div class="m"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||"")+'</small></div><div class="pr">'+(iLate(c)?'<span class="itg">متأخر '+iLate(c)+'</span> ':'')+(b>0?fmt(b)+' ج':'—')+'</div></div>'}).join(""):'<div class="empty">مفيش عملاء. اضغط عميل جديد.</div>'}
-res();q.oninput=res;$("#cX").onclick=closeM;$("#cNew").onclick=function(){custNew(pick)};var ci2=$("#cImp");if(ci2)ci2.onclick=function(){var f=$("#cFile");if(f)f.click()};var cf=$("#cFile");if(cf)cf.onchange=function(){if(this.files&&this.files[0])impBal(this.files[0])};
+res();q.oninput=res;$("#cX").onclick=closeM;$("#cNew").onclick=function(){custNew(pick)};var ci2=$("#cImp");if(ci2)ci2.onclick=function(){oldBal()};
 out.onclick=function(e){var r=e.target.closest("[data-c]");if(!r)return;var c=LS.cust.filter(function(x){return x.key===r.dataset.c})[0];if(!c)return;if(pick)pick(c);else custDetail(c)}})}
-function impBal(f){var rd=new FileReader();rd.onload=function(){var rows=parseCSV(String(rd.result)),col={name:0,amt:1},h=rows[0]||[],known=false;
-h.forEach(function(x,i){var k=String(x).trim().toLowerCase();if(/^(name|الاسم|اسم|العميل|اسم العميل)$/.test(k)){col.name=i;known=true}else if(/^(amount|balance|المبلغ|الرصيد|مديونية|رصيد)$/.test(k)){col.amt=i;known=true}});
+function numAr(x){var s=String(x==null?"":x);s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x6F0)});s=s.replace(/[\u066C\u060C,\u00A0\s]/g,"").replace(/\u066B/g,".");s=s.replace(/[^\d.\-]/g,"");if(!s)return null;var v=parseFloat(s);return isFinite(v)?v:null}
+function oldBal(){balances(function(B){
+var rows=LS.cust.filter(function(c){return (c.ob||0)>0}).sort(function(a,b){return (b.ob||0)-(a.ob||0)});
+var hint='<div style="background:#f3e6e8;border-radius:12px;padding:10px 12px;margin-bottom:10px;line-height:1.7;font-weight:700">هات ملف فيه اسم العميل والمبلغ، أو اكتبهم واحد واحد من هنا.</div>'
++'<div style="font-size:13px;line-height:1.7;margin-bottom:10px">الملف: سطر لكل عميل — <b>اسم العميل,المبلغ</b> (بترويسة أو من غيرها).<br>مثال: <b>اسراء,60</b> — والأرقام العربي والفاصلة بتتقرا عادي.</div>';
+var quick='<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><input id="obn" list="obdl" placeholder="اسم العميل" autocomplete="off" style="flex:2 1 140px;min-width:120px"><input id="obv" type="number" inputmode="decimal" min="0" step="0.01" placeholder="المبلغ" style="flex:1 1 80px;min-width:80px"><button id="obadd" class="pri" style="flex:0 1 110px">إضافة</button></div><datalist id="obdl">'+LS.cust.map(function(c){return '<option value="'+esc(c.name)+'"></option>'}).join("")+'</datalist>';
+var list='<div style="font-size:13px;margin:6px 0">أرصدة قديمة مسجلة: '+rows.length+' عميل'+(rows.length?' — اضغط على عميل تعدّل رصيده (0 يشيله)':'')+'</div><div class="lkl" id="obl">'+(rows.length?rows.map(function(c){return '<div class="lkrow" data-ob="'+esc(c.key)+'"><div class="m"><b>'+esc(c.name)+'</b><small>رصيد افتتاحي · مديونية قديمة</small></div><div class="pr">'+fmt(c.ob)+' ج</div></div>'}).join(""):'<div class="empty">مفيش أرصدة قديمة مسجلة لحد الآن.</div>')+'</div>';
+modal("أرصدة قديمة · مديونية قبل البرنامج",hint+quick+list+'<div class="acts"><button id="obf" class="gold">اختار ملف CSV</button><button id="obx">إغلاق</button></div><input id="cFile" type="file" accept=".csv,.txt,text/csv,text/plain" style="display:none">');
+$("#obx").onclick=closeM;
+$("#obf").onclick=function(){var f=$("#cFile");if(f)f.click()};
+$("#cFile").onchange=function(){if(this.files&&this.files[0])impBal(this.files[0]);else toast("مفيش ملف اتختار")};
+$("#obadd").onclick=function(){var nm=($("#obn").value||"").trim(),v=numAr($("#obv").value);
+if(!nm){toast("اكتب اسم العميل الأول");$("#obn").focus();return}
+if(v===null||v<0){toast("اكتب المبلغ بالأرقام، مثال: 60");$("#obv").focus();return}
+var c=LS.cust.filter(function(x){return String(x.name||"").trim()===nm})[0],nw=false;
+if(!c){c={key:newKey(),name:nm,phone:""};LS.cust.push(c);nw=true}
+c.ob=Math.round(v*100)/100;c.u=Date.now();delete c.pl;lsSave("cust");
+toast("اتسجل رصيد قديم لـ "+nm+": "+fmt(c.ob)+" ج"+(nw?" · عميل جديد":""));oldBal()};
+$("#obn").onkeydown=function(e){if(e.key==="Enter")$("#obv").focus()};
+$("#obv").onkeydown=function(e){if(e.key==="Enter")$("#obadd").click()};
+$("#obl").onclick=function(e){var r=e.target.closest("[data-ob]");if(!r)return;var c=LS.cust.filter(function(x){return x.key===r.dataset.ob})[0];if(!c)return;$("#obn").value=c.name;$("#obv").value=c.ob;$("#obn").scrollIntoView({block:"center"});$("#obv").focus()};
+})}
+function impBal(f){var rd=new FileReader();
+rd.onerror=function(){toast("مش عارف أقرا الملف. جرّب ملف CSV نصي.")};
+rd.onload=function(){var txt=String(rd.result||"").replace(/^\uFEFF/,"");if(!txt.trim()){toast("الملف فاضي. المتوقع سطر لكل عميل: اسم العميل,المبلغ — مثال: اسراء,60");return}
+var rows=parseCSV(txt),col={name:0,amt:1},h=rows[0]||[],known=false;
+h.forEach(function(x,i){var k=String(x).trim().toLowerCase();if(/^(name|الاسم|اسم|العميل|اسم العميل)$/.test(k)){col.name=i;known=true}else if(/^(amount|balance|المبلغ|الرصيد|مديونية|رصيد|رصيد قديم)$/.test(k)){col.amt=i;known=true}});
 if(known)rows.shift();
-var added=0,upd=0,bad=[],tot=0;
-rows.forEach(function(r,n){var nm=String(r[col.name]||"").trim(),vv=String(r[col.amt]||"").replace(/[^\d.]/g,""),v=parseFloat(vv);if(!nm||!(v>=0)){bad.push(n+(known?2:1));return}
+var added=0,upd=0,bad=[],tot=0,ok=0;
+rows.forEach(function(r,n){var ln=n+(known?2:1),nm,cell;
+if(r.length<2){var t=String(r[0]||"").trim().split(/\s+/);if(t.length>=2){nm=t.slice(0,t.length-1).join(" ");cell=t[t.length-1]}else{bad.push(ln);return}}
+else{nm=String(r[col.name]||"").trim();cell=r[col.amt]}
+nm=nm.replace(/^["'\s]+|["'\s]+$/g,"");
+var v=numAr(cell);
+if(v===null&&r.length>col.amt+1&&/^\d+$/.test(String(r[col.amt]||"").trim())&&/^\d{3}$/.test(String(r[col.amt+1]||"").trim()))v=numAr(String(r[col.amt])+String(r[col.amt+1]));
+if(!nm||v===null||v<0){bad.push(ln);return}
 var c=LS.cust.filter(function(x){return String(x.name||"").trim()===nm})[0];
 if(!c){c={key:newKey(),name:nm,phone:""};LS.cust.push(c);added++}else{upd++}
-if(v>0)c.ob=Math.round(v*100)/100;else delete c.ob;c.u=Date.now();delete c.pl;tot=Math.round((tot+v)*100)/100});
-lsSave("cust");custList();toast("أرصدة قديمة: "+upd+" عميل موجود · "+added+" جديد · الإجمالي "+fmt(tot)+" ج"+(bad.length?" · اتخطى "+bad.length+" سطر":""))};
+if(v>0)c.ob=Math.round(v*100)/100;else delete c.ob;c.u=Date.now();delete c.pl;tot=Math.round((tot+v)*100)/100;ok++});
+if(!ok){toast("مفيش ولا سطر صح في الملف. كل سطر لازم يبقى: اسم العميل,المبلغ — مثال: اسراء,60");return}
+lsSave("cust");oldBal();
+toast("أرصدة قديمة: "+upd+" عميل موجود · "+added+" جديد · الإجمالي "+fmt(tot)+" ج"+(bad.length?" · اتخطى "+bad.length+" سطر (سطر "+bad.slice(0,3).join(", ")+")":""))};
 rd.readAsText(f,"utf-8")}
 function custNew(pick,c0){var ed=!!c0;modal(ed?"تعديل العميل":"عميل جديد",'<div><label>الاسم</label><input id="cnn" autocomplete="off" value="'+esc(ed?c0.name:"")+'"></div><div><label>رقم التليفون (اختياري)</label><input id="cnp" inputmode="tel" value="'+esc(ed?c0.phone||"":"")+'"></div><div><label>رصيد قديم · مديونية قبل البرنامج (جنيه)</label><input id="cno" type="number" inputmode="decimal" min="0" placeholder="0" value="'+((ed&&c0.ob>0)?c0.ob:"")+'"><small>بتتسجل مرة واحدة، وبتتضاف على المتبقي، وبتقل لما تسجل تحصيل. مش بيع جديد.</small></div><div class="acts"><button id="cnS" class="pri">حفظ</button><button id="cnX">إلغاء</button></div>');setTimeout(function(){$("#cnn").focus()},60);
 $("#cnX").onclick=function(){ed?custDetail(c0):custList(pick)};
@@ -1446,7 +1479,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.5";
+var APP_VER="2026.12.06.6";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
