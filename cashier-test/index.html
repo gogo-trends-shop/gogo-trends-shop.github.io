@@ -305,7 +305,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
   </section>
   <section class="view" id="rep">
     <div class="pg" id="repPg">
-      <div class="dt"><button id="dPrev">›</button><input type="date" id="dIn"><button id="dNext">‹</button></div>
+      <div class="dt"><button id="dPrev">‹</button><input type="date" id="dIn"><button id="dNext">›</button></div>
       <div class="acts" style="margin-bottom:8px"><button id="ivGo" class="gold">الفواتير المحفوظة</button><button id="xrGo" class="gold">تقارير إضافية</button></div>
       <div class="stats">
         <div class="st hl"><small>إجمالي اليوم</small><b id="rTot">0</b></div>
@@ -329,7 +329,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
   </section>
   <section class="view" id="inv">
     <div class="pg">
-      <div class="dt"><button id="ivPrev">›</button><input type="date" id="ivDay"><button id="ivNext">‹</button></div>
+      <div class="dt"><button id="ivPrev">‹</button><input type="date" id="ivDay"><button id="ivNext">›</button></div>
       <div class="acts" style="margin-bottom:8px"><button id="ivToday" class="gold">النهاردة</button><button id="ivBack">رجوع</button></div>
       <input id="ivQ" type="search" placeholder="رقم الفاتورة" autocomplete="off" style="margin-bottom:8px">
       <div class="acts" style="margin-bottom:8px"><select id="ivCat" style="flex:1"><option value="">كل الأقسام</option></select><button id="ivSort" class="gold" data-asc="0">الأحدث الأول</button></div>
@@ -370,7 +370,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
     </style>
     <div class="pg">
       <div class="acts" style="margin-bottom:8px"><button id="expBack" class="gold">رجوع</button><button id="expPrint" class="gold">اطبع حركة اليوم</button></div>
-      <div class="dt"><button id="expPrev">›</button><input type="date" id="expDay"><button id="expNext">‹</button></div>
+      <div class="dt"><button id="expPrev">‹</button><input type="date" id="expDay"><button id="expNext">›</button></div>
       <div class="exf">
         <input id="expAmt" type="number" inputmode="decimal" placeholder="المبلغ" style="max-width:130px">
         <select id="expCat"><option>بضاعة</option><option>إيجار</option><option>كهربا ومياه</option><option>مرتبات</option><option>مواصلات</option><option>صيانة</option><option>أخرى</option></select>
@@ -408,7 +408,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
     </style>
     <div class="pg">
       <div class="acts" style="margin-bottom:8px"><button id="logBack" class="gold">رجوع</button></div>
-      <div class="dt"><button id="logPrev">›</button><input type="date" id="logDay"><button id="logNext">‹</button></div>
+      <div class="dt"><button id="logPrev">‹</button><input type="date" id="logDay"><button id="logNext">›</button></div>
       <input id="logQ" type="search" placeholder="ابحث في السجل" autocomplete="off" style="margin-bottom:8px">
       <div id="logArea"></div>
     </div>
