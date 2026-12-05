@@ -193,6 +193,8 @@ h4{margin:6px 0 0;font-size:16px}
 .lkh{display:flex;gap:10px;align-items:center}.lkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mvl{max-height:32vh;overflow-y:auto;border:3px solid var(--ink);border-radius:var(--r);background:#fff}.mv{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;padding:6px 8px;border-bottom:2px solid var(--sand);font-size:13px;align-items:center}.mv.vd{opacity:.55;text-decoration:line-through}
 @media(min-width:821px){.chips{display:none}#catg{display:grid}#catBtn{display:none}}
+input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;border:2px solid #7d3b46;border-radius:6px;accent-color:#7d3b46;flex:none;box-sizing:border-box;vertical-align:middle}
+#box .lp{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px 0}#box .lp>span{white-space:nowrap;flex:none;font-size:13px}#box .lp input[type=number],#box .lp input[type=search]{width:auto;min-width:64px;max-width:110px;padding:8px;font-size:14px;border-width:1.5px}#box .lp select{width:auto;max-width:220px;padding:8px;font-size:14px;border-width:1.5px}#box .lp label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;background:#fdf6f7;border:1px solid #ecd6d9;border-radius:10px;padding:7px 10px;white-space:nowrap}#box .lp label input[type=checkbox]{width:20px;height:20px;min-width:20px}
 </style>
 <style>
 .rpbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -220,7 +222,7 @@ h4{margin:6px 0 0;font-size:16px}
 <script>/* تسجيل ملف الأوفلاين: لازم يشتغل من أول زيارة، حتى قبل الدخول */
 if("serviceWorker" in navigator){var __swReg=function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}};if(document.readyState==="complete")__swReg();else window.addEventListener("load",__swReg)}</script>
 <script>
-(function(){var SBU="https://wftyrxmrokqfwnytcqzn.supabase.co",SKK="sb_publishable_mjQapvHC2BYwXUXJHiWkjA_GGeD1HLY",L=localStorage,sess=null;try{sess=JSON.parse(L.getItem("jpa-sess"))}catch(e){}
+(function(){var SBU="https://vxvhhaswbbfvrudpvykn.supabase.co",SKK="sb_publishable_iAtb7IbhMNrhZiZMhYNXMg_fB6VOTEW",L=localStorage,sess=null;try{sess=JSON.parse(L.getItem("jpa-sess"))}catch(e){}
 window.SESS=sess;window.SBU=SBU;window.SKK=SKK;
 var TP=sess&&sess.tier==="staff"?"s:":"";window.DBN=sess&&sess.tier==="staff"?"jojo-pos-s":"jojo-pos";
 var g=Storage.prototype.getItem,st=Storage.prototype.setItem,rm=Storage.prototype.removeItem,pk=function(t,k){return t===L&&/^jp-/.test(k)?TP+k:k};
@@ -481,7 +483,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v8 · GOGO Cashier</b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v8 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.05.2</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1078,7 +1080,7 @@ function go(){var st=document.createElement("style");st.id="lbst";st.textContent
 if(!miss.length){go();return}tx("products","readwrite",function(t){miss.forEach(function(p){p.barcode=gen(p.id);t.objectStore("products").put(p)})}).then(function(){rebuild();plist();go()})}
 $("#lbb").onclick=function(){$("#lblv").classList.remove("on")};$("#lbp").onclick=lblDoPrint;
 function lblPick(pre){var sel={};(pre||[]).forEach(function(i){sel[i]=1});
-modal("طباعة باركود",'<div class="lp"><select id="lC"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><input id="lQ" type="search" placeholder="ابحث"></div><div class="lp"><button id="lA">اختار الظاهر</button><button id="lX">امسح الاختيار</button><b id="lK"></b></div><div id="lL" class="lpl"></div><div class="lp"><span>عدد النسخ لكل صنف</span><input id="lN" type="number" min="1" max="50" value="1"><span>طول الملصق (مم)</span><input id="lHh" type="number" min="20" max="120" value="'+lblH()+'"><span>عرض الملصق (مم)</span><input id="lWw" type="number" min="30" max="100" value="72"></div><div class="lp"><span>ارتفاع الباركود</span><input id="lBh" type="number" min="20" max="200" value="90"><span>عرض الباركود</span><input id="lBw" type="number" min="40" max="260" value="180"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNum"> رقم المادة</label></div><div class="lp"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lSh" checked> اسم المحل</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNm" checked> اسم الصنف</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lPr" checked> السعر</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lDg" checked> أرقام الباركود</label><span>حجم الخط %</span><input id="lFs" type="number" min="70" max="160" step="10" value="100" style="width:80px"></div><div class="lp"><span>الورق</span><select id="lPap"><option value="lbl">ملصق (طابعة ملصقات)</option><option value="a4">ورقة A4</option></select><span>من الشمال (مم)</span><input id="lLf" type="number" min="0" max="80" value="30"><span>من فوق (مم)</span><input id="lTp" type="number" min="0" max="80" value="8"></div><small>على ورقة A4 الملصقات بتترص في صفوف من غير ما تتقطع. على طابعة الملصقات خليها "ملصق" وحدد طول الملصق بس.</small><div class="acts"><button id="lP" class="pri">معاينة وطباعة</button></div>');
+modal("طباعة باركود",'<div style="font-size:12.5px;line-height:1.8;color:#7d3b46;background:#fdf6f7;border:1px solid #ecd6d9;border-radius:10px;padding:8px 10px;margin:0 0 10px">علامة ✓ = يتطبع على الملصق · مربع فاضي = ما يتطبعش</div><div class="lp"><select id="lC"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><input id="lQ" type="search" placeholder="ابحث"></div><div class="lp"><button id="lA">اختار الظاهر</button><button id="lX">امسح الاختيار</button><b id="lK"></b></div><div id="lL" class="lpl"></div><div class="lp"><span>عدد النسخ لكل صنف</span><input id="lN" type="number" min="1" max="50" value="1"><span>طول الملصق (مم)</span><input id="lHh" type="number" min="20" max="120" value="'+lblH()+'"><span>عرض الملصق (مم)</span><input id="lWw" type="number" min="30" max="100" value="72"></div><div class="lp"><span>ارتفاع الباركود</span><input id="lBh" type="number" min="20" max="200" value="90"><span>عرض الباركود</span><input id="lBw" type="number" min="40" max="260" value="180"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNum"> رقم المادة</label></div><div class="lp"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lSh" checked> اسم المحل</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNm" checked> اسم الصنف</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lPr" checked> السعر</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lDg" checked> أرقام الباركود</label><span>حجم الخط %</span><input id="lFs" type="number" min="70" max="160" step="10" value="100" style="width:80px"></div><div class="lp"><span>الورق</span><select id="lPap"><option value="lbl">ملصق (طابعة ملصقات)</option><option value="a4">ورقة A4</option></select><span>من الشمال (مم)</span><input id="lLf" type="number" min="0" max="80" value="30"><span>من فوق (مم)</span><input id="lTp" type="number" min="0" max="80" value="8"></div><small>على ورقة A4 الملصقات بتترص في صفوف من غير ما تتقطع. على طابعة الملصقات خليها "ملصق" وحدد طول الملصق بس.</small><div class="acts"><button id="lP" class="pri">معاينة وطباعة</button></div>');
 function vis(){var c=$("#lC").value,t=$("#lQ").value;return P.filter(function(p){return !p.off&&(!c||p.cat===c)&&match(p,t)})}
 function draw(){var a=vis().slice(0,400);$("#lL").innerHTML=a.map(function(p){return '<label><input type="checkbox" data-i="'+p.id+'"'+(sel[p.id]?" checked":"")+'><span>'+esc(p.name)+' <small>#'+p.id+' · '+fmt(p.price)+' ج</small></span></label>'}).join("")||'<div class="empty">مفيش نتيجة</div>';$("#lK").textContent="المختار: "+Object.keys(sel).length}
 $("#lL").onchange=function(e){var i=e.target.dataset.i;if(!i)return;if(e.target.checked)sel[i]=1;else delete sel[i];$("#lK").textContent="المختار: "+Object.keys(sel).length};
@@ -1135,7 +1137,7 @@ async function sync(){if(!S.on||!S.dev||(SESS&&SESS.q))return;if(typeof db==="un
 async function meCheck(){var me=await api("/rest/v1/rpc/me",{method:"POST",body:"{}"});if(!me){localStorage.removeItem("jpa-sess");location.reload();throw"login"}var a=JSON.stringify(me.perms||{}),b=JSON.stringify(SESS.perms||{});if(me.role!==SESS.role||a!==b){SESS.perms=me.perms||{};SESS.role=me.role;localStorage.setItem("jpa-sess",JSON.stringify(SESS));var U=JSON.parse(localStorage.getItem("jpa-users")||"{}"),k=(SESS.name||"").toLowerCase();if(U[k]){U[k].perms=SESS.perms;localStorage.setItem("jpa-users",JSON.stringify(U))}location.reload()}}
 async function enable(code){var r;try{r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:SE,password:code})})}catch(e){toast("مفيش نت");return false}if(!r.ok){toast("كلمة السر غلط");return false}var j=await r.json();AT=j.access_token;AX=Date.now()+j.expires_in*1000;S={on:true,rt:j.refresh_token,fresh:true,pu:0,cur:"",pc:0,dev:0};sSave();try{S.dev=await api("/rest/v1/rpc/next_dev",{method:"POST",body:"{}"});sSave();await prep()}catch(e){S={};sSave();toast("حصلت مشكلة، جرب تاني");return false}pend=1;stat();await sync();return true}
 
-var PERMS=[["reports","التقارير والإجماليات"],["edit","تعديل الأصناف والأسعار"],["price","تعديل سعر الصنف داخل الفاتورة (لحد الحد الأدنى)"],["ret","مرتجع واستبدال"],["cust","العملاء والحسابات"],["settings","الإعدادات والنسخ والاستيراد"],["void","إلغاء فاتورة"],["drawer","الخزنة"]];
+var PERMS=[["reports","التقارير والإجماليات","يشوف مبيعات اليوم والأرباح وأي تقرير"],["edit","تعديل الأصناف والأسعار","يضيف صنف جديد أو يغيّر اسمه أو سعره أو باركوده"],["price","تعديل سعر الصنف داخل الفاتورة","يغيّر السعر وقت البيع، ولحد الحد الأدنى بس"],["ret","مرتجع واستبدال","يرجّع صنف ويخصم تمنه من الفاتورة"],["cust","العملاء والحسابات","يشوف العملاء وأرصدتهم ويحصّل دفعات"],["settings","الإعدادات والنسخ والاستيراد","يغيّر إعدادات المحل ويعمل نسخة احتياطية ويستورد أصناف"],["void","إلغاء فاتورة","يلغي فاتورة كاملة بعد ما اتحفظت"],["drawer","الخزنة","يفتح الخزنة والدرج ويسجل مصروف"]];
 function hide(sel,h){document.querySelectorAll(sel).forEach(function(e){e.style.display=h?"none":""})}
 function applyPerms(){if(!SESS)return;var own=isOwner();
 if(SESS.q){document.body.classList.add("qmode");var st=document.createElement("style");st.textContent="body.qmode nav,body.qmode #fab,body.qmode #cart,body.qmode #rtBtn,body.qmode .hdb,body.qmode #dbtBtn,body.qmode #today,body.qmode #syn{display:none!important}";document.head.appendChild(st);setTimeout(function(){var b=$("#lkBtn");if(b)b.click()},400)}
@@ -1151,7 +1153,8 @@ if(wipe)Storage.prototype.setItem.call(localStorage,"jpa-wipe","1");
 localStorage.removeItem("jpa-sess");location.reload()}
 async function staffMgr(){if(!navigator.onLine){toast("محتاج نت لإدارة الموظفين");return}var L;try{L=await api("/rest/v1/rpc/list_staff",{method:"POST",body:"{}"})}catch(e){toast("حصلت مشكلة، جرب تاني");return}
 var rows=L.filter(function(x){return x.role!=="owner"});
-modal("الموظفين",'<div id="stl">'+(rows.map(function(x,i){return '<div class="ln" style="display:block"><b>'+esc(x.name)+'</b> <label style="display:inline"><input type="checkbox" data-a="act" data-i="'+i+'" '+(x.active?"checked":"")+'> شغال</label>'+PERMS.map(function(pp){return '<label style="display:block;font-size:13px"><input type="checkbox" data-pm="'+pp[0]+'" data-i="'+i+'" '+((x.perms||{})[pp[0]]?"checked":"")+'> '+pp[1]+'</label>'}).join("")+'<div class="acts"><button data-sv="'+i+'" class="pri">حفظ</button><button data-pw="'+i+'">كلمة سر جديدة</button></div></div>'}).join("")||'<div class="empty">مفيش موظفين لسه.</div>')+'</div><h4>موظف جديد</h4><input id="nsn" placeholder="الاسم"><input id="nsp" type="password" placeholder="كلمة السر (6 حروف أو أكتر)"><button id="nsg" class="pri">إضافة</button><small>كل موظف يقدر يبيع ويدوّر على صنف ويطبع. باقي الصلاحيات من الخيارات.</small>');
+modal("الموظفين",'<style>#stl .prow{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #ecd6d9;border-radius:12px;margin:0 0 8px;cursor:pointer;background:#fff;transition:background .12s,border-color .12s}#stl .prow:hover{border-color:#d9a9b1}#stl .prow.on{background:#fdf6f7;border-color:#7d3b46}#stl .prow input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:2px 0 0;border:2px solid #7d3b46;border-radius:6px;accent-color:#7d3b46;flex:none}#stl .prow .tx{flex:1;min-width:0;font-size:14px;line-height:1.55;font-weight:700;color:#2c1115}#stl .prow .tx small{display:block;font-size:11.5px;line-height:1.7;font-weight:400;opacity:.65;margin-top:2px}#stl .emp{border:1px solid #ecd6d9;border-radius:16px;padding:12px;margin:0 0 14px;background:#fff}#stl .emp .nm{font-size:16px;font-weight:800;margin:0 0 10px;color:#2c1115}</style><div id="stl"><div style="background:#fdf6f7;border:1px solid #ecd6d9;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.9;color:#7d3b46"><b>دي صلاحيات الموظف، علّم على اللي مسموح له بيه.</b><br>علامة ✓ = مسموح · مربع فاضي = ممنوع</div>'+(rows.map(function(x,i){return '<div class="emp"><div class="nm">'+esc(x.name)+'</div>'+'<label class="prow'+(x.active?" on":"")+'"><input type="checkbox" data-a="act" data-i="'+i+'" '+(x.active?"checked":"")+'><span class="tx">الحساب شغال<small>لو شلت العلامة، الموظف مش هيعرف يدخل البرنامج</small></span></label>'+PERMS.map(function(pp){return '<label class="prow'+(((x.perms||{})[pp[0]])?" on":"")+'"><input type="checkbox" data-pm="'+pp[0]+'" data-i="'+i+'" '+((x.perms||{})[pp[0]]?"checked":"")+'><span class="tx">'+pp[1]+'<small>'+(pp[2]||"")+'</small></span></label>'}).join("")+'<div class="acts"><button data-sv="'+i+'" class="pri">حفظ</button><button data-pw="'+i+'">كلمة سر جديدة</button></div></div>'}).join("")||'<div class="empty">مفيش موظفين لسه.</div>')+'</div><h4>موظف جديد</h4><input id="nsn" placeholder="الاسم"><input id="nsp" type="password" placeholder="كلمة السر (6 حروف أو أكتر)"><button id="nsg" class="pri">إضافة</button><small>كل موظف يقدر يبيع ويدوّر على صنف ويطبع. باقي الصلاحيات من الخيارات.</small>');
+if(!$("#box").__pch){$("#box").__pch=1;$("#box").addEventListener("change",function(e){var c=e.target;if(c&&c.type==="checkbox"){var r=c.closest(".prow");if(r)r.classList.toggle("on",c.checked)}})}
 $("#box").onclick=async function(e){var b=e.target.closest("button");if(!b)return;try{if(b.dataset.sv!==undefined){var i=+b.dataset.sv,x=rows[i],pm={},box=b.closest(".ln");box.querySelectorAll("[data-pm]").forEach(function(c){if(c.checked)pm[c.dataset.pm]=true});await api("/rest/v1/rpc/set_staff",{method:"POST",body:JSON.stringify({p_id:x.id,p_perms:pm,p_active:box.querySelector("[data-a=act]").checked,p_pass:null})});toast("اتحفظ")}
 else if(b.dataset.pw!==undefined){var np=prompt("كلمة السر الجديدة (6 حروف أو أكتر)");if(!np)return;await api("/rest/v1/rpc/set_staff",{method:"POST",body:JSON.stringify({p_id:rows[+b.dataset.pw].id,p_perms:null,p_active:null,p_pass:np})});toast("اتغيرت كلمة السر")}
 else if(b.id==="nsg"){var n=$("#nsn").value.trim(),pw=$("#nsp").value;if(!n||pw.length<6){toast("اكتب الاسم وكلمة سر 6 حروف على الأقل");return}await api("/rest/v1/rpc/create_staff",{method:"POST",body:JSON.stringify({p_name:n,p_pass:pw,p_perms:{}})});toast("اتضاف الموظف");staffMgr()}}catch(er){toast("حصلت مشكلة. تأكد إن الاسم مش مكرر")}}}
@@ -1442,6 +1445,75 @@ for(var pi=1;pi<=8;pi++){var sc=document.createElement("script");sc.src="ph"+pi+
 (function(){var t=Date.now();
 ["click","keydown","touchstart","pointerdown","wheel"].forEach(function(e){document.addEventListener(e,function(){t=Date.now()},{passive:true})});
 setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"15");if(!(min>0))return;if(!localStorage.getItem("jpa-sess"))return;if(Date.now()-t<min*60000)return;var mk=document.getElementById("mask");if(mk&&mk.classList.contains("on"))return;var c=document.getElementById("cart");if(c&&c.querySelector(".ln"))return;localStorage.removeItem("jpa-sess");location.reload()}catch(e){}},8000)})();
+</script>
+<script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
+(function(){
+var APP_VER="2026.12.05.2";
+var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
+var GET_URL="https://gogo-trends-shop.github.io/get/";
+var seenKey="gogo-upd-seen";
+try{var vt=document.getElementById("verTxt");if(vt)vt.textContent=APP_VER}catch(e){}
+function cmp(a,b){a=String(a||"0").split(".");b=String(b||"0").split(".");for(var i=0;i<3;i++){var x=parseInt(a[i]||0,10)||0,y=parseInt(b[i]||0,10)||0;if(x>y)return 1;if(x<y)return -1}return 0}
+function card(title,inner){
+  var old=document.getElementById("gogoUpd");if(old)old.remove();
+  var w=document.createElement("div");w.id="gogoUpd";
+  w.setAttribute("style","position:fixed;inset:0;background:rgba(24,8,11,.55);z-index:99999;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl");
+  w.innerHTML='<div style="background:#fff;border-radius:20px;max-width:430px;width:100%;padding:20px 18px;box-shadow:0 18px 50px rgba(0,0,0,.32);border:1px solid #ecd6d9;font-family:inherit">'+
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px">'+
+      '<b style="font-size:18px;color:#2c1115;line-height:1.6">'+title+'</b>'+
+      '<button id="gogoUpdX" style="background:#f6ecee;border:0;color:#7d3b46;font-size:20px;line-height:1;width:34px;height:34px;border-radius:50%;font-weight:700">×</button>'+
+    '</div><div style="color:#2c1115">'+inner+'</div></div>';
+  document.body.appendChild(w);
+  var x=document.getElementById("gogoUpdX");if(x)x.onclick=function(){w.remove()};
+  return w;
+}
+function showNew(remote,notes){
+  var w=card("فيه نسخة جديدة من البرنامج",
+    '<p style="font-size:16px;line-height:1.9;margin:0 0 6px">النسخة اللي عندك: <b>'+APP_VER+'</b><br>النسخة الجديدة: <b>'+remote+'</b></p>'+
+    (notes?'<p style="font-size:13.5px;line-height:1.85;opacity:.8;margin:0 0 8px">'+notes+'</p>':'')+
+    '<p style="font-size:13.5px;line-height:1.85;opacity:.8;margin:0 0 14px">نزّل الملف الجديد من صفحة التحميل، وبعد ما ينزل اقفل البرنامج ده وافتح الجديد. مبيعاتك وبياناتك مش بتتأثر.</p>'+
+    '<button id="gogoUpdGo" style="width:100%;background:#7d3b46;color:#fff;font-weight:800;font-size:17px;padding:15px;border:0;border-radius:14px;font-family:inherit">نزّل النسخة الجديدة</button>'+
+    '<button id="gogoUpdLater" style="width:100%;margin-top:9px;background:transparent;border:1px solid #d9c2c6;color:#7d3b46;font-weight:700;padding:13px;border-radius:14px;font-size:15px;font-family:inherit">بعدين</button>');
+  var g=document.getElementById("gogoUpdGo");
+  if(g)g.onclick=function(){try{window.open(GET_URL,"_blank")}catch(e){location.href=GET_URL}};
+  var l=document.getElementById("gogoUpdLater");
+  if(l)l.onclick=function(){try{localStorage.setItem(seenKey,remote)}catch(e){};w.remove()};
+}
+function check(force,cb){
+  var done=false;
+  function fin(r){if(done)return;done=true;if(cb)cb(r)}
+  try{
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var tm=setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){};fin(null)},7000);
+    fetch(VER_URL+"?t="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){return r.ok?r.json():null}).then(function(j){
+      clearTimeout(tm);
+      if(!j||!j.v){fin(null);return}
+      var remote=String(j.v);
+      if(cmp(remote,APP_VER)<=0){fin({newer:false,remote:remote});return}
+      var seen="";try{seen=localStorage.getItem(seenKey)||""}catch(e){}
+      if(force||seen!==remote)showNew(remote,j.notes||"");
+      fin({newer:true,remote:remote,shown:(force||seen!==remote)});
+    }).catch(function(){clearTimeout(tm);fin(null)});
+  }catch(e){fin(null)}
+}
+window.gogoCheckUpdate=check;
+setTimeout(function(){check(false)},4000);
+var ub=document.getElementById("upd");
+if(ub)ub.onclick=function(){
+  ub.disabled=true;
+  check(true,function(r){
+    ub.disabled=false;
+    if(r&&r.newer)return;
+    if(r&&r.remote){
+      var w=card("البرنامج محدّث",'<p style="font-size:16px;line-height:1.9;margin:0">إنت على آخر نسخة ('+APP_VER+').</p><button id="gogoOk" style="width:100%;margin-top:14px;background:#7d3b46;color:#fff;font-weight:800;font-size:16px;padding:14px;border:0;border-radius:14px;font-family:inherit">تمام</button>');
+      var o=document.getElementById("gogoOk");if(o)o.onclick=function(){w.remove()};
+      return;
+    }
+    var w2=card("مش قادر أتأكد دلوقتي",'<p style="font-size:15px;line-height:1.9;margin:0">مفيش نت أو الموقع مش متاح. البرنامج شغال عادي، وجرّب الزرار ده تاني لما النت يرجع.</p><button id="gogoOk2" style="width:100%;margin-top:14px;background:#7d3b46;color:#fff;font-weight:800;font-size:16px;padding:14px;border:0;border-radius:14px;font-family:inherit">تمام</button>');
+    var o2=document.getElementById("gogoOk2");if(o2)o2.onclick=function(){w2.remove()};
+  });
+};
+})();
 </script>
 </body>
   </html>
