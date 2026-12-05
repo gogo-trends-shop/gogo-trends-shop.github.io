@@ -728,9 +728,9 @@ function movAdj(id,q,why){try{LS.adj.push({key:newKey(),id:id,q:q,ts:Date.now(),
 function movRange(){var n=new Date(),a,b;if(movP==="day"){a=b=dayKey(n)}else if(movP==="year"){a=n.getFullYear()+"-01-01";b=dayKey(n)}else if(movP==="range"){a=($("#movA")||{}).value||dayKey(n);b=($("#movB")||{}).value||a;if(b<a){var t=a;a=b;b=t}}else{a=n.getFullYear()+"-"+pad(n.getMonth()+1)+"-01";b=dayKey(n)}return[a,b]}
 function movRender(){var ar=$("#movArea");if(!ar)return;
 if(!isOwner()){ar.innerHTML='<div class="empty">حركة الصنف للمالك بس</div>';return}
-var dl=$("#movL");if(dl&&dl.dataset.n!==String((P||[]).length)){dl.innerHTML=(P||[]).map(function(p){return '<option value="'+esc(p.name)+'"></option>'}).join("");dl.dataset.n=String((P||[]).length)}
+var dl=$("#movL");if(dl&&dl.dataset.n!==String((P||[]).length)){dl.innerHTML=(P||[]).map(function(p){return '<option value="'+esc(p.name)+' · #'+p.id+'"></option>'}).join("");dl.dataset.n=String((P||[]).length)}
 var q=(($("#movQ")||{}).value||"").trim();
-if(q){var f=(P||[]).filter(function(p){return p.name===q})[0]||(P||[]).filter(function(p){return String(p.barcode||"")===q||String(p.id)===q})[0]||(P||[]).filter(function(p){return String(p.name).indexOf(q)>=0})[0];if(f)movId=f.id}
+if(q){var mm=q.match(/#(\d+)\s*$/);var f=null;if(mm)f=(P||[]).filter(function(p){return p.id===+mm[1]})[0];if(!f)f=(P||[]).filter(function(p){return p.name===q})[0];if(!f)f=(P||[]).filter(function(p){return String(p.barcode||"")===q||String(p.id)===q})[0];if(!f)f=(P||[]).filter(function(p){return String(p.name).indexOf(q)>=0})[0];if(f)movId=f.id}
 var p=byId[movId];
 if(!p){ar.innerHTML='<div class="empty">اكتب اسم الصنف أو الباركود فوق</div>';return}
 var rg=movRange();
