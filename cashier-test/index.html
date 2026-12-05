@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.10</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.11</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1096,7 +1096,7 @@ var S=(function(){try{return JSON.parse(localStorage.getItem("jp-sync"))||{}}cat
 function sSave(){localStorage.setItem("jp-sync",JSON.stringify(S))}
 function tombs(){try{return JSON.parse(localStorage.getItem("jp-tomb"))||{}}catch(e){return{}}}
 function sn(s){return s.no||s.id}
-function seqNext(){return Promise.all([getMeta("seq",0),getAll("sales")]).then(function(r){var mx=r[0]||0,pf=(S.dev||0)+"-";(r[1]||[]).forEach(function(x){var v=0;if(x.no){if(String(x.no).indexOf(pf)===0&&S.dev)v=parseInt(String(x.no).slice(pf.length),10)||0}else if(x.id<1e6)v=x.id;if(v>mx)mx=v});return mx+1})}
+function seqNext(){return Promise.all([getMeta("seq",0),getAll("sales")]).then(function(r){var mx=r[0]||0,pf=(S.dev||0)+"-",used={};(r[1]||[]).forEach(function(x){if(x.id>0&&x.id<1e6)used[x.id]=1;var v=0;if(x.no&&S.dev&&String(x.no).indexOf(pf)===0)v=parseInt(String(x.no).slice(pf.length),10)||0;else if(!x.no&&x.id<1e6)v=x.id;if(v>mx)mx=v});var n=mx+1;while(used[n])n++;return n})}
 function dn(s){return "\u2066"+sn(s)+"\u2069"}
 function nid(){var m;do{S.pc=(S.pc||0)+1;m=S.dev*100000+S.pc}while(byId[m]);sSave();return m}
 function stat(k){var e=$("#syn");if(!e)return;var on=!!S.on,t,c;if(!on){t="مزامنة: مطفية";c="off"}else if(k==="login"){t="اكتب كلمة السر";c="bad"}else if(busy){t="بيتزامن…";c="wait"}else if(pend>0){t=navigator.onLine?"لسه بيتزامن ("+pend+")":"أوفلاين · لسه ("+pend+")";c="wait"}else if(!navigator.onLine){t="أوفلاين · محفوظ";c="off"}else if(lastErr){t="لسه بيتزامن";c="wait"}else{t="متزامن ✓";c="ok"}e.textContent=t;e.className=c;var m=$("#syS");if(m)m.textContent=t+(S.last?" · آخر مرة "+fdt(S.last):"");var o=$("#syOn");if(o){o.style.display=on?"none":"";$("#syNow").style.display=on?"":"none";$("#syOff").style.display=on?"":"none"}}
@@ -1205,9 +1205,9 @@ function custRef(c){var x=(c&&c.key)?LS.cust.filter(function(y){return y.key===c
 function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,5)}
 function applyL(row){var k=row.kind,a=LS[k],i=-1;a.forEach(function(x,j){if(x.key===row.key)i=j});var d=Object.assign({},row.data,{key:row.key,pl:1});if(i<0)a.push(d);else if(row.u>(a[i].u||0))a[i]=d;else return;lsSave(k,1)}
 function balances(cb){getAll("sales").then(function(ss){var B={};ss.forEach(function(s){if(s.cid&&s.dbt&&!s.void)B[s.cid]=(B[s.cid]||0)+s.dbt;if(s.ret&&s.cid&&s.dbr&&!s.void)B[s.cid]=(B[s.cid]||0)-s.dbr});LS.cust.forEach(function(c){if(c.ob&&c.ob>0)B[c.key]=(B[c.key]||0)+c.ob});LS.cpay.forEach(function(p){B[p.cid]=(B[p.cid]||0)-p.amt});
-var have={},byN={};LS.cust.forEach(function(c){have[c.key]=1;var k=nmN(c.name);if(k&&!byN[k])byN[k]=c.key});
+var have={},byN={},amb={};LS.cust.forEach(function(c){have[c.key]=1;var k=nmN(c.name);if(!k)return;if(byN[k]&&byN[k]!==c.key){amb[k]=1}else{byN[k]=c.key}});
 var nmOf={};ss.forEach(function(s){if(s.cid&&s.cn&&!nmOf[s.cid])nmOf[s.cid]=s.cn});
-Object.keys(B).forEach(function(cid){if(have[cid])return;var t=byN[nmN(nmOf[cid]||"")];if(t&&t!==cid){B[t]=(B[t]||0)+B[cid];delete B[cid]}});
+Object.keys(B).forEach(function(cid){if(have[cid])return;var nk=nmN(nmOf[cid]||"");if(amb[nk])return;var t=byN[nk];if(t&&t!==cid){B[t]=(B[t]||0)+B[cid];delete B[cid]}});
 cb(B,ss)})}
 function nmN(x){return String(x||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\s\-_]+/g,"").toLowerCase()}
 function iStat(it){var t=dayKey();if((it.paid||0)>=it.amt-0.005)return "paid";return it.due<t?"late":(it.due===t?"today":"next")}
@@ -1254,11 +1254,11 @@ h+='<div style="padding:8px 4px;border-bottom:2px solid var(--sand)"><div style=
 h+='</div><div class="acts"><button id="dgx">إغلاق</button></div>';modal("فحص حسابات العملاء",h);$("#dgx").onclick=closeM})}
 function oldInv(c,b){if(!isOwner())return;var lastP=LS.cpay.filter(function(x){return x.cid===c.key}).sort(function(x,y){return y.ts-x.ts})[0],d0=new Date(lastP&&lastP.ts?lastP.ts:Date.now()),dv=d0.getFullYear()+"-"+pad(d0.getMonth()+1)+"-"+pad(d0.getDate())+"T"+pad(d0.getHours())+":"+pad(d0.getMinutes());
 var pl=P.filter(function(p){return !p.off}),dflt=pl.filter(function(p){return nmN(p.name)==="توكهشتوي"})[0];
-modal("فاتورة آجل قديمة · "+esc(c.name),'<div class="empty" style="padding:6px;text-align:right">بتسجل فاتورة آجل ناقصة بتاريخها القديم. المخزون <b>مش</b> بيتغير إلا لو علّمت الخانة.</div><div><label>التاريخ والوقت</label><input id="oiD" type="datetime-local" value="'+dv+'"></div><div><label>الصنف</label><select id="oiP">'+pl.map(function(p){return '<option value="'+p.id+'"'+(dflt&&dflt.id===p.id?" selected":"")+'>'+esc(p.name)+' · #'+p.id+' · '+fmt(p.price||0)+' ج</option>'}).join("")+'</select></div><div><label>المبلغ (جنيه)</label><input id="oiA" type="number" inputmode="decimal" min="0" step="0.01" value="'+(b<0?Math.round(-b*100)/100:"")+'"></div><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="oiS" type="checkbox" style="width:auto"> يخصم الصنف من المخزون</label><div id="oiV" class="big2" style="font-size:14px;line-height:1.8"></div><div class="acts"><button id="oiOk" class="pri">سجّل الفاتورة</button><button id="oiX">إلغاء</button></div>');
+modal("فاتورة آجل قديمة · "+esc(c.name),'<div class="empty" style="padding:6px;text-align:right">بتسجل فاتورة آجل ناقصة بتاريخها القديم. المخزون <b>مش</b> بيتغير إلا لو علّمت الخانة.</div><div><label>التاريخ والوقت</label><input id="oiD" type="datetime-local" value="'+dv+'"></div><div><label>الصنف</label><select id="oiP">'+(dflt?"":'<option value="">— اختار الصنف —</option>')+pl.map(function(p){return '<option value="'+p.id+'"'+(dflt&&dflt.id===p.id?" selected":"")+'>'+esc(p.name)+' · #'+p.id+' · '+fmt(p.price||0)+' ج</option>'}).join("")+'</select></div><div><label>المبلغ (جنيه)</label><input id="oiA" type="number" inputmode="decimal" min="0" step="0.01" value="'+(b<0?Math.round(-b*100)/100:"")+'"></div><label style="display:flex;gap:8px;align-items:center;margin:8px 0"><input id="oiS" type="checkbox" style="width:auto"> يخصم الصنف من المخزون</label><div id="oiV" class="big2" style="font-size:14px;line-height:1.8"></div><div class="acts"><button id="oiOk" class="pri">سجّل الفاتورة</button><button id="oiX">إلغاء</button></div>');
 function pv(){var a=numAr($("#oiA").value)||0,t=new Date($("#oiD").value).getTime(),dk=isNaN(t)?"":dayKey(new Date(t));if(!dk){$("#oiV").textContent="اكتب تاريخ صح";return}salesByDay(dk,dk).then(function(sa){var tot=0;(sa||[]).forEach(function(x){if(!x.void)tot+=x.total||0});$("#oiV").innerHTML='<div>رصيد '+esc(c.name)+': '+fmt(b)+' ج ← '+fmt(b+a)+' ج</div><div>إجمالي مبيعات '+dk+': '+fmt(tot)+' ج ← '+fmt(tot+a)+' ج</div>'})}
 ["oiD","oiA"].forEach(function(id){$("#"+id).oninput=pv});pv();$("#oiX").onclick=function(){custDetail(c)};
 $("#oiOk").onclick=function(){var a=numAr($("#oiA").value),t=new Date($("#oiD").value).getTime(),pr=byId[+$("#oiP").value];if(!(a>0)){toast("اكتب المبلغ");return}if(isNaN(t)){toast("اكتب التاريخ");return}if(!pr){toast("اختار الصنف");return}
-var dup=false;getAll("sales").then(function(ss){dup=ss.some(function(x){return x.cid===c.key&&!x.void&&x.dbt===a&&Math.abs(x.ts-t)<60000});if(dup&&!confirm("فيه فاتورة بنفس العميل والمبلغ والوقت. تسجل برضه؟"))return;
+var dk=dayKey(new Date(t)),dupn=null;getAll("sales").then(function(ss){ss.forEach(function(x){if(!dupn&&!x.void&&x.cid===c.key&&Math.abs((x.dbt||0)-a)<0.005&&(x.day===dk||Math.abs(x.ts-t)<60000))dupn=x});if(dupn&&!confirm("فيه فاتورة آجل للعميل ده بنفس المبلغ ونفس اليوم ("+fmt(dupn.dbt||0)+" ج · "+dn(dupn)+"). لو سجلت تانية الحساب هيتضاعف. تسجل برضه؟"))return;
 $("#oiOk").disabled=true;seqNext().then(function(n){var line={id:pr.id,name:pr.name,price:a,q:1};if(pr.cost!=null)line.cs=pr.cost;var now=Date.now(),sl={id:n,ts:t,day:dayKey(new Date(t)),items:[line],disc:0,total:a,paid:0,shop:SET.name,phone:SET.phone,foot:SET.foot,by:SESS.uid,bn:SESS.name,pm:"cash",cid:c.key,cn:c.name,dbt:a,old:1,u:now};
 return tx(["sales","meta"],"readwrite",function(tr){tr.objectStore("sales").put(sl);tr.objectStore("meta").put({k:"seq",v:n})}).then(function(){if($("#oiS").checked)stockApply(sl.items);logIt("فاتورة آجل قديمة","#"+n+" · "+c.name+" · "+fmt(a)+" ج · "+sl.day);dirty();toast("اتسجلت فاتورة "+(S.dev?S.dev+"-":"")+n+" بتاريخ "+sl.day);refreshAll();custDetail(c)})})})}}
 function numAr(x){var s=String(x==null?"":x);s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x6F0)});s=s.replace(/[\u066C\u060C,\u00A0\s]/g,"").replace(/\u066B/g,".");s=s.replace(/[^\d.\-]/g,"");if(!s)return null;var v=parseFloat(s);return isFinite(v)?v:null}
@@ -1503,7 +1503,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.10";
+var APP_VER="2026.12.06.11";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
