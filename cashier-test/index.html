@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.4</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.5</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1125,7 +1125,7 @@ var hp=+localStorage.getItem("jp-hpu")||0,hm=hp,ht=hT();held.forEach(function(x)
 var lp=+localStorage.getItem("jp-lpu")||0,lm=lp;["cust","cpay","xc","drawer","exp","sup","pur","spay","log"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:kk,key:x.key,data:x,u:x.u});lm=Math.max(lm,x.u)}})});
 for(i=0;i<items.length;i+=100)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:items.slice(i,i+100)})});
 if(hm>hp||items.length)localStorage.setItem("jp-hpu",Math.max(t0,hm));if(lm>lp||items.length)localStorage.setItem("jp-lpu",Math.max(t0,lm));S.pu=Math.max(t0,mx);if(su)localStorage.setItem("jp-setp",su);localStorage.removeItem("jp-tomb");sSave();return items.length}
-async function sync(){if(!S.on||!S.dev||(SESS&&SESS.q))return;if(typeof db==="undefined"||!db){setTimeout(sync,500);return}if(busy){again=true;return}if(!navigator.onLine){stat();return}busy=true;stat();var ch={},ok=false;try{if(S.rv!==3){var al=await getAll("sales");for(var z=0;z<al.length;z++)if(/^(5|6|7|8|10|11|12|13)-/.test(al[z].no||""))await nsDel("sales",al[z].id);S.pu=0;S.rv=3;sSave();ch.v=1}var b=pend;await meCheck();await pull(ch);await push();S.fresh=false;S.last=Date.now();sSave();pend=Math.max(0,pend-b);lastErr="";ok=true}catch(e){lastErr=String(e);window.__err=(e&&e.stack)||lastErr;if(e==="login"){busy=false;stat("login");return}}busy=false;if(ch.v||ch.s){P=(await getAll("products")).sort(function(x,y){return x.id-y.id});rebuild();filt();plist();renderCart();refreshAll()}stat();if(again){again=false;setTimeout(sync,500)}}
+async function sync(){if(!S.on||!S.dev||(SESS&&SESS.q))return;if(typeof db==="undefined"||!db){setTimeout(sync,500);return}if(busy){again=true;return}if(!navigator.onLine){stat();return}busy=true;stat();var ch={},ok=false;try{if(S.rv!==4){S.cur="";S.pu=0;S.rv=4;sSave();ch.v=1}var b=pend;await meCheck();await pull(ch);await push();S.fresh=false;S.last=Date.now();sSave();pend=Math.max(0,pend-b);lastErr="";ok=true}catch(e){lastErr=String(e);window.__err=(e&&e.stack)||lastErr;if(e==="login"){busy=false;stat("login");return}}busy=false;if(ch.v||ch.s){P=(await getAll("products")).sort(function(x,y){return x.id-y.id});rebuild();filt();plist();renderCart();refreshAll()}stat();if(again){again=false;setTimeout(sync,500)}}
 async function meCheck(){var me=await api("/rest/v1/rpc/me",{method:"POST",body:"{}"});if(!me){localStorage.removeItem("jpa-sess");location.reload();throw"login"}var a=JSON.stringify(me.perms||{}),b=JSON.stringify(SESS.perms||{});if(me.role!==SESS.role||a!==b){SESS.perms=me.perms||{};SESS.role=me.role;localStorage.setItem("jpa-sess",JSON.stringify(SESS));var U=JSON.parse(localStorage.getItem("jpa-users")||"{}"),k=(SESS.name||"").toLowerCase();if(U[k]){U[k].perms=SESS.perms;localStorage.setItem("jpa-users",JSON.stringify(U))}location.reload()}}
 async function enable(code){var r;try{r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:SE,password:code})})}catch(e){toast("مفيش نت");return false}if(!r.ok){toast("كلمة السر غلط");return false}var j=await r.json();AT=j.access_token;AX=Date.now()+j.expires_in*1000;S={on:true,rt:j.refresh_token,fresh:true,pu:0,cur:"",pc:0,dev:0};sSave();try{S.dev=await api("/rest/v1/rpc/next_dev",{method:"POST",body:"{}"});sSave();await prep()}catch(e){S={};sSave();toast("حصلت مشكلة، جرب تاني");return false}pend=1;stat();await sync();return true}
 
@@ -1446,7 +1446,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.4";
+var APP_VER="2026.12.06.5";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
