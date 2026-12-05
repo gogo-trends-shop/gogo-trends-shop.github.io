@@ -207,7 +207,7 @@ h4{margin:6px 0 0;font-size:16px}
 @media print{body.rpp *{visibility:hidden!important}body.rpp #rpArea,body.rpp #rpArea *{visibility:visible!important}body.rpp #rpArea{position:absolute;top:0;right:0;left:0;background:#fff;padding:4mm}body.rpp #rpArea .rpw{overflow:visible;border:0}body.rpp #rpT{min-width:0;font-size:9px}body.rpp #rpT th{background:#eee}}
 </style>
 <style>
-.lb svg{width:var(--lbw,100%)!important;height:var(--lbh,90px)!important;flex:0 0 auto!important}
+.lb svg{width:var(--lbw,100%)!important;height:min(var(--lbh,90px),calc(var(--lh,40mm) - 22mm))!important;flex:1 1 auto!important;min-height:5mm!important}.lb .sh,.lb .nm,.lb .pr,.lb .dg,.lb .no{flex:0 0 auto}/* lbfix */
 .lb .no{font:700 calc(3.2mm*var(--lfs,1))/1 "Courier New",monospace}
 #lbls.a4{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:0;width:210mm;min-height:297mm;background:#fff}
 #lbls.a4 .lb{box-shadow:0 0 0 1px #ccc;break-after:auto;page-break-after:auto}
