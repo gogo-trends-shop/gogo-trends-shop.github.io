@@ -169,8 +169,8 @@ h4{margin:6px 0 0;font-size:16px}
 #lblv .tb{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--ink);color:var(--sand)}#lblv .tb b{flex:1;font-size:14px}
 #lbls{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .lb{width:72mm;height:var(--lh,40mm);background:#fff;color:#000;box-sizing:border-box;padding:1mm 1.5mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;overflow:hidden;box-shadow:0 0 0 1px #999;break-after:page;page-break-after:always}
-.lb .sh{font:700 3.2mm/1 Arial,sans-serif;letter-spacing:.4mm}.lb .nm{font:700 4.6mm/1.15 Tahoma,Arial,sans-serif;max-height:10.6mm;overflow:hidden;width:100%}.lb .pr{font:800 6.4mm/1 Tahoma,Arial,sans-serif}
-.lb svg{display:block;width:100%;flex:1;min-height:0;margin:.5mm 0}.lb .dg{font:700 3.6mm/1 "Courier New",monospace;letter-spacing:.5mm;direction:ltr}
+.lb .sh{font:700 calc(3.2mm*var(--lfs,1))/1 Arial,sans-serif;letter-spacing:.4mm}.lb .nm{font:700 calc(4.6mm*var(--lfs,1))/1.15 Tahoma,Arial,sans-serif;max-height:10.6mm;overflow:hidden;width:100%}.lb .pr{font:800 calc(6.4mm*var(--lfs,1))/1 Tahoma,Arial,sans-serif}
+.lb svg{display:block;width:100%;flex:1;min-height:0;margin:.5mm 0}.lb .dg{font:700 calc(3.6mm*var(--lfs,1))/1 "Courier New",monospace;letter-spacing:.5mm;direction:ltr}
 .lp{display:flex;gap:6px;align-items:center;padding:4px 0}.lp input[type=number]{width:70px}.lpl{max-height:34vh;overflow-y:auto;border:3px solid var(--ink);border-radius:var(--r);background:#fff}.lpl label{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:2px solid var(--sand)}.lpl input{width:auto}
 @media print{body.plbl>*:not(#lblv){display:none!important}body.plbl *{visibility:visible!important}body.plbl,body.plbl html{background:#fff}body.plbl #lblv{position:static;display:block;background:#fff}body.plbl #lblv .tb{display:none}body.plbl #lbls{display:block;padding:0;overflow:visible}body.plbl .lb{margin:0 auto;box-shadow:none}}
 @media print{
@@ -208,7 +208,7 @@ h4{margin:6px 0 0;font-size:16px}
 </style>
 <style>
 .lb svg{width:var(--lbw,100%)!important;height:var(--lbh,90px)!important;flex:0 0 auto!important}
-.lb .no{font:700 3.2mm/1 "Courier New",monospace}
+.lb .no{font:700 calc(3.2mm*var(--lfs,1))/1 "Courier New",monospace}
 #lbls.a4{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start;align-items:flex-start;gap:0;width:210mm;min-height:297mm;background:#fff}
 #lbls.a4 .lb{box-shadow:0 0 0 1px #ccc;break-after:auto;page-break-after:auto}
 @media print{body.plbl.a4p #lbls{width:210mm;min-height:0;display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start}}
@@ -331,7 +331,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
     <div class="pg">
       <div class="acts" style="margin-bottom:8px"><button id="xrBack" class="gold">رجوع للتقرير</button></div>
       <div class="rpbar2"><span id="xrWhen"></span><span id="xrNote"></span></div>
-      <div class="rpbar"><button class="xrb on" data-x="best">الأكثر مبيعًا</button><button class="xrb" data-x="profit">أرباح الأصناف</button><button class="xrb" data-x="stale">أصناف راكدة</button><button class="xrb" data-x="emp">مبيعات الموظفين</button></div>
+      <div class="rpbar"><button class="xrb on" data-x="best">الأكثر مبيعًا</button><button class="xrb" data-x="profit">أرباح الأصناف</button><button class="xrb" data-x="stale">أصناف راكدة</button><button class="xrb" data-x="least">الأقل مبيعًا</button><button class="xrb" data-x="emp">مبيعات الموظفين</button></div>
       <div class="rpbar"><button class="xrd on" data-p="d">يوم</button><button class="xrd" data-p="m">شهر</button><button class="xrd" data-p="y">سنة</button><button id="xrPrint" class="gold">اطبع ورقة A4</button></div>
       <div id="xrArea"></div>
     </div>
@@ -600,6 +600,13 @@ h+=rows.map(function(o,i){var p=byId[o.id]||{};return '<tr><td>'+esc(o.name)+'</
 if(!rows.length)h+='<tr><td colspan="5" style="text-align:center;padding:12px">مفيش مبيعات في الفترة دي</td></tr>';
 h+='</tbody><tfoot><tr><td colspan="2">الإجمالي</td><td>'+fmt(tq)+'</td><td>'+fmt(tr)+' ج</td><td>100%</td></tr></tfoot></table></div>';
 return h}
+function xrLeast(sa){var m=xrAgg(sa),rows=Object.keys(m).map(function(k){return m[k]}).filter(function(o){return Math.abs(o.q)>0.0001}).sort(function(a,b){return a.q-b.q});
+var tq=0,tr=0;rows.forEach(function(o){tq+=o.q;tr+=o.rev});
+var h=xrHead(rows.length+" صنف اتباع","الأقل مبيعًا الأول · إجمالي القطع "+fmt(tq)+" · إجمالي البيع "+fmt(tr)+" ج");
+h+='<div class="rpw"><table id="xrT"><thead><tr><th>الصنف</th><th>التصنيف</th><th>الكمية</th><th>البيع</th><th>النسبة</th></tr></thead><tbody>';
+h+=rows.map(function(o){var p=byId[o.id]||{};return '<tr><td>'+esc(o.name)+'</td><td>'+esc(p.cat||"")+'</td><td>'+fmt(o.q)+'</td><td>'+fmt(o.rev)+'</td><td>'+(tr?Math.round(o.rev/tr*100):0)+'%</td></tr>'}).join("");
+if(!rows.length)h+='<tr><td colspan="5" style="text-align:center;padding:12px">مفيش مبيعات في الفترة دي</td></tr>';
+h+='</tbody></table></div>';return h}
 function xrProfit(sa){var m=xrAgg(sa),rows=Object.keys(m).map(function(k){return m[k]}).filter(function(o){return Math.abs(o.q)>0.0001}).map(function(o){o.pr=o.revK-o.cost;o.mg=o.revK?o.pr/o.revK*100:0;return o}).sort(function(a,b){return b.pr-a.pr});
 var tr=0,tk=0,tp=0,tu=0,tc=0;rows.forEach(function(o){tr+=o.rev;tk+=o.revK;tc+=o.cost;tp+=o.pr;tu+=o.revU});
 var h=xrHead(rows.length+" صنف","الربح المحسوب "+fmt(tp)+" ج");
@@ -641,7 +648,7 @@ var rg=xrRange();var w=$("#xrWhen");if(w)w.textContent=(xrP==="d"?"يوم ":xrP=
 ar.innerHTML='<div class="empty">...</div>';
 Promise.all([salesByDay(rg[0],rg[1]),xrT==="stale"?salesByDay(shift(dayKey(),-365),dayKey()):Promise.resolve(null)]).then(function(r){
 var sa=(r[0]||[]).slice().sort(function(a,b){return a.ts-b.ts}),hist=r[1]||[];
-ar.innerHTML=xrT==="best"?xrBest(sa):xrT==="profit"?xrProfit(sa):xrT==="stale"?xrStale(sa,hist):xrEmp(sa)}).catch(function(){ar.innerHTML='<div class="empty">مش قادر أقرأ المبيعات</div>'})}
+ar.innerHTML=xrT==="best"?xrBest(sa):xrT==="least"?xrLeast(sa):xrT==="profit"?xrProfit(sa):xrT==="stale"?xrStale(sa,hist):xrEmp(sa)}).catch(function(){ar.innerHTML='<div class="empty">مش قادر أقرأ المبيعات</div>'})}
 function xrTab(v){xrT=v;[].forEach.call(document.querySelectorAll(".xrb"),function(x){x.classList.toggle("on",x.dataset.x===xrT)});xrBuild()}
 (function(){
 var a=$("#xrBack"),b=$("#xrGo"),c=$("#xrGo2"),pr=$("#xrPrint");
@@ -833,11 +840,11 @@ function c128(t){var v=[],i,m;if(/^\d+$/.test(t)){if(t.length%2===0){v.push(105)
 m=v[0];for(i=1;i<v.length;i++)m+=v[i]*i;v.push(m%103);return v.map(function(x){return C128[x]}).join("")+"1100011101011"}
 function bcSvg(t){var b=c128(t),q=10,n=b.length+2*q,d="",i=0,j;while(i<b.length){if(b[i]==="1"){j=i;while(j<b.length&&b[j]==="1")j++;d+="M"+(q+i)+" 0h"+(j-i)+"v1h-"+(j-i)+"z";i=j}else i++}
 return '<svg viewBox="0 0 '+n+' 1" preserveAspectRatio="none" shape-rendering="crispEdges"><path d="'+d+'"/></svg>'}
-function lblHtml(p){var c=bcOf(p);return '<div class="lb"><div class="sh">'+esc(SET.name||"GOGO TRENDS")+'</div><div class="nm">'+esc(p.name)+'</div>'+(window.lblNum?'<div class="no">#'+p.id+'</div>':'')+'<div class="pr">'+((p.price===''||p.price==null||isNaN(parseFloat(p.price)))?'بدون سعر':fmt(p.price)+' ج')+'</div>'+bcSvg(c)+'<div class="dg">'+esc(c)+'</div></div>'}
+function lblHtml(p){var c=bcOf(p),fs=window.lblFs||1;return '<div class="lb" style="--lfs:'+fs+'">'+(window.lblSh!==false?'<div class="sh">'+esc(SET.name||"GOGO TRENDS")+'</div>':'')+(window.lblNm!==false?'<div class="nm">'+esc(p.name)+'</div>':'')+(window.lblNum?'<div class="no">#'+p.id+'</div>':'')+(window.lblPr!==false?'<div class="pr">'+((p.price===''||p.price==null||isNaN(parseFloat(p.price)))?'بدون سعر':fmt(p.price)+' ج')+'</div>':'')+bcSvg(c)+(window.lblDg!==false?'<div class="dg">'+esc(c)+'</div>':'')+'</div>'}
 function lblH(){var h=parseFloat(localStorage.getItem("jp-lblh"));return h>=20&&h<=120?h:40}
 function lblCfg(id,d){var e=document.getElementById(id);return e?e.value:d}
 function lblShow(ids,copies){var h=parseFloat(lblCfg("lHh",lblH()))||40,w=parseFloat(lblCfg("lWw",72))||72,bh=parseFloat(lblCfg("lBh",90))||90,bw=parseFloat(lblCfg("lBw",180))||180,lf=parseFloat(lblCfg("lLf",30))||0,tp=parseFloat(lblCfg("lTp",8))||0,pap=lblCfg("lPap","lbl");
-window.lblNum=!!(document.getElementById("lNum")&&document.getElementById("lNum").checked);window.lblPaper=pap;
+window.lblNum=!!(document.getElementById("lNum")&&document.getElementById("lNum").checked);window.lblPaper=pap;window.lblSh=(function(){var e=document.getElementById("lSh");return e?!!e.checked:true})();window.lblNm=(function(){var e=document.getElementById("lNm");return e?!!e.checked:true})();window.lblPr=(function(){var e=document.getElementById("lPr");return e?!!e.checked:true})();window.lblDg=(function(){var e=document.getElementById("lDg");return e?!!e.checked:true})();window.lblFs=Math.min(1.6,Math.max(0.7,(parseFloat(lblCfg("lFs",100))||100)/100));
 var a=[];ids.forEach(function(id){var p=byId[id];if(p)for(var k=0;k<copies;k++)a.push(lblHtml(p))});if(!a.length){toast("اختار صنف الأول");return}
 var L=$("#lbls");L.style.setProperty("--lh",h+"mm");L.style.setProperty("--lw",w+"mm");document.documentElement.style.setProperty("--lbw",bw+"px");document.documentElement.style.setProperty("--lbh",bh+"px");
 L.classList.toggle("a4",pap==="a4");L.style.padding=pap==="a4"?(tp+"mm 0 0 "+lf+"mm"):"12px";
@@ -849,7 +856,7 @@ function go(){var st=document.createElement("style");st.id="lbst";st.textContent
 if(!miss.length){go();return}tx("products","readwrite",function(t){miss.forEach(function(p){p.barcode=gen(p.id);t.objectStore("products").put(p)})}).then(function(){rebuild();plist();go()})}
 $("#lbb").onclick=function(){$("#lblv").classList.remove("on")};$("#lbp").onclick=lblDoPrint;
 function lblPick(pre){var sel={};(pre||[]).forEach(function(i){sel[i]=1});
-modal("طباعة باركود",'<div class="lp"><select id="lC"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><input id="lQ" type="search" placeholder="ابحث"></div><div class="lp"><button id="lA">اختار الظاهر</button><button id="lX">امسح الاختيار</button><b id="lK"></b></div><div id="lL" class="lpl"></div><div class="lp"><span>عدد النسخ لكل صنف</span><input id="lN" type="number" min="1" max="50" value="1"><span>طول الملصق (مم)</span><input id="lHh" type="number" min="20" max="120" value="'+lblH()+'"><span>عرض الملصق (مم)</span><input id="lWw" type="number" min="30" max="100" value="72"></div><div class="lp"><span>ارتفاع الباركود</span><input id="lBh" type="number" min="20" max="200" value="90"><span>عرض الباركود</span><input id="lBw" type="number" min="40" max="260" value="180"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNum"> رقم المادة</label></div><div class="lp"><span>الورق</span><select id="lPap"><option value="lbl">ملصق (طابعة ملصقات)</option><option value="a4">ورقة A4</option></select><span>من الشمال (مم)</span><input id="lLf" type="number" min="0" max="80" value="30"><span>من فوق (مم)</span><input id="lTp" type="number" min="0" max="80" value="8"></div><small>على ورقة A4 الملصقات بتترص في صفوف من غير ما تتقطع. على طابعة الملصقات خليها "ملصق" وحدد طول الملصق بس.</small><div class="acts"><button id="lP" class="pri">معاينة وطباعة</button></div>');
+modal("طباعة باركود",'<div class="lp"><select id="lC"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join("")+'</select><input id="lQ" type="search" placeholder="ابحث"></div><div class="lp"><button id="lA">اختار الظاهر</button><button id="lX">امسح الاختيار</button><b id="lK"></b></div><div id="lL" class="lpl"></div><div class="lp"><span>عدد النسخ لكل صنف</span><input id="lN" type="number" min="1" max="50" value="1"><span>طول الملصق (مم)</span><input id="lHh" type="number" min="20" max="120" value="'+lblH()+'"><span>عرض الملصق (مم)</span><input id="lWw" type="number" min="30" max="100" value="72"></div><div class="lp"><span>ارتفاع الباركود</span><input id="lBh" type="number" min="20" max="200" value="90"><span>عرض الباركود</span><input id="lBw" type="number" min="40" max="260" value="180"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNum"> رقم المادة</label></div><div class="lp"><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lSh" checked> اسم المحل</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lNm" checked> اسم الصنف</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lPr" checked> السعر</label><label style="display:flex;gap:6px;align-items:center;font-weight:700"><input type="checkbox" id="lDg" checked> أرقام الباركود</label><span>حجم الخط %</span><input id="lFs" type="number" min="70" max="160" step="10" value="100" style="width:80px"></div><div class="lp"><span>الورق</span><select id="lPap"><option value="lbl">ملصق (طابعة ملصقات)</option><option value="a4">ورقة A4</option></select><span>من الشمال (مم)</span><input id="lLf" type="number" min="0" max="80" value="30"><span>من فوق (مم)</span><input id="lTp" type="number" min="0" max="80" value="8"></div><small>على ورقة A4 الملصقات بتترص في صفوف من غير ما تتقطع. على طابعة الملصقات خليها "ملصق" وحدد طول الملصق بس.</small><div class="acts"><button id="lP" class="pri">معاينة وطباعة</button></div>');
 function vis(){var c=$("#lC").value,t=$("#lQ").value;return P.filter(function(p){return !p.off&&(!c||p.cat===c)&&match(p,t)})}
 function draw(){var a=vis().slice(0,400);$("#lL").innerHTML=a.map(function(p){return '<label><input type="checkbox" data-i="'+p.id+'"'+(sel[p.id]?" checked":"")+'><span>'+esc(p.name)+' <small>#'+p.id+' · '+fmt(p.price)+' ج</small></span></label>'}).join("")||'<div class="empty">مفيش نتيجة</div>';$("#lK").textContent="المختار: "+Object.keys(sel).length}
 $("#lL").onchange=function(e){var i=e.target.dataset.i;if(!i)return;if(e.target.checked)sel[i]=1;else delete sel[i];$("#lK").textContent="المختار: "+Object.keys(sel).length};
