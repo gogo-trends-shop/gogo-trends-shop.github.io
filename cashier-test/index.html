@@ -246,7 +246,7 @@ function draw(){var f=document.getElementById("jf");f.innerHTML=tab==="e"?'<inpu
 document.getElementById("jg").onclick=go;[].forEach.call(f.querySelectorAll("input"),function(i){i.onkeydown=function(e){if(e.key==="Enter")go()}})}
 d.querySelector(".t").onclick=function(e){var b=e.target.closest("button");if(!b)return;tab=b.dataset.t;[].forEach.call(d.querySelectorAll(".t button"),function(x){x.classList.toggle("on",x===b)});document.getElementById("je").textContent="";draw()};
 async function go(){var er=document.getElementById("je");er.textContent="";var ss;try{if(tab==="q"){ss={tier:"staff",q:1,uid:"",name:"استعلام",role:"staff",perms:{}}}else{var nm=tab==="m"?"المالك":document.getElementById("jn").value,pw=document.getElementById("jp").value;if(!nm.trim()||!pw){er.textContent="اكتب البيانات";return}document.getElementById("jg").disabled=true;if(tab==="m"&&pend){var p2=(document.getElementById("jq")||{}).value||"";if(pw.length<6){er.textContent="كلمة السر 6 حروف أو أرقام على الأقل";document.getElementById("jg").disabled=false;return}if(pw!==p2){er.textContent="كلمة السر مش متطابقة";document.getElementById("jg").disabled=false;return}try{await rpc("owner_setup",{p_pass:pw})}catch(x){er.textContent="مش قادر أحفظ كلمة السر. اتصل بالنت وجرب تاني";document.getElementById("jg").disabled=false;return}pend=false}ss=await login(nm,pw,tab==="m")}}catch(x){var gb=document.getElementById("jg");if(gb)gb.disabled=false;er.textContent=x==="offline"?"أول دخول لازم يكون بنت. اتصل بالنت وجرب تاني":"الاسم أو كلمة السر غلط";return}
-st.call(L,"jpa-sess",JSON.stringify(ss));logIt("دخول",(ss&&ss.name)||"");location.reload()}
+st.call(L,"jpa-sess",JSON.stringify(ss));try{logIt("دخول",(ss&&ss.name)||"")}catch(e){}location.reload()}
 draw()}
 if(document.body)show();else document.addEventListener("DOMContentLoaded",show)})();
 </script>
@@ -483,7 +483,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v8 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.05.3</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v8 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.05.4</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1448,7 +1448,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.05.3";
+var APP_VER="2026.12.05.4";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
