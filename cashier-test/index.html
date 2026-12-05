@@ -295,7 +295,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
         <div class="st"><small>مرتجع اليوم</small><b id="rVoid">0</b></div><div class="st"><small>مصروفات اليوم</small><b id="rExp">0</b></div>
       </div>
       <h4>تقرير الأرباح</h4>
-<div class="rpbar"><button class="pdb on" data-p="d">يوم</button><button class="pdb" data-p="m">شهر</button><button class="pdb" data-p="y">سنة</button><button id="rpSort">الأكثر مبيعًا</button><button id="rpPrint">اطبع القائمة ورقة A4</button></div>
+<div class="rpbar"><button class="pdb on" data-p="d">يوم</button><button class="pdb" data-p="m">شهر</button><button class="pdb" data-p="y">سنة</button><button class="pdb" data-p="r">فترة</button><input type="date" id="rpA"><input type="date" id="rpB"><button id="rpSort">الأكثر مبيعًا</button><button id="rpPrint">اطبع القائمة ورقة A4</button></div>
 <div id="rpArea"><div class="rpbar2"><span id="rpWhen"></span><span id="rpTot"></span><span id="rpWho"></span></div><div class="rpw"><table id="rpT"><thead><tr><th>رقم المادة</th><th>الباركود</th><th>اسم المادة</th><th>السعر الفردي</th><th>الكمية المباعة</th><th>السعر الكلي</th><th>ملاحظة</th><th>الربح</th><th>التصنيف</th><th>الوحدة</th><th>التاريخ</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5">مجموع البيع</td><td id="rpSumT">0</td><td>مجموع الأرباح</td><td id="rpSumP">0</td><td colspan="3"></td></tr></tfoot></table></div></div>
 <h4>الخزنة</h4><div id="drw"></div><h4>طرق الدفع</h4><div id="pmx" class="pmx"></div>
       <h4>فواتير اليوم</h4>
@@ -313,6 +313,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <div class="dt"><button id="ivPrev">‹</button><input type="date" id="ivDay"><button id="ivNext">›</button></div>
       <div class="acts" style="margin-bottom:8px"><button id="ivToday" class="gold">النهاردة</button><button id="ivBack">رجوع</button></div>
       <input id="ivQ" type="search" placeholder="رقم الفاتورة" autocomplete="off" style="margin-bottom:8px">
+      <div class="acts" style="margin-bottom:8px"><select id="ivCat" style="flex:1"><option value="">كل الأقسام</option></select><button id="ivSort" class="gold" data-asc="0">الأحدث الأول</button></div>
       <div class="st" id="ivStats"><small>عدد الفواتير</small><b id="ivCnt" style="font-size:18px">0</b> <small style="display:inline">الإجمالي</small> <b id="ivSum" style="font-size:18px">0</b></div>
       <div id="ivList"></div>
     </div>
@@ -541,13 +542,18 @@ function invRender(){
     if(!isOwner())ss=ss.filter(function(s){return s.by&&SESS&&s.by===SESS.uid});
     var q=((document.getElementById("ivQ")||{}).value||"").trim();
     var rows=q?ss.filter(function(s){return String(sn(s)).indexOf(q)>=0}):ss.filter(function(s){return s.day===d});
-    rows.sort(function(a,b){return b.ts-a.ts});
+    var cs=document.getElementById("ivCat");
+    if(cs&&cs.options.length<2&&typeof cats!=="undefined"&&cats.length){cs.innerHTML='<option value="">كل الأقسام</option>'+cats.filter(function(c){return c&&c!=="الكل"}).map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join("")}
+    var cSel=(cs||{}).value||"";
+    if(cSel)rows=rows.filter(function(s){return (s.items||[]).some(function(l){return ((byId[l.id]||{}).cat||"")===cSel})});
+    var asc=(document.getElementById("ivSort")||{dataset:{}}).dataset.asc==="1";
+    rows.sort(asc?function(a,b){return a.ts-b.ts}:function(a,b){return b.ts-a.ts});
     var cnt=0,tot=0;
     rows.forEach(function(s){if(!s.void){cnt++;tot+=s.total}});
     var c=document.getElementById("ivCnt"),m=document.getElementById("ivSum");
     if(c)c.textContent=cnt; if(m)m.textContent=fmt(tot)+" \u062c";
     var box=document.getElementById("ivList"); if(!box)return;
-    if(!rows.length){box.innerHTML='<div class="empty">\u0645\u0641\u064a\u0634 \u0641\u0648\u0627\u062a\u064a\u0631 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647.</div>';return}
+    if(!rows.length){box.innerHTML='<div class="empty">'+(cSel?'\u0645\u0641\u064a\u0634 \u0641\u0648\u0627\u062a\u064a\u0631 \u0641\u064a \u0627\u0644\u0642\u0633\u0645 \u062f\u0647 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647.':'\u0645\u0641\u064a\u0634 \u0641\u0648\u0627\u062a\u064a\u0631 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647.')+'</div>';return}
     box.innerHTML=rows.map(function(s){
       var dd=new Date(s.ts);
       var meta=[pad(dd.getHours())+":"+pad(dd.getMinutes())];
@@ -581,11 +587,11 @@ return tx(["sales","meta"],"readwrite",function(tr){tr.objectStore("sales").put(
 /* ---------- report ---------- */
 function sums(a){var c=0,t=0,v=0;a.forEach(function(s){if(s.ret){v++;t+=s.total}else if(s.void)v++;else{c++;t+=s.total}});return{c:c,t:t,v:v}}
 function monthRange(k){return [k.slice(0,8)+"01",k.slice(0,8)+"31"]}
-var rpP="d",rpSort="profit";
-function rpRange(){var k=repDay||dayKey();if(rpP==="d")return[k,k];if(rpP==="m")return[k.slice(0,8)+"01",k.slice(0,8)+"31"];return[k.slice(0,4)+"-01-01",k.slice(0,4)+"-12-31"]}
+var rpP="d",rpSort="profit",rpA="",rpB="";
+function rpRange(){var k=repDay||dayKey();if(rpP==="r")return[rpA||k,rpB||k];if(rpP==="d")return[k,k];if(rpP==="m")return[k.slice(0,8)+"01",k.slice(0,8)+"31"];return[k.slice(0,4)+"-01-01",k.slice(0,4)+"-12-31"]}
 function rpD(ts){var d=new Date(ts);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()}
 function rpBuild(){var ar=$("#rpArea");if(!isOwner()){if(ar)ar.style.display="none";return}var rg=rpRange();
-$("#rpWhen").textContent=(rpP==="d"?"يوم ":rpP==="m"?"شهر ":"سنة ")+rg[0]+" ← "+rg[1];
+$("#rpWhen").textContent=(rpP==="d"?"يوم ":rpP==="m"?"شهر ":rpP==="r"?"فترة ":"سنة ")+rg[0]+" ← "+rg[1];
 salesByDay(rg[0],rg[1]).then(function(sa){var rows=[],sumT=0,sumP=0,unk=0;
 sa.forEach(function(s){if(s.void||!s.items)return;var sub=0;s.items.forEach(function(l){sub+=l.q*l.price});var ra=sub?s.total/sub:1;
 s.items.forEach(function(l){var qty=l.q,rev=qty*l.price*ra,pr=l.cs==null?null:rev-qty*l.cs;
@@ -595,7 +601,7 @@ rows.sort(rpSort==="profit"?function(a,b){return(b.pr||0)-(a.pr||0)}:function(a,
 document.querySelector("#rpT tbody").innerHTML=rows.map(function(r){var pr=byId[r.id]||{};return "<tr><td>"+r.id+"</td><td>"+esc(pr.barcode||"")+"</td><td>"+esc(r.name)+"</td><td>"+fmt(r.price)+"</td><td>"+fmt(r.q)+"</td><td>"+fmt(r.rev)+"</td><td>"+esc(r.note)+"</td><td>"+(r.pr==null?"تكلفة غير محددة":fmt(r.pr))+"</td><td>"+esc(r.cat)+"</td><td>"+esc(r.unit)+"</td><td>"+rpD(r.ts)+"</td></tr>"}).join("")||'<tr><td colspan="11" style="text-align:center;padding:10px">مفيش حركة في الفترة دي</td></tr>';
 $("#rpSumT").textContent=fmt(sumT)+" ج";$("#rpSumP").textContent=fmt(sumP)+" ج";$("#rpTot").textContent="مجموع البيع "+fmt(sumT)+" ج · مجموع الأرباح "+fmt(sumP)+" ج";
 $("#rpWho").textContent=unk>0?"مبيعات بتكلفة غير محددة "+fmt(unk)+" ج مش محسوبة في الربح":""})}
-[].forEach.call(document.querySelectorAll(".pdb"),function(b){b.onclick=function(){[].forEach.call(document.querySelectorAll(".pdb"),function(x){x.classList.toggle("on",x===b)});rpP=b.dataset.p;rpBuild()}});
+[].forEach.call(document.querySelectorAll(".pdb"),function(b){b.onclick=function(){if(b.dataset.p==="r"){var ea=document.getElementById("rpA"),eb=document.getElementById("rpB");if(ea&&eb){if(!ea.value)ea.value=rpA||((repDay||dayKey()).slice(0,8)+"01");if(!eb.value)eb.value=rpB||(repDay||dayKey());rpA=ea.value;rpB=eb.value}}[].forEach.call(document.querySelectorAll(".pdb"),function(x){x.classList.toggle("on",x===b)});rpP=b.dataset.p;rpBuild()}});["rpA","rpB"].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.onchange=function(){rpA=(document.getElementById("rpA")||{}).value||"";rpB=(document.getElementById("rpB")||{}).value||"";if(rpA&&rpB){rpP="r";[].forEach.call(document.querySelectorAll(".pdb"),function(x){x.classList.toggle("on",x.dataset.p==="r")});rpBuild()}}});
 $("#rpSort").onclick=function(){rpSort=rpSort==="profit"?"qty":"profit";this.textContent=rpSort==="profit"?"الأكثر مبيعًا":"ترتيب بالأرباح";rpBuild()};
 $("#rpPrint").onclick=function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)};
 /* ---------- extra reports: best sellers / item profit / stagnant / per employee ---------- */
@@ -1185,6 +1191,8 @@ if(v==="inv"){invDay=invDay||dayKey();invRender()}if(v==="prd")plist();if(v==="m
  on("ivNext",function(){invDay=shift(invDay||dayKey(),1);invRender()});
  var dv=document.getElementById("ivDay"); if(dv)dv.onchange=function(){invDay=this.value||dayKey();invRender()};
  var q=document.getElementById("ivQ"); if(q){var t;q.oninput=function(){clearTimeout(t);t=setTimeout(invRender,180)}}
+ var ic=document.getElementById("ivCat"); if(ic)ic.onchange=function(){invRender()};
+ var isb=document.getElementById("ivSort"); if(isb)isb.onclick=function(){var a=this.dataset.asc==="1";this.dataset.asc=a?"0":"1";this.textContent=a?"الأحدث الأول":"الأقدم الأول";invRender()};
  var l=document.getElementById("ivList");
  if(l)l.addEventListener("click",function(e){var r=e.target.closest("[data-s]");if(r)invOpen(r.getAttribute("data-s"))});
 })();
