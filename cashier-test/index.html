@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.12</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.13</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1204,7 +1204,7 @@ var LS={cust:[],cpay:[],xc:[],drawer:[],exp:[],sup:[],pur:[],spay:[],log:[],adj:
 function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});localStorage.setItem("jp-"+k,JSON.stringify(LS[k]));if(!q)dirty()}
 function custRef(c){var x=(c&&c.key)?LS.cust.filter(function(y){return y.key===c.key})[0]:null;return x||c}
 function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,5)}
-function applyL(row){var k=row.kind,a=LS[k],i=-1;a.forEach(function(x,j){if(x.key===row.key)i=j});if(row.data&&row.data.deleted){if(i>=0){a.splice(i,1);lsSave(k,1)}return}var d=Object.assign({},row.data,{key:row.key,pl:1});if(i<0)a.push(d);else if(row.u>(a[i].u||0))a[i]=d;else return;lsSave(k,1)}
+function applyL(row){var k=row.kind,a=LS[k],i=-1;a.forEach(function(x,j){if(x.key===row.key)i=j});var xt9={};try{xt9=JSON.parse(localStorage.getItem("jp-xtomb")||"{}")}catch(e){}if(xt9[k+"|"+row.key]){if(i>=0){a.splice(i,1);lsSave(k,1)}return}if(row.data&&row.data.deleted){if(i>=0){a.splice(i,1);lsSave(k,1)}return}var d=Object.assign({},row.data,{key:row.key,pl:1});if(i<0)a.push(d);else if(row.u>(a[i].u||0))a[i]=d;else return;lsSave(k,1)}
 function balances(cb){getAll("sales").then(function(ss){var B={};ss.forEach(function(s){if(s.cid&&s.dbt&&!s.void)B[s.cid]=(B[s.cid]||0)+s.dbt;if(s.ret&&s.cid&&s.dbr&&!s.void)B[s.cid]=(B[s.cid]||0)-s.dbr});LS.cust.forEach(function(c){if(c.ob&&c.ob>0)B[c.key]=(B[c.key]||0)+c.ob});LS.cpay.forEach(function(p){B[p.cid]=(B[p.cid]||0)-p.amt});
 var have={},byN={},amb={};LS.cust.forEach(function(c){have[c.key]=1;var k=nmN(c.name);if(!k)return;if(byN[k]&&byN[k]!==c.key){amb[k]=1}else{byN[k]=c.key}});
 var nmOf={};ss.forEach(function(s){if(s.cid&&s.cn&&!nmOf[s.cid])nmOf[s.cid]=s.cn});
@@ -1505,7 +1505,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.12";
+var APP_VER="2026.12.06.13";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
