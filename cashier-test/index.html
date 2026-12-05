@@ -410,6 +410,16 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div id="movArea"></div>
     </div>
   </section>
+  <section class="view" id="scale">
+    <div class="pg">
+      <div class="acts" style="margin-bottom:8px"><button id="scBack" class="gold">رجوع</button></div>
+      <div class="acts" style="margin-bottom:8px"><select id="scBaud" style="flex:1"><option value="9600">9600</option><option value="4800">4800</option><option value="19200">19200</option><option value="38400">38400</option></select><button id="scOn" class="pri">وصّل الميزان</button><button id="scOff">افصل</button></div>
+      <div class="st hl" style="margin:8px 0"><small>الوزن الحالي</small><b id="scW" style="font-size:34px">0 كجم</b></div>
+      <div class="acts" style="margin-bottom:8px"><button id="scApply" class="pri">حط الوزن ككمية في آخر صنف في الفاتورة</button></div>
+      <div class="acts" style="margin-bottom:8px"><input id="scMan" type="number" inputmode="decimal" placeholder="أو اكتب الوزن بإيدك" style="flex:1"><button id="scManGo" class="gold">استخدمه</button></div>
+      <small style="display:block;line-height:1.7">الميزان بيشتغل على كروم على الكمبيوتر بكابل USB. لو الميزان مش متوصل، اكتب الوزن بإيدك من الخانة اللي فوق.</small>
+    </div>
+  </section>
   <section class="view" id="snap">
     <div class="pg">
       <div class="acts" style="margin-bottom:8px"><button id="snapBack" class="gold">رجوع</button></div>
@@ -452,6 +462,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div class="acts" style="margin-top:8px"><button id="ivGo2" class="gold">الفواتير المحفوظة</button></div>
       <h4>العملاء</h4><div class="acts"><button id="custBtn" class="gold">العملاء والحسابات</button></div><h4>الأقساط</h4><div class="acts"><button id="instBtn" class="gold">متابعة الأقساط</button></div><h4>المخزون</h4><div class="acts"><button id="stkBtn" class="gold">المخزون والجرد</button></div><h4>اختصارات الكيبورد</h4><div class="st" style="margin-bottom:6px"><small>F2</small> بحث &nbsp; <small>F8</small> دفع &nbsp; <small>Esc</small> إغلاق النافذة</div><h4>المخازن</h4><div class="acts"><button id="whBtn" class="gold">المخازن · تحويل بين المخازن · سجل التحويلات</button></div><h4>حركة الصنف</h4><div class="acts"><button id="movBtn" class="gold">كام دخل وكام خرج للصنف</button></div><h4>المصروفات</h4><div class="acts"><button id="expBtn" class="gold">المصروفات وحركتها</button></div><h4>سجل العمليات</h4><div class="acts"><button id="logBtn" class="gold">مين عمل إيه وامتى</button></div><h4>المشتريات والموردين</h4><div class="acts"><button id="purBtn" class="gold">فاتورة شراء · الموردين · الأرصدة</button></div><h4>تقارير إضافية</h4><div class="acts"><button id="xrGo2" class="gold">أرباح الأصناف · الأكثر مبيعًا · الراكد · الموظفين</button></div>
       <h4>الشركاء</h4><div class="acts"><button id="ptnBtn" class="gold">الشركاء وتقسيم الأرباح</button></div>
+      <h4>الميزان الإلكتروني</h4><div class="acts"><button id="scBtn" class="gold">وصّل الميزان واقرا الوزن</button></div>
       <h4>النسخ التلقائية</h4><div class="acts"><button id="snapBtn" class="gold">نسخ احتياطية تلقائية (آخر 7 أيام)</button></div>
       <h4>المرتبات</h4><div class="acts"><button id="salBtn" class="gold">المرتبات وصرفها</button></div>
       <h4>نسخة احتياطية</h4>
@@ -902,6 +913,22 @@ if(dd)dd.onchange=function(){if(this.value){expD=this.value;expRender()}};
 if(p)p.onclick=function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)}})();
 function drwWallet(d){var w=0;(d||[]).forEach(function(s){if(s.void)return;var pm=s.pm||"cash";if(s.ret){if(pm==="wallet")w+=Math.round(((-s.total)-(s.dbr||0))*100)/100}else if(pm==="wallet")w+=Math.round((s.total-(s.cr||0)-(s.dbt||0))*100)/100});return Math.round(w*100)/100}
 function expSum(day,pm){var t=0;LS.exp.forEach(function(x){if(x.del||x.day!==day)return;if(pm&&pm!=="all"&&(x.pm||"cash")!==pm)return;t+=x.amt});return Math.round(t*100)/100}
+/* ---------- electronic scale ---------- */
+var scalePort=null,scaleOn=false,scaleWeight=0,scaleReader=null;
+function scaleParse(s){if(s==null)return null;var t=String(s).replace(/[^\d.,+\-]/g,"");var m=t.match(/[+\-]?\d[\d.,]*/g);if(!m)return null;var x=m[m.length-1];
+if(x.indexOf(",")>=0&&x.indexOf(".")>=0){x=x.replace(/,/g,"")}
+else if(x.indexOf(",")>=0){var ps=x.split(",");if(ps.length===2&&ps[1].length<=2){x=ps[0]+"."+ps[1]}else{x=x.replace(/,/g,"")}}
+var v=parseFloat(x);if(isNaN(v))return null;return Math.round(Math.abs(v)*1000)/1000}
+function scaleShow(){var e=document.getElementById("scW");if(e)e.textContent=fmt(scaleWeight)+" كجم"}
+async function scaleConnect(){if(!navigator.serial){toast("المتصفح ده مش بيدعم الميزان. استخدم كروم على الكمبيوتر");return}
+try{scalePort=await navigator.serial.requestPort();var bd=parseFloat((document.getElementById("scBaud")||{}).value)||9600;
+await scalePort.open({baudRate:bd,dataBits:8,stopBits:1,parity:"none"});scaleOn=true;toast("الميزان اتوصل");scaleLoop()}catch(e){toast("مش قادر أوصل الميزان")}}
+async function scaleLoop(){var buf="";try{var rd=scalePort.readable.getReader(),dec=new TextDecoder();
+while(scaleOn){var r=await rd.read();if(r.done)break;buf+=dec.decode(r.value,{stream:true});var ls=buf.split(/[\r\n]+/);buf=ls.pop();ls.forEach(function(L){var w=scaleParse(L);if(w!=null&&w>=0){scaleWeight=w;scaleShow()}})}
+try{rd.releaseLock()}catch(e){}}catch(e){}}
+async function scaleDisconnect(){try{scaleOn=false;if(scaleReader)try{await scaleReader.cancel()}catch(e){};if(scalePort){try{await scalePort.close()}catch(e){}};scalePort=null;toast("الميزان اتفصل")}catch(e){}}
+function scaleApply(){var w=scaleWeight;if(!(w>0)){toast("مفيش وزن متقري");return}if(!cart.length){toast("السلة فاضية، ضيف الصنف الأول");return}
+var l=cart[cart.length-1];l.q=Math.round(w*1000)/1000;renderCart();saveCart();toast("الوزن اتحط ككمية")}
 /* ---------- automatic backups ---------- */
 function snapObj(m){return {app:"jojo-pos",v:2,at:Date.now(),auto:1,products:P.slice(),sales:[],meta:(m||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0}),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal}}
 function snapAuto(){try{var d=dayKey();getAll("meta").then(function(m){var keys=m.map(function(x){return String(x.k)}).filter(function(k){return k.indexOf("snap:")===0});
@@ -1328,6 +1355,10 @@ if(v==="inv"){invDay=invDay||dayKey();invRender()}if(v==="prd")plist();if(v==="m
  on("salBtn",function(){view("sal");salRender()});
  on("ptnBtn",function(){view("ptn");ptnRender()});
  on("snapBtn",function(){view("snap");snapRender()});
+ on("scBtn",function(){view("scale");scaleShow()});
+ on("scBack",function(){view("more")});
+ (function(){var a=document.getElementById("scOn");if(a)a.onclick=function(){scaleConnect()};var b2=document.getElementById("scOff");if(b2)b2.onclick=function(){scaleDisconnect()};var c2=document.getElementById("scApply");if(c2)c2.onclick=function(){scaleApply()};var d2=document.getElementById("scManGo");if(d2)d2.onclick=function(){var v=parseFloat((document.getElementById("scMan")||{}).value);if(!(v>0)){toast("اكتب وزن صحيح");return}scaleWeight=Math.round(v*1000)/1000;scaleShow();toast("الوزن اتقرا")};})();
+ try{window.__scaleParse=scaleParse}catch(e){}
  on("snapBack",function(){view("more")});
  on("ptnBack",function(){view("more")});
  (function(){var a=document.getElementById("ptnAdd");if(a)a.onclick=function(){var n=document.getElementById("ptnName"),v=document.getElementById("ptnPct");var nm=(n.value||"").trim(),pc=parseFloat(v.value);if(!nm){toast("اكتب اسم الشريك");return}if(!(pc>0)||pc>100){toast("اكتب نسبة من 1 لـ100");return}SET.partners=(SET.partners||[]).filter(function(x){return x.name!==nm});SET.partners.push({name:nm,pct:Math.round(pc*100)/100});localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now());setMeta("set",SET).then(function(){dirty()});n.value="";v.value="";ptnRender();toast("اتضاف الشريك")}})();
