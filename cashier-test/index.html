@@ -417,6 +417,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
 #whT th,#trT th{background:#f3e6e8;font-weight:800}
 #trR{font-size:13px}#trR table{width:100%;border-collapse:collapse}#trR td{padding:3px 0}#trR td.n{text-align:left;white-space:nowrap;padding-right:8px}#trR .sm{display:flex;justify-content:space-between}
 #puR,#supR{font-size:13px}#puR table,#supR table{width:100%;border-collapse:collapse}#puR td,#supR td{padding:3px 0;vertical-align:top}#puR td.n,#supR td.n{text-align:left;white-space:nowrap;padding-right:8px}#puR .sm,#supR .sm{display:flex;justify-content:space-between}#puR .c,#supR .c{text-align:center}#puR h2,#supR h2{margin:4px 0 0;font-size:20px}
+#drwR{font-size:13px}#drwR table{width:100%;border-collapse:collapse}#drwR td{padding:3px 0}#drwR .sm{display:flex;justify-content:space-between}#drwR .c{text-align:center}#drwR h2{margin:4px 0 0;font-size:20px}#drwR .big{display:flex;justify-content:space-between;font-weight:900;font-size:16px}
     </style>
     <div class="pg">
       <div class="acts" style="margin-bottom:8px"><button id="whBack" class="gold">رجوع</button></div>
@@ -681,6 +682,7 @@ if(pr)pr.onclick=function(){document.body.classList.add("rpp");window.print();se
 if(!isOwner()){[a,b,c].forEach(function(el){if(el)el.style.display="none"})}
 })();
 
+var drwSales=[];
 function drwRec(day){return LS.drawer.filter(function(x){return x.day===day&&!x.del})[0]||null}
 function drwSet(rec){var i=-1;LS.drawer.forEach(function(x,j){if(x.day===rec.day)i=j});rec.u=Date.now();rec.key=rec.day;if(i<0)LS.drawer.push(rec);else LS.drawer[i]=rec;lsSave("drawer")}
 function drwNums(d,day){var cs=0,crf=0,cp=0;(d||[]).forEach(function(s){if(s.void)return;var pm=s.pm||"cash";if(s.ret){if(pm==="cash")crf+=Math.round(((-s.total)-(s.dbr||0))*100)/100}else if(pm==="cash")cs+=Math.round((s.total-(s.cr||0)-(s.dbt||0))*100)/100});LS.cpay.forEach(function(p){if(p.day===day&&(p.pm||"cash")==="cash")cp+=p.amt});var ex=0;LS.exp.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")ex+=x.amt});return{cs:Math.round(cs*100)/100,crf:Math.round(crf*100)/100,cp:Math.round(cp*100)/100,ex:Math.round(ex*100)/100}}
@@ -875,16 +877,31 @@ if(dd)dd.onchange=function(){if(this.value){expD=this.value;expRender()}};
 if(p)p.onclick=function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)}})();
 function drwWallet(d){var w=0;(d||[]).forEach(function(s){if(s.void)return;var pm=s.pm||"cash";if(s.ret){if(pm==="wallet")w+=Math.round(((-s.total)-(s.dbr||0))*100)/100}else if(pm==="wallet")w+=Math.round((s.total-(s.cr||0)-(s.dbt||0))*100)/100});return Math.round(w*100)/100}
 function expSum(day,pm){var t=0;LS.exp.forEach(function(x){if(x.del||x.day!==day)return;if(pm&&pm!=="all"&&(x.pm||"cash")!==pm)return;t+=x.amt});return Math.round(t*100)/100}
-function drawerRender(d){var day=repDay,r=drwRec(day),n=drwNums(d,day),w=Math.round((drwWallet(d)-expSum(day,"wallet"))*100)/100,el=document.getElementById("drw");if(!el){window.__drwnoel=1;return}var canDraw=isOwner()||(typeof can==="function"&&can("drawer"));var exp=r?Math.round((r.open+n.cs-n.crf+n.cp-(n.ex||0))*100)/100:0,h="";
+function drwPrint(){var day=repDay,r=drwRec(day),n=drwNums(drwSales||[],day),w=Math.round((drwWallet(drwSales||[])-expSum(day,"wallet"))*100)/100,exp=r?Math.round((r.open+n.cs-n.crf+n.cp-(n.ex||0))*100)/100:0;
+var h='<div id="drwR"><div class="c"><h2>GOGO TRENDS</h2><div>درج اليوم</div></div><hr><div class="sm"><span>اليوم</span><span>'+(day.slice(8)+"/"+day.slice(5,7)+"/"+day.slice(0,4))+'</span></div><div class="sm"><span>الوقت</span><span>'+fdt(Date.now())+'</span></div>'+(r?'<div class="sm"><span>فتح الخزنة</span><span>'+esc(r.openBy||"")+'</span></div>':'')+'<hr><table>'+
+'<tr><td>الافتتاحي</td><td class="n">'+fmt(r?r.open:0)+' ج</td></tr>'+
+'<tr><td>مبيعات كاش</td><td class="n">'+fmt(n.cs)+' ج</td></tr>'+
+'<tr><td>مرتجع كاش</td><td class="n">'+(n.crf?'-'+fmt(n.crf):'0')+' ج</td></tr>'+
+'<tr><td>تحصيل عملاء كاش</td><td class="n">'+fmt(n.cp)+' ج</td></tr>'+
+'<tr><td>مصروفات كاش</td><td class="n">'+(n.ex?'-'+fmt(n.ex):'0')+' ج</td></tr>'+
+'</table><hr><div class="big"><span>النقدي المتوقع في الدرج</span><span>'+fmt(exp)+' ج</span></div>'+
+(r&&r.close?'<div class="sm"><span>النقدي المعدود</span><span>'+fmt(r.cashCount)+' ج</span></div><div class="sm"><b>الفرق في الدرج</b><b>'+(Math.round((r.cashCount-exp)*100)/100>0?"+":"")+fmt(Math.round((r.cashCount-exp)*100)/100)+' ج</b></div>':'')+
+'<hr><div class="sm"><span>أورنج كاش اليوم</span><span>'+fmt(w)+' ج</span></div>'+
+(r&&r.close?'<div class="sm"><span>أورنج كاش المعدود</span><span>'+fmt(r.walletCount)+' ج</span></div><div class="sm"><b>فرق أورنج كاش</b><b>'+(Math.round((r.walletCount-w)*100)/100>0?"+":"")+fmt(Math.round((r.walletCount-w)*100)/100)+' ج</b></div>':'')+
+'<hr><div class="c">المسؤول: '+esc((SESS&&SESS.name)||"")+'</div></div>';
+modal("درج اليوم",h+'<div class="acts"><button id="drwP" class="pri">طباعة</button></div>');$("#drwP").onclick=function(){print80("drwR")}}
+function drawerRender(d){drwSales=d||[];var day=repDay,r=drwRec(day),n=drwNums(d,day),w=Math.round((drwWallet(d)-expSum(day,"wallet"))*100)/100,el=document.getElementById("drw");if(!el){window.__drwnoel=1;return}var canDraw=isOwner()||(typeof can==="function"&&can("drawer"));var exp=r?Math.round((r.open+n.cs-n.crf+n.cp-(n.ex||0))*100)/100:0,h="";
 if(!r){h=canDraw?'<div class="acts"><input id="dOpen" type="number" inputmode="decimal" placeholder="النقدي اللي بدأت بيه" style="max-width:240px"><button id="dOpenBtn" class="pri">افتح الخزنة</button></div>':'<div class="empty">الخزنة لسه ما اتفتحتش النهاردة</div>'}
 else{h+='<div class="pmx"><div class="st"><small>الافتتاحي</small><b>'+fmt(r.open)+' ج</b></div><div class="st"><small>مبيعات كاش</small><b>'+fmt(n.cs)+' ج</b></div><div class="st"><small>مرتجع كاش</small><b>'+fmt(n.crf)+' ج</b></div><div class="st"><small>تحصيل عملاء كاش</small><b>'+fmt(n.cp)+' ج</b></div>'+(n.ex?'<div class="st"><small>مصروفات كاش</small><b style="color:#b3261e">-'+fmt(n.ex)+' ج</b></div>':'')+'</div>';
 h+='<div class="st" style="margin:8px 0"><small>النقدي المتوقع في الدرج</small><b style="font-size:22px">'+fmt(exp)+' ج</b></div>';
 h+='<div class="st" style="margin:8px 0"><small>أورنج كاش اليوم (منفصل عن الدرج)</small><b style="font-size:22px">'+fmt(w)+' ج</b></div>';
+h+='<div class="acts" style="margin-bottom:8px"><button id="drwPrint" class="gold">اطبع درج اليوم 80 مم</button></div>';
 if(!r.close){if(canDraw)h+='<div class="acts"><input id="dCash" type="number" inputmode="decimal" placeholder="النقدي المعدود"><input id="dWal" type="number" inputmode="decimal" placeholder="أورنج كاش المعدود"><button id="dCloseBtn" class="pri">اقفل اليوم</button></div>'}
 else{var dc=Math.round((r.cashCount-exp)*100)/100,dw=Math.round((r.walletCount-w)*100)/100;
 h+='<div class="pmx"><div class="st"><small>النقدي المعدود</small><b>'+fmt(r.cashCount)+' ج</b></div><div class="st"><small>الفرق في الدرج</small><b>'+(dc>0?"+":"")+fmt(dc)+' ج</b></div><div class="st"><small>أورنج كاش المعدود</small><b>'+fmt(r.walletCount)+' ج</b></div><div class="st"><small>فرق أورنج كاش</small><b>'+(dw>0?"+":"")+fmt(dw)+' ج</b></div></div>';
 if(canDraw)h+='<div class="acts"><button id="dReopen">إلغاء التقفيل</button></div>'}}
 el.innerHTML=h;
+if($("#drwPrint"))$("#drwPrint").onclick=function(){drwPrint()};
 if($("#dOpenBtn"))$("#dOpenBtn").onclick=function(){var v=parseFloat($("#dOpen").value);if(isNaN(v)||v<0){toast("اكتب مبلغ صحيح");return}drwSet({day:day,open:v,openAt:Date.now(),openBy:(SESS&&SESS.name)||"",close:null});logIt("فتح الخزنة","الافتتاحي "+fmt(v)+" ج");drawerRender(d);toast("الخزنة اتفتحت")};
 if($("#dCloseBtn"))$("#dCloseBtn").onclick=function(){var c=parseFloat($("#dCash").value),ww=parseFloat($("#dWal").value);if(isNaN(c)){toast("اكتب النقدي المعدود");return}var rr=drwRec(day);if(!rr)return;rr.close=1;rr.cashCount=c;rr.walletCount=isNaN(ww)?0:ww;rr.closeAt=Date.now();rr.closeBy=(SESS&&SESS.name)||"";drwSet(rr);drawerRender(d);logIt("قفل الخزنة","المعدود "+fmt(c)+" ج");toast("اتقفل اليوم")};
 if($("#dReopen"))$("#dReopen").onclick=function(){if(!isOwner()){toast("للمالك بس");return}var rr=drwRec(day);if(!rr)return;rr.close=null;drwSet(rr);drawerRender(d)}};
