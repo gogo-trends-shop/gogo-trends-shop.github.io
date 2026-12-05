@@ -65,7 +65,7 @@ header .nm{min-width:0;max-width:100%;overflow-wrap:anywhere}
 header .sp{flex:1}
 #syn{font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;border:2px solid rgba(255,255,255,.3);white-space:nowrap;cursor:pointer;background:transparent;color:var(--sand)}#syn.wait{border-style:dashed}#syn.bad{border-style:dotted;color:var(--gold)}
 #today{background:var(--gold);color:var(--ink);border-radius:999px;padding:6px 12px;font-weight:900;font-size:14px;border:2px solid var(--cream);white-space:nowrap}
-#banner{display:none;background:var(--gold);padding:8px 12px;font-size:14px;border-bottom:3px solid var(--ink)}
+#banner{display:none;background:#c4202f;color:#fff;font-weight:800;padding:8px 12px;font-size:14px;border-bottom:3px solid var(--ink)}
 #banner.on{display:flex;gap:8px;align-items:center}
 #banner span{flex:1}
 #banner button{padding:4px 10px;font-size:13px;box-shadow:2px 2px 0 var(--ink)}
@@ -276,7 +276,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
   <div id="syn" class="off">مزامنة: مطفية</div>
   <div id="today">اليوم: 0</div>
 </header>
-<div id="banner"><span>عدّى أكتر من أسبوع من آخر نسخة احتياطية. احفظ نسخة دلوقتي.</span><button id="bkNow">احفظ نسخة</button></div>
+<div id="banner"><span>تنبيه: آخر نسخة احتياطية (ملف) أقدم من يوم. احفظ نسخة دلوقتي.</span><button id="bkNow">احفظ نسخة</button></div>
 <main>
   <section class="view on" id="sell">
     <div id="shop">
@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.6</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.7</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -925,8 +925,8 @@ function expSum(day,pm){var t=0;LS.exp.forEach(function(x){if(x.del||x.day!==day
 /* ---------- automatic backups ---------- */
 function snapObj(m){return {app:"jojo-pos",v:2,at:Date.now(),auto:1,products:P.slice(),sales:[],meta:(m||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0}),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal}}
 function snapAuto(){try{var d=dayKey();getAll("meta").then(function(m){var keys=m.map(function(x){return String(x.k)}).filter(function(k){return k.indexOf("snap:")===0});
-if(keys.indexOf("snap:"+d)>=0)return;
-getAll("sales").then(function(sa){var o=snapObj(m);o.sales=sa||[];
+var tr=m.filter(function(x){return x.k==="snap:"+d})[0];
+getAll("sales").then(function(sa){if(tr&&tr.v&&(tr.v.sales||[]).length>=(sa||[]).length&&Date.now()-(tr.v.at||0)<36e5)return;var o=snapObj(m);o.sales=sa||[];
 setMeta("snap:"+d,o).then(function(){var keep=keys.concat(["snap:"+d]).sort().slice(-7),drop=keys.filter(function(k){return keep.indexOf(k)<0});
 drop.forEach(function(k){setMeta(k,null)})})})})}catch(e){}}
 function snapRender(){var ar=document.getElementById("snapArea");if(!ar)return;
@@ -1159,11 +1159,12 @@ function syncInit2(){location.reload()}
 
 function dl(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
 function backup(){Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(r){var o={app:"jojo-pos",v:2,at:Date.now(),products:r[0],sales:r[1],meta:r[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal};dl("jojo-backup-"+dayKey()+".json",new Blob([JSON.stringify(o)],{type:"application/json"}));return logIt("نسخة احتياطية","");setMeta("lastBackup",Date.now())}).then(function(){toast("اتحفظت النسخة");checkBanner();more()})}
-function restore(f){var rd=new FileReader();rd.onload=function(){var o;try{o=JSON.parse(rd.result);if(o.app!=="jojo-pos")throw 0}catch(e){toast("الملف ده مش نسخة صحيحة");return}
-if(!confirm("هتتبدل كل البيانات الحالية بالنسخة دي ("+o.sales.length+" فاتورة). تكمل؟"))return;
+function restore(f){var rd=new FileReader();rd.onload=async function(){var o;try{o=JSON.parse(rd.result);if(o.app!=="jojo-pos")throw 0}catch(e){toast("الملف ده مش نسخة صحيحة");return}
+if(!confirm("تحذير: هيتمسح كل اللي على الجهاز ده (فواتير وعملاء ودفعات) ويتبدل بالنسخة دي ("+o.sales.length+" فاتورة). هننزّل نسخة من البيانات الحالية الأول كملف احتفاظ. تكمل؟"))return;
+try{var cur=await Promise.all([getAll("products"),getAll("sales"),getAll("meta")]);dl("jojo-BEFORE-RESTORE-"+dayKey()+"-"+Date.now()+".json",new Blob([JSON.stringify({app:"jojo-pos",v:2,at:Date.now(),products:cur[0],sales:cur[1],meta:cur[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal})],{type:"application/json"}));await new Promise(function(r){setTimeout(r,800)})}catch(e){if(!confirm("مقدرتش أحفظ نسخة الاحتفاظ. تكمل بدونها؟"))return}
 tx(["products","sales","meta"],"readwrite",function(t){["products","sales","meta"].forEach(function(s){t.objectStore(s).clear()});o.products.forEach(function(x){t.objectStore("products").put(x)});o.sales.forEach(function(x){t.objectStore("sales").put(x)});o.meta.forEach(function(x){t.objectStore("meta").put(x)})}).then(function(){if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jp-held",JSON.stringify(o.held||[]));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal){LS.sal=o.sal;lsSave("sal",1)}}location.reload()})};rd.readAsText(f)}
 function csv(){getAll("sales").then(function(a){a.sort(function(x,y){return x.ts-y.ts});var L=["رقم الفاتورة,التاريخ,الوقت,عدد القطع,الإجمالي,الحالة,طريقة الدفع,الأصناف,الربح,تكلفة ناقصة"];a.forEach(function(s){var d=new Date(s.ts),n=0;s.items.forEach(function(l){n+=Math.abs(l.q)});L.push([sn(s),s.day,pad(d.getHours())+":"+pad(d.getMinutes()),n,s.total,s.ret?(s.mode==="exchange"?"استبدال":"مرتجع"):s.void?"مرتجع":"تم",s.ret&&s.mode==="exchange"?"رصيد":(PMN[s.pm||"cash"]||""),'"'+s.items.map(function(l){return l.name+" x"+l.q}).join(" | ").replace(/"/g,'""')+'"',s.void?0:profitOf([s]).tot.toFixed(2),profitOf([s]).unk?"نعم":""].join(","))});dl("jojo-sales-"+dayKey()+".csv",new Blob(["\ufeff"+L.join("\r\n")],{type:"text/csv"}))})}
-function checkBanner(){getMeta("lastBackup",0).then(function(t){getMeta("seq",0).then(function(n){var old=n>0&&Date.now()-(t||0)>7*864e5;$("#banner").classList.toggle("on",old)})})}
+function checkBanner(){getMeta("lastBackup",0).then(function(t){getMeta("seq",0).then(function(n){var old=isOwner()&&n>0&&Date.now()-(t||0)>864e5;$("#banner").classList.toggle("on",old)})})}
 function more(){var act=P.filter(function(p){return !p.off}).length,hid=P.length-act,noP=P.filter(function(p){return !p.off&&!(p.price>0)}).length;$("#mP").textContent=act;var mx=$("#mPX");if(mx)mx.textContent=(hid?" · "+hid+" مخفي":"")+(noP?" · "+noP+" من غير سعر":"");req(db.transaction("sales").objectStore("sales").count()).then(function(n){$("#mS").textContent=n});stat();getMeta("lastBackup",0).then(function(t){$("#mLast").textContent=t?fdt(t):"لسه محصلش"});
 $("#sName").value=SET.name;if($("#sCards"))$("#sCards").value=SET.cards||"big";if($("#sRsz"))$("#sRsz").value=SET.rsz||"n";$("#sAddr").value=SET.addr||"";$("#sMgr").value=SET.mgr||"";$("#sPhone").value=SET.phone;$("#sFoot").value=SET.foot;$("#sWallet").value=SET.wallet||"";if($("#sInsta"))$("#sInsta").value=SET.insta||"";if($("#sLow"))$("#sLow").value=(SET.low==null?"":SET.low);
 if(navigator.storage&&navigator.storage.estimate)navigator.storage.estimate().then(function(e){$("#mStore").textContent="مستخدم "+(e.usage/1048576).toFixed(1)+" ميجا من "+Math.round(e.quota/1048576)+" ميجا"})}
@@ -1231,12 +1232,13 @@ if(r){var p3=byId[+r.getAttribute("data-p")];if(p3){closeM();editP(p3)}}};
 var xx=document.getElementById("stX");if(xx)xx.onclick=closeM;
 }
 function custList(pick){balances(function(B){var tot=0;LS.cust.forEach(function(c){tot+=Math.max(0,B[c.key]||0)});
-modal(pick?"اختار العميل":"العملاء والحسابات",(pick?"":'<div class="big2" style="margin-bottom:8px"><span>إجمالي المتبقي على العملاء · '+LS.cust.length+' عميل</span><b>'+fmt(tot)+' ج</b></div>')+'<input id="cq" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="cl" class="lkl"></div><div class="acts"><button id="cNew" class="pri">+ عميل جديد</button><button id="cImp" class="gold">استيراد أرصدة قديمة</button><button id="cX">إغلاق</button></div><input id="cFile" type="file" accept=".csv,text/csv,text/plain" style="display:none">');
+modal(pick?"اختار العميل":"العملاء والحسابات",(pick?"":'<div class="big2" style="margin-bottom:8px"><span>إجمالي المتبقي على العملاء · '+LS.cust.length+' عميل</span><b>'+fmt(tot)+' ج</b></div>')+'<input id="cq" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="cl" class="lkl"></div><div class="acts"><button id="cNew" class="pri">+ عميل جديد</button><button id="cImp" class="gold">استيراد أرصدة قديمة</button><button id="cRec" class="gold">استرجاع العملاء من الفواتير</button><button id="cX">إغلاق</button></div><input id="cFile" type="file" accept=".csv,text/csv,text/plain" style="display:none">');
 var q=$("#cq"),out=$("#cl");setTimeout(function(){q.focus()},60);
 function res(){var t=q.value.trim().toLowerCase(),r=LS.cust.filter(function(c){return!t||(c.name||"").toLowerCase().indexOf(t)>=0||(c.phone||"").indexOf(t)>=0}).sort(function(a,b){return(B[b.key]||0)-(B[a.key]||0)||String(a.name).localeCompare(b.name)});
 out.innerHTML=r.length?r.map(function(c){var b=B[c.key]||0;return '<div class="lkrow" data-c="'+esc(c.key)+'"><div class="m"><b>'+esc(c.name)+'</b><small>'+esc(c.phone||"")+'</small></div><div class="pr">'+(iLate(c)?'<span class="itg">متأخر '+iLate(c)+'</span> ':'')+(b>0?fmt(b)+' ج':'—')+'</div></div>'}).join(""):'<div class="empty">مفيش عملاء. اضغط عميل جديد.</div>'}
-res();q.oninput=res;$("#cX").onclick=closeM;$("#cNew").onclick=function(){custNew(pick)};var ci2=$("#cImp");if(ci2)ci2.onclick=function(){oldBal()};
+res();q.oninput=res;$("#cX").onclick=closeM;$("#cNew").onclick=function(){custNew(pick)};var cr2=$("#cRec");if(cr2){if(!isOwner())cr2.style.display="none";cr2.onclick=recCust}var ci2=$("#cImp");if(ci2)ci2.onclick=function(){oldBal()};
 out.onclick=function(e){var r=e.target.closest("[data-c]");if(!r)return;var c=LS.cust.filter(function(x){return x.key===r.dataset.c})[0];if(!c)return;if(pick)pick(c);else custDetail(c)}})}
+function recCust(){getAll("sales").then(function(ss){var have={};LS.cust.forEach(function(c){have[c.key]=1});var add=0,names=[];ss.forEach(function(s){if(!s.cid||have[s.cid]||s.void)return;if(!(s.dbt>0)&&!(s.dbr>0))return;var nm=String(s.cn||"").trim()||"عميل بدون اسم";LS.cust.push({key:s.cid,name:nm,phone:"",u:Date.now()});have[s.cid]=1;add++;names.push(nm)});if(add)lsSave("cust");custList();toast(add?"اتسترجع "+add+" عميل: "+names.slice(0,4).join("، "):"مفيش عملاء ناقصين: كل عميل ليه فاتورة آجل موجود في القائمة")})}
 function numAr(x){var s=String(x==null?"":x);s=s.replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x6F0)});s=s.replace(/[\u066C\u060C,\u00A0\s]/g,"").replace(/\u066B/g,".");s=s.replace(/[^\d.\-]/g,"");if(!s)return null;var v=parseFloat(s);return isFinite(v)?v:null}
 function oldBal(){balances(function(B){
 var rows=LS.cust.filter(function(c){return (c.ob||0)>0}).sort(function(a,b){return (b.ob||0)-(a.ob||0)});
@@ -1479,7 +1481,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.6";
+var APP_VER="2026.12.06.7";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
