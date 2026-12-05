@@ -536,7 +536,7 @@ function setMeta(k,v){return tx("meta","readwrite",function(t){t.objectStore("me
 function salesByDay(a,b){return req(db.transaction("sales").objectStore("sales").index("day").getAll(IDBKeyRange.bound(a,b)))}
 /* ---------- state ---------- */
 var P=[],byId={},cats=[],cat="الكل",term="",cart=JSON.parse(localStorage.getItem("jp-cart")||"[]"),SET=Object.assign({},DEFSET),repDay;
-var PH={},pm="cash",PMS=[{k:"cash",n:"كاش",l:"تم الدفع نقدي"},{k:"wallet",n:"أورنج كاش",l:"تم الدفع أورنج كاش",f:"wallet",h:"حوّل على أورنج كاش: "},{k:"insta",n:"انستاباي",l:"تم الدفع انستاباي",f:"insta",h:"حوّل على انستاباي: "}],PMN={},PML={},xcr=0,xcid=null;function need(){var t=total();return Math.max(0,t-Math.min(xcr,t))}
+var PH={},pm="cash",PMS=[{k:"cash",n:"كاش",l:"تم الدفع نقدي"},{k:"wallet",n:"أورنج كاش",l:"تم الدفع أورنج كاش",f:"wallet",h:"حوّل على أورنج كاش: "},{k:"insta",n:"انستاباي",l:"تم الدفع انستاباي",f:"insta",h:"حوّل على انستاباي: "},{k:"visa",n:"فيزا",l:"تم الدفع فيزا"}],PMN={},PML={},xcr=0,xcid=null;function need(){var t=total();return Math.max(0,t-Math.min(xcr,t))}
 function pad(n){return n<10?"0"+n:""+n}
 function dayKey(d){d=d||new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function fmt(n){return (Math.round(n*100)/100).toLocaleString("en",{maximumFractionDigits:2})}
