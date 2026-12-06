@@ -1073,36 +1073,48 @@ async function migClean(){
   try{
     if(!DK)return null;
     if(localStorage.getItem("jp-migclean")==="1")return null;
+    var cur={ts:0,done:{},bak:0,total:0,rep:null};
+    try{var _c=JSON.parse(localStorage.getItem("jp-migcur")||"null");if(_c&&_c.ts)cur=_c}catch(e){}
+    if(!cur.ts)cur.ts=Date.now();
     var rows=await api("/rest/v1/docs?select=kind,key,data,u&order=srv.desc&limit=5000")||[];
     var R=["emp","sal","ptn","log"];
-    var hits=rows.filter(function(x){
+    var all=rows.filter(function(x){
       var k=String(x.key||""),d=x.data||{};
       if(x.kind==="held"&&/^S\|(emp|sal|ptn|log)\|/.test(k))return !d.e;
       if(x.kind==="set")return !!((d.emp&&d.emp.length)||(d.sal&&d.sal.length)||(d.partners&&d.partners.length));
       if(R.indexOf(x.kind)>=0)return true;
       return false;
     });
-    if(!hits.length){localStorage.setItem("jp-migclean","1");return null}
-    var ts=Date.now(),dump=JSON.stringify({ts:ts,n:rows.length,rows:rows}),CH=40000,nc=Math.ceil(dump.length/CH),bk=[],i;
-    for(i=0;i<nc;i++){
-      var enc=await encRec({s:"bkup",fp:(await fpOf(DK)),r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
-      if(!enc)throw"bkup";
-      bk.push({kind:"held",key:"S|bkup|"+ts+"|"+i,data:{s:"bkup",e:enc},u:ts+i});
+    var hits=all.filter(function(x){return !cur.done[String(x.kind)+"|"+String(x.key)]});
+    if(!hits.length){localStorage.setItem("jp-migclean","1");localStorage.removeItem("jp-migcur");if(cur.rep)try{localStorage.setItem("jp-miglog",JSON.stringify(cur.rep))}catch(e){};return cur.rep}
+    var now=Date.now();
+    if(!cur.bak){
+      var d0=new Date();
+      var fname="gogo-restricted-backup-"+dayKey()+"-"+pad(d0.getHours())+pad(d0.getMinutes())+".json";
+      try{dl(fname,new Blob([JSON.stringify({ts:cur.ts,count:hits.length,rows:hits},null,1)],{type:"application/json"}))}catch(e){}
+      var dump=JSON.stringify({ts:cur.ts,n:rows.length,rows:rows}),CH=40000,nc=Math.ceil(dump.length/CH),bk=[],i;
+      for(i=0;i<nc;i++){
+        var enc=await encRec({s:"bkup",fp:(await fpOf(DK)),r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
+        if(!enc)throw"bkup";
+        bk.push({kind:"held",key:"S|bkup|"+cur.ts+"|"+i,data:{s:"bkup",e:enc},u:cur.ts+i});
+      }
+      for(i=0;i<bk.length;i+=20)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:bk.slice(i,i+20)})});
+      try{localStorage.setItem("jp-bkup",JSON.stringify({ts:cur.ts,chunks:nc,len:dump.length,file:fname}))}catch(e){}
+      cur.bak=1;cur.total=hits.length;cur.fname=fname;
+      cur.rep={bk:nc,rw:0,rm:0,stuck:0,set:0,n:hits.length,ts:cur.ts,file:fname};
+      localStorage.setItem("jp-migcur",JSON.stringify(cur));
     }
-    for(i=0;i<bk.length;i+=20)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:bk.slice(i,i+20)})});
-    try{localStorage.setItem("jp-bkup",JSON.stringify({ts:ts,chunks:nc,len:dump.length}))}catch(e){}
-    var now=Date.now(),out=[],rep={bk:nc,rw:0,rm:0,stuck:0,set:0,n:hits.length,ts:ts},setRow=null;
-    for(i=0;i<hits.length;i++){
-      var x=hits[i];
+    var rep=cur.rep||{bk:0,rw:0,rm:0,stuck:0,set:0,n:cur.total,ts:cur.ts,file:cur.fname};
+    var batch=hits.slice(0,20),out=[],setRow=null,i;
+    for(i=0;i<batch.length;i++){
+      var x=batch[i];
       if(x.kind==="set"){setRow=x;continue}
       var pp=String(x.key||"").split("|"),st=pp[1],key=pp.slice(2).join("|"),loc=null;
-      if(x.kind!=="held"){rep.stuck++;continue}
+      if(x.kind!=="held"){rep.stuck++;cur.done[String(x.kind)+"|"+String(x.key)]=1;continue}
       try{if(LS[st])loc=LS[st].filter(function(y){return String(y.key)===key})[0]}catch(e){}
-      if(loc){
-        var e3=await encRec(loc);
-        if(e3){out.push({kind:"held",key:x.key,data:{s:st,e:e3},u:now});rep.rw++;continue}
-      }
-      out.push({kind:"held",key:x.key,data:{deleted:1},u:now});rep.rm++;
+      if(loc){var e3=await encRec(loc);if(e3){out.push({kind:"held",key:x.key,data:{s:st,e:e3},u:now});rep.rw++}}
+      else{out.push({kind:"held",key:x.key,data:{deleted:1},u:now});rep.rm++}
+      cur.done[String(x.kind)+"|"+String(x.key)]=1;
     }
     if(setRow){
       var nd=Object.assign({},setRow.data||{});
@@ -1116,11 +1128,20 @@ async function migClean(){
       }
       out.push({kind:"set",key:"shop",data:nd,u:now});rep.set=1;
       try{if(SET&&SET.partners&&SET.partners.length&&DK){LS.ptn=LS.ptn||[];SET.partners.forEach(function(pp){var _k="p-"+encodeURIComponent(pp.name);if(!LS.ptn.filter(function(y){return y.key===_k})[0])LS.ptn.push({key:_k,name:pp.name,pct:pp.pct,u:now})});for(var _i=0;_i<LS.ptn.length;_i++){var _p=LS.ptn[_i];if(!_p.pl&&_p.u>=(+localStorage.getItem("jp-lpu")||0)){var _e4=await encRec(_p);if(_e4)out.push({kind:"held",key:"S|ptn|"+_p.key,data:{s:"ptn",e:_e4},u:_p.u});rep.rw++}}}}catch(e){}
+      cur.done["set|"+String(setRow.key)]=1;
     }
     for(i=0;i<out.length;i+=50)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:out.slice(i,i+50)})});
+    cur.rep=rep;
+    localStorage.setItem("jp-migcur",JSON.stringify(cur));
     try{localStorage.setItem("jp-miglog",JSON.stringify(rep))}catch(e){}
-    try{logIt("تنظيف البيانات القديمة","نسخة مشفّرة "+nc+" جزء · اتحوّل "+rep.rw+" · اتشال "+rep.rm+" · مستند الإعدادات "+rep.set)}catch(e){}
-    localStorage.setItem("jp-migclean","1");
+    var left=all.length-hits.length+batch.length;
+    var remaining=all.filter(function(x){return !cur.done[String(x.kind)+"|"+String(x.key)]}).length;
+    if(!remaining){
+      localStorage.setItem("jp-migclean","1");localStorage.removeItem("jp-migcur");
+      try{logIt("تنظيف البيانات القديمة","نسخة: "+rep.file+" · اتحوّل "+rep.rw+" · اتشال "+rep.rm+" · الإعدادات "+rep.set)}catch(e){}
+    }else{
+      try{logIt("تنظيف البيانات القديمة","جزء خلص — فاضل "+remaining+" سجل")}catch(e){}
+    }
     return rep;
   }catch(e){try{window.__migerr=String(e)}catch(x){};return null}
 }
@@ -1867,7 +1888,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.116";
+var APP_VER="2026.12.07.117";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
