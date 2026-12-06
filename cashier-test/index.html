@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.48</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.49</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -989,12 +989,73 @@ function keyPrompt(then){
     try{
       if(!SET.ek){SET.ek=await newDK(pw);try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};await push();toast("اتعمل مفتاح جديد للبيانات المقيدة")}
       else{await openKey(pw,SET.ek);toast("اتفتحت البيانات المقيدة")}
-      closeM();S.cur="";sSave();try{await sync()}catch(e){}
+      closeM();S.cur="";sSave();try{await sync()}catch(e){};try{var _mg=await migClean();if(_mg)migReport(_mg)}catch(e){}
       if(typeof then==="function")then();
     }catch(e){b.disabled=false;toast("كلمة السر مش مطابقة للمفتاح")}
   };
 }
 function needKey(then){if(DK){then();return}keyPrompt(then)}
+async function migClean(){
+  try{
+    if(!DK)return null;
+    if(localStorage.getItem("jp-migclean")==="1")return null;
+    var rows=await api("/rest/v1/docs?select=kind,key,data,u&order=srv.desc&limit=5000")||[];
+    var R=["emp","sal","ptn","log"];
+    var hits=rows.filter(function(x){
+      var k=String(x.key||""),d=x.data||{};
+      if(x.kind==="held"&&/^S\|(emp|sal|ptn|log)\|/.test(k))return !d.e;
+      if(x.kind==="set")return !!((d.emp&&d.emp.length)||(d.sal&&d.sal.length)||(d.partners&&d.partners.length));
+      if(R.indexOf(x.kind)>=0)return true;
+      return false;
+    });
+    if(!hits.length){localStorage.setItem("jp-migclean","1");return null}
+    var ts=Date.now(),dump=JSON.stringify({ts:ts,n:rows.length,rows:rows}),CH=40000,nc=Math.ceil(dump.length/CH),bk=[],i;
+    for(i=0;i<nc;i++){
+      var enc=await encRec({s:"bkup",r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
+      if(!enc)throw"bkup";
+      bk.push({kind:"held",key:"S|bkup|"+ts+"|"+i,data:{s:"bkup",e:enc},u:ts+i});
+    }
+    for(i=0;i<bk.length;i+=20)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:bk.slice(i,i+20)})});
+    try{localStorage.setItem("jp-bkup",JSON.stringify({ts:ts,chunks:nc,len:dump.length}))}catch(e){}
+    var now=Date.now(),out=[],rep={bk:nc,rw:0,rm:0,stuck:0,set:0,n:hits.length,ts:ts},setRow=null;
+    for(i=0;i<hits.length;i++){
+      var x=hits[i];
+      if(x.kind==="set"){setRow=x;continue}
+      var pp=String(x.key||"").split("|"),st=pp[1],key=pp.slice(2).join("|"),loc=null;
+      if(x.kind!=="held"){rep.stuck++;continue}
+      try{if(LS[st])loc=LS[st].filter(function(y){return String(y.key)===key})[0]}catch(e){}
+      if(loc){
+        var e3=await encRec(loc);
+        if(e3){out.push({kind:"held",key:x.key,data:{s:st,e:e3},u:now});rep.rw++;continue}
+      }
+      out.push({kind:"held",key:x.key,data:{deleted:1},u:now});rep.rm++;
+    }
+    if(setRow){
+      var nd=Object.assign({},setRow.data||{});
+      delete nd.emp;delete nd.sal;delete nd.ptn;delete nd.partners;
+      var lsu=+localStorage.getItem("jp-setu")||0;
+      if(lsu>=(+setRow.u||0)){rep.set=2}
+      else{out.push({kind:"set",key:"shop",data:nd,u:now});rep.set=1}
+    }
+    for(i=0;i<out.length;i+=50)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:out.slice(i,i+50)})});
+    try{localStorage.setItem("jp-miglog",JSON.stringify(rep))}catch(e){}
+    try{logIt("تنظيف البيانات القديمة","نسخة مشفّرة "+nc+" جزء · اتحوّل "+rep.rw+" · اتشال "+rep.rm+" · مستند الإعدادات "+rep.set)}catch(e){}
+    localStorage.setItem("jp-migclean","1");
+    return rep;
+  }catch(e){try{window.__migerr=String(e)}catch(x){};return null}
+}
+function migReport(m){
+  try{
+    modal("تنظيف البيانات القديمة",
+      '<p style="line-height:2;margin:0">اتعمل نسخة احتياطية مشفّرة على السيرفر: <b>'+m.bk+'</b> جزء.<br>'+
+      'اتشال من السيرفر (مفيش نسخة محلية): <b>'+m.rm+'</b> سجل.<br>'+
+      'مستند الإعدادات: '+(m.set===1?'<b>اتنضف</b> مع الحفاظ على باقي الحقول':m.set===2?'النسخة المحلية أحدث — هيتنضف مع الرفع الجاي':'مش محتاج')+'.<br>'+
+      (m.stuck?'<b>'+m.stuck+'</b> سجل مش قابل للمسح من التطبيق — محتاج صلاحية حذف على السيرفر.':'')+
+      '</p><button class="pri" id="migX" style="margin-top:12px;width:100%">تمام</button>');
+    var x=document.getElementById("migX");if(x)x.onclick=closeM;
+  }catch(e){}
+}
+
 
 function logIt(act,det){try{LS.log.push({key:newKey(),ts:Date.now(),day:dayKey(new Date()),by:(SESS&&SESS.name)||"",act:act,det:det||"",u:Date.now()});if(LS.log.length>800)LS.log=LS.log.slice(-800);lsSave("log")}catch(e){}}
 var movP="month",movId=null;
@@ -1715,7 +1776,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.48";
+var APP_VER="2026.12.06.49";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
