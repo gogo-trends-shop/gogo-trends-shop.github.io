@@ -1,7 +1,8 @@
-var V="jojo-pos-v28",A=["./","index.html","ph1.js","ph2.js","ph3.js","ph4.js","ph5.js","ph6.js","ph7.js","ph8.js","icon.svg","manifest.webmanifest"];
+var V="jojo-pos-v29",A=["./","index.html","ph1.js","ph2.js","ph3.js","ph4.js","ph5.js","ph6.js","ph7.js","ph8.js","icon.svg","manifest.webmanifest"];
 self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){return Promise.all(A.map(function(u){return fetch(new Request(u,{cache:"reload"})).then(function(r){if(r.ok)return c.put(u,r)})}))}).then(function(){return self.skipWaiting()}))});
 self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){var old=k.some(function(x){return x!==V});return Promise.all(k.filter(function(x){return x!==V}).map(function(x){return caches.delete(x)})).then(function(){return self.clients.claim()}).then(function(){if(old)return self.clients.matchAll({type:"window"}).then(function(cs){cs.forEach(function(c){try{c.navigate(c.url)}catch(x){}})})})}))});
 function net(r){return Promise.race([fetch(r,{cache:"no-store"}),new Promise(function(_,j){setTimeout(j,3000)})])}
 self.addEventListener("fetch",function(e){var q=e.request;if(q.method!=="GET")return;var u=new URL(q.url);if(u.origin!==location.origin)return;
+if(/ver\.json$/.test(u.pathname)){e.respondWith(net(q));return}
 if(q.mode==="navigate"||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(net(q).then(function(r){if(r&&r.ok){var c=r.clone();caches.open(V).then(function(x){x.put("index.html",c)})}return r}).catch(function(){return caches.match("index.html").then(function(m){return m||caches.match("./")})}));return}
 e.respondWith(caches.match(q,{ignoreSearch:true}).then(function(m){var n=fetch(q).then(function(r){if(r&&r.ok){var c=r.clone();caches.open(V).then(function(x){x.put(q,c)})}return r}).catch(function(){return m});return m||n}))});
