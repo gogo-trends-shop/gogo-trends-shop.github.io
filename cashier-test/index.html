@@ -718,6 +718,7 @@ function fdHook(){
   var t=((bx.querySelector(".hd span")||{}).textContent||"form").trim().slice(0,40);
   fdHookEl(bx,t);
 }
+document.addEventListener("click",function(e){try{var b=e.target&&e.target.closest?e.target.closest("#whTabs button"):null;if(b){setTimeout(function(){try{var el=document.getElementById("wh");if(el)fdHookEl(el,"view:wh")}catch(x){}},450)}}catch(x){}},true);
 var __modal=modal;
 modal=function(){var r=__modal.apply(null,arguments);try{setTimeout(fdHook,70)}catch(e){};return r};
 var __view=view;
@@ -1857,7 +1858,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.06.81";
+var APP_VER="2026.12.06.82";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
