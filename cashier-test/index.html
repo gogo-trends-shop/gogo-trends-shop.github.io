@@ -1093,16 +1093,10 @@ async function migClean(){
       var fname="gogo-restricted-backup-"+dayKey()+"-"+pad(d0.getHours())+pad(d0.getMinutes())+".json";
       var _loc={};try{["emp","sal","log","ptn"].forEach(function(k){_loc[k]=(LS[k]||[]).map(function(x){var c=Object.assign({},x);delete c.pl;return c})})}catch(e){}
       try{dl(fname,new Blob([JSON.stringify({ts:cur.ts,date:dayKey(),server_plaintext:hits,local_restricted:_loc,counts:{server:hits.length,local:(_loc.emp||[]).length+( _loc.sal||[]).length+(_loc.log||[]).length+(_loc.ptn||[]).length}},null,1)],{type:"application/json"}))}catch(e){}
-      var dump=JSON.stringify({ts:cur.ts,n:rows.length,rows:rows}),CH=40000,nc=Math.ceil(dump.length/CH),bk=[],i;
-      for(i=0;i<nc;i++){
-        var enc=await encRec({s:"bkup",fp:(await fpOf(DK)),r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
-        if(!enc)throw"bkup";
-        bk.push({kind:"held",key:"S|bkup|"+cur.ts+"|"+i,data:{s:"bkup",e:enc},u:cur.ts+i});
-      }
-      for(i=0;i<bk.length;i+=20)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:bk.slice(i,i+20)})});
-      try{localStorage.setItem("jp-bkup",JSON.stringify({ts:cur.ts,chunks:nc,len:dump.length,file:fname}))}catch(e){}
+      var nc=1,i;
+      try{localStorage.setItem("jp-bkup",JSON.stringify({ts:cur.ts,file:fname,server:hits.length}))}catch(e){}
       cur.bak=1;cur.total=hits.length;cur.fname=fname;
-      cur.rep={bk:nc,rw:0,rm:0,stuck:0,set:0,n:hits.length,ts:cur.ts,file:fname};
+      cur.rep={bk:1,rw:0,rm:0,stuck:0,set:0,n:hits.length,ts:cur.ts,file:fname};
       localStorage.setItem("jp-migcur",JSON.stringify(cur));
     }
     var rep=cur.rep||{bk:0,rw:0,rm:0,stuck:0,set:0,n:cur.total,ts:cur.ts,file:cur.fname};
@@ -1889,7 +1883,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.118";
+var APP_VER="2026.12.07.119";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
