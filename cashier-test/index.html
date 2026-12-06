@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.20</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.21</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1024,7 +1024,7 @@ modal("درج اليوم",h+'<div class="acts"><button id="drwP" class="pri">ط�
 function drawerRender(d){drwSales=d||[];var day=repDay,r=drwRec(day),n=drwNums(d,day),w=Math.round((drwWallet(d)-expSum(day,"wallet")-(typeof salSum==="function"?salSum(day,"wallet"):0))*100)/100,el=document.getElementById("drw");if(!el){window.__drwnoel=1;return}var canDraw=isOwner()||(typeof can==="function"&&can("drawer"));var exp=r?Math.round((r.open+n.cs-n.crf+n.cp-(n.ex||0)-(n.sal||0))*100)/100:0,h="";
 if(!r){h=canDraw?'<div class="acts"><input id="dOpen" type="number" inputmode="decimal" placeholder="النقدي اللي بدأت بيه" style="max-width:240px"><button id="dOpenBtn" class="pri">افتح الخزنة</button></div>':'<div class="empty">الخزنة لسه ما اتفتحتش النهاردة</div>'}
 else{h+='<div class="pmx"><div class="st"><small>الافتتاحي</small><b>'+fmt(r.open)+' ج</b></div><div class="st"><small>مبيعات كاش</small><b>'+fmt(n.cs)+' ج</b></div><div class="st"><small>مرتجع كاش</small><b>'+fmt(n.crf)+' ج</b></div><div class="st"><small>تحصيل عملاء كاش</small><b>'+fmt(n.cp)+' ج</b></div>'+(n.ex?'<div class="st"><small>مصروفات كاش</small><b style="color:#b3261e">'+neg(n.ex)+' ج</b></div>':'')+((n.sal)?'<div class="st"><small>مرتبات كاش</small><b style="color:#b3261e">'+neg(n.sal)+' ج</b></div>':'')+'</div>';
-var pdev={};(d||[]).forEach(function(x){if(x.pm!=="cash"||x.void)return;var dv=String(x.no||"").split("-")[0];if(!dv)return;pdev[dv]=(pdev[dv]||0)+(x.ret?-(x.total||0):(x.total||0))});var pdT=Object.keys(pdev).map(function(dv){return "جهاز "+dv+": "+fmt(pdev[dv])+" ج"}).join(" · ");
+var pdev={};(d||[]).forEach(function(x){if(x.pm!=="cash"||x.void)return;var dv=String(x.no||"").split("-")[0];if(!dv)return;pdev[dv]=(pdev[dv]||0)+(x.total||0)});var pdT=Object.keys(pdev).map(function(dv){return "جهاز "+dv+": "+fmt(pdev[dv])+" ج"}).join(" · ");
 h+='<div class="st" style="margin:8px 0"><small>النقدي المتوقع في الدرج</small><b style="font-size:22px">'+fmt(exp)+' ج</b></div>';if(pdT)h+='<div class="sm"><span>كاش من كل جهاز</span><span>'+pdT+'</span></div>';
 h+='<div class="st" style="margin:8px 0"><small>أورنج كاش اليوم (منفصل عن الدرج)</small><b style="font-size:22px">'+fmt(w)+' ج</b></div>';
 h+='<div class="acts" style="margin-bottom:8px"><button id="drwPrint" class="gold">اطبع درج اليوم 80 مم</button></div>';
@@ -1514,7 +1514,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.20";
+var APP_VER="2026.12.06.21";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
