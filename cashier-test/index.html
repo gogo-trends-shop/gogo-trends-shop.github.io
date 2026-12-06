@@ -1078,26 +1078,37 @@ async function migrationRows(){
   return rows;
 }
 function migrationPlain(x){var d=x.data||{};if(x.kind==="held"&&/^S\|(emp|sal|ptn|log)\|/.test(x.key))return !d.e&&!d.deleted&&!d.del;if(x.kind==="set")return ["emp","sal","ptn","partners"].some(function(k){return Array.isArray(d[k])&&d[k].length});return ["emp","sal","ptn","log"].indexOf(x.kind)>=0&&!d.deleted&&!d.del&&!d.e}
+async function migrationStoreBackup(saved){
+  var e=await encRec({text:saved.text});if(!e)throw Error("backup_encrypt");
+  var disk={file:saved.file,hash:saved.hash,at:saved.at,confirmed:saved.confirmed,e:e};
+  await setMeta("restricted-backup-v2",disk);
+  var check=await getMeta("restricted-backup-v2",null),plain=check&&await decRec(check.e);
+  if(!plain||plain.text!==saved.text||check.hash!==saved.hash)throw Error("backup_verify");
+}
 async function migrationBackup(rows){
   var saved=await getMeta("restricted-backup-v2",null);
-  if(saved)return saved;
+  if(saved){var opened=await decRec(saved.e);if(!opened||!opened.text)throw Error("backup_locked");saved.text=opened.text;return saved}
   var local={};["emp","sal","log","ptn"].forEach(function(k){local[k]=JSON.parse(JSON.stringify(LS[k]||[]))});
   var at=Date.now(),plain=rows.filter(migrationPlain),body={at:at,date:dayKey(),server_plaintext:plain,local_restricted:local,settings:JSON.parse(JSON.stringify(SET))};
   var file="gogo-restricted-backup-"+dayKey()+"-"+at+".json",text=JSON.stringify(body,null,2);
   var hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)))).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
   saved={file:file,text:text,hash:hash,at:at,confirmed:false};
-  await setMeta("restricted-backup-v2",saved);
-  var check=await getMeta("restricted-backup-v2",null);
-  if(!check||check.text!==text||check.hash!==hash)throw Error("backup_verify");
-  return check;
+  await migrationStoreBackup(saved);
+  return saved;
 }
 async function migrationConfirm(saved){
   if(saved.confirmed)return;
   await new Promise(function(resolve,reject){
-    modal("نسخة أمان قبل التأمين",'<p style="line-height:1.9">المزامنة موقوفة لحد حفظ نسخة الأمان. النسخة فيها أسماء ورواتب، احفظها عندك فقط ولا تبعتها لحد.</p><p id="migFile" dir="ltr" style="overflow-wrap:anywhere"></p><button id="migDownload" class="pri">تنزيل نسخة الأمان</button><button id="migConfirm" disabled>حفظت الملف، كمّل التأمين</button>');
+    modal("نسخة أمان قبل التأمين",'<p style="line-height:1.9">بنحمي بيانات الموظفين والرواتب والشركاء عشان ما تتنقلش مقروءة. الملف ده نسختك أنت للاحتفاظ.</p><p>اتحفظت نسخة مشفرة على الجهاز واتأكدنا منها. تنزيل نسخة مقروءة اختياري للاحتفاظ عندك فقط، فيها أسماء ورواتب فلا تبعتها لحد.</p><p id="migFile" dir="ltr" style="overflow-wrap:anywhere"></p><button id="migDownload" class="pri">حفظ نسخة الأمان</button><label style="display:block;margin:12px 0">لو نزلت الملف، اختاره هنا للتأكد من حفظه على جهازك فقط:<input id="migSavedFile" type="file" accept=".json,application/json"></label><button id="migConfirm">النسخة المشفرة محفوظة، كمّل التأمين</button><small id="migSaveHint" style="display:block;line-height:1.8">اتأكدنا من النسخة المشفرة على جهازك. تنزيل الملف اختياري، ولسه لم نتأكد من حفظه.</small>');
     $("#migFile").textContent=saved.file;
-    $("#migDownload").onclick=function(){try{dl(saved.file,new Blob([saved.text],{type:"application/json"}));$("#migConfirm").disabled=false}catch(e){reject(e)}};
-    $("#migConfirm").onclick=async function(){try{saved.confirmed=true;await setMeta("restricted-backup-v2",saved);var c=await getMeta("restricted-backup-v2",null);if(!c||!c.confirmed||c.hash!==saved.hash)throw Error("backup_verify");closeM();resolve()}catch(e){reject(e)}};
+    async function verifyFile(file){var text=await file.text();var hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)))).map(function(x){return x.toString(16).padStart(2,"0")}).join("");if(hash!==saved.hash)throw Error("backup_file_mismatch");$("#migConfirm").disabled=false;$("#migSaveHint").textContent="اتأكدنا من الملف المحفوظ. تقدر تكمّل التأمين."}
+    $("#migDownload").onclick=async function(){try{
+      if(typeof window.showSaveFilePicker==="function"){
+        var handle=await window.showSaveFilePicker({suggestedName:saved.file,types:[{description:"JSON",accept:{"application/json":[".json"]}}]});var w=await handle.createWritable();await w.write(saved.text);await w.close();await verifyFile(await handle.getFile());
+      }else{dl(saved.file,new Blob([saved.text],{type:"application/json"}));$("#migSaveHint").textContent="بعد التنزيل، اختار الملف المحفوظ من الخانة فوق. مش هيتبعت لأي مكان."}
+    }catch(e){$("#migSaveHint").textContent="لم نتأكد من تنزيل الملف. النسخة المشفرة محفوظة، وتقدر تكمّل."}};
+    $("#migSavedFile").onchange=async function(){try{if(this.files&&this.files[0])await verifyFile(this.files[0])}catch(e){$("#migSaveHint").textContent="الملف مختلف. النسخة المشفرة محفوظة، وتقدر تكمّل بدون تنزيل."}};
+    $("#migConfirm").onclick=async function(){if($("#migConfirm").disabled)return;try{saved.confirmed=true;await migrationStoreBackup(saved);closeM();resolve()}catch(e){reject(e)}};
   });
 }
 async function migrationWrite(items){
@@ -1151,7 +1162,7 @@ async function migClean(){
   })();
   try{return await migrationRun}catch(e){toast("التأمين لم يكتمل، المزامنة موقوفة. افتح المفتاح للمحاولة من جديد");throw e}finally{migrationRun=null}
 }
-function migReport(m){if(!m)return;modal("تأمين البيانات",'<p>تم حفظ نسخة الأمان على الجهاز فقط.</p><p>سجلات مشفرة: '+m.rw+' · سجلات محذوفة: 0 · إعدادات مؤمنة: '+m.set+'</p><button id="migX">تمام</button>');$("#migX").onclick=closeM}
+function migReport(m){if(!m)return;modal("تأمين البيانات",'<p>تم حفظ نسخة أمان مشفرة على الجهاز والتأكد منها.</p><p>سجلات مشفرة: '+m.rw+' · سجلات محذوفة: 0 · إعدادات مؤمنة: '+m.set+'</p><button id="migX">تمام</button>');$("#migX").onclick=closeM}
 
 
 function logIt(act,det){try{LS.log.push({key:newKey(),ts:Date.now(),day:dayKey(new Date()),by:(SESS&&SESS.name)||"",act:act,det:det||"",u:Date.now()});if(LS.log.length>800)LS.log=LS.log.slice(-800);lsSave("log")}catch(e){}}
@@ -1884,7 +1895,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.121";
+var APP_VER="2026.12.07.122";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
