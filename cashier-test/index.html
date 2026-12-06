@@ -703,9 +703,9 @@ setTimeout(bakMerge,2200);
 setTimeout(bakMerge,6000);
 
 function fdHook(){
-  var mx=document.getElementById("mx");if(!mx)return;
-  var t=((mx.querySelector("h3,h2,.mh,b")||{}).textContent||"form").trim().slice(0,40);
-  fdHookEl(mx,t);
+  var bx=document.getElementById("box");if(!bx)return;
+  var t=((bx.querySelector(".hd span")||{}).textContent||"form").trim().slice(0,40);
+  fdHookEl(bx,t);
 }
 var __modal=modal;
 modal=function(){var r=__modal.apply(null,arguments);try{setTimeout(fdHook,70)}catch(e){};return r};
@@ -743,7 +743,7 @@ return '<div id="rcpt" style="font-size:'+rcFont()+'px">'+hd+'<hr><div class="sm
 var rows=s.items.map(function(l){return '<tr><td>'+esc(l.name)+'<br><small>'+l.q+(l.un?' '+esc(l.un):'')+' × '+f2(l.price)+'</small></td><td class="n">'+f2(l.q*l.price)+'</td></tr>'}).join(""),nd=s.total-(s.cr||0);
 return '<div id="rcpt" style="font-size:'+rcFont()+'px">'+hd+'<hr><div class="sm"><span>فاتورة رقم '+dn(s)+'</span><span>'+fdt(s.ts)+'</span></div>'+(s.bn?'<div class="sm"><span>الكاشير</span><span>'+esc(s.bn)+'</span></div>':'')+'<hr>'+(s.void?'<div class="vd">مرتجع</div>':'')+'<table>'+rows+'</table><hr>'+(s.disc?'<div class="sm"><span>خصم</span><span>'+f2(s.disc)+'</span></div>':'')+'<div class="tt"><span>الإجمالي</span><span>'+f2(s.total)+' ج</span></div>'+(s.pm&&s.pm!=="cash"?'<div class="sm"><span>طريقة الدفع</span><span>'+(PMN[s.pm]||"")+'</span></div>'+(s.wn?'<div class="sm"><span>رقم التحويل</span><span dir="ltr">'+esc(s.wn)+'</span></div>':''):'')+(s.cr?'<div class="sm"><span>رصيد مرتجع</span><span>-'+f2(s.cr)+'</span></div><div class="sm"><b>المطلوب</b><b>'+f2(nd)+'</b></div>':'')+(s.dbt?(s.paid?'<div class="sm"><span>المدفوع</span><span>'+f2(s.paid)+'</span></div>':'')+'<div class="sm"><b>على حساب '+esc(s.cn||"")+'</b><b>'+f2(s.dbt)+'</b></div>':s.paid?'<div class="sm"><span>المدفوع</span><span>'+f2(s.paid)+'</span></div><div class="sm"><span>الباقي</span><span>'+f2(s.paid-nd)+'</span></div>':'')+'<hr><div class="c">'+esc(lg(s.foot||SET.foot))+'</div>'+(SET.mgr?'<div style="text-align:center;font-size:10px;margin-top:2px">المدير: '+esc(SET.mgr)+'</div>':'')+'</div>'}
 function modal(title,body,wide){$("#box").innerHTML='<div class="hd"><span>'+title+'</span><button id="mx">×</button></div><div class="bd">'+body+'</div>';$("#mask").classList.add("on");$("#mx").onclick=closeM}
-var __closeM=closeM;closeM=function(){try{var mx=document.getElementById("mx");if(mx){localStorage.removeItem("jp-pform");var k=mx.getAttribute("data-fdk");if(k)fdClear(k)}}catch(e){}return __closeM.apply(null,arguments)};
+var __closeM=closeM;closeM=function(){try{var mx=document.getElementById("mx");if(mx){localStorage.removeItem("jp-pform");var _bx=document.getElementById("box");var k=(_bx&&_bx.getAttribute("data-fdk"))||mx.getAttribute("data-fdk");if(k)fdClear(k)}}catch(e){}return __closeM.apply(null,arguments)};
 function closeM(){$("#mask").classList.remove("on")}
 $("#mask").addEventListener("click",function(e){if(e.target.id==="mask")closeM()});
 var invDay=null;
@@ -1842,7 +1842,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.72";
+var APP_VER="2026.12.06.73";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
