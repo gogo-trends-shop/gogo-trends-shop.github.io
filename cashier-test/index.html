@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.34</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.35</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -579,14 +579,15 @@ function draftBanner(){
 function draftRestore(){try{
   var d=null;try{d=JSON.parse(localStorage.getItem("jp-draft")||"null")}catch(e){}
   if(!d||!d.cart||!d.cart.length){window.__drfReady=1;return}
-  if(typeof cart!=="undefined"&&cart&&cart.length){window.__drfReady=1;return}
-  getAll("sales").then(function(a){
-    var dup=a.some(function(x){return x&&x.drf&&d.id&&x.drf===d.id});
-    if(dup){draftClear();toast("الفاتورة اللي كانت مفتوحة اتحفظت خلاص");return}
-    cart=d.cart;pm=d.pm||"cash";xcid=d.xcid||null;__draftId=d.id;
+  var __applyDrf=function(){pm=d.pm||pm;xcid=d.xcid||xcid;__draftId=d.id;
     try{if(document.getElementById("disc"))document.getElementById("disc").value=d.disc||"";if(document.getElementById("paid"))document.getElementById("paid").value=d.paid||""}catch(e){}
     window.__drfPm=pm;window.__drfDisc=(document.getElementById("disc")||{}).value||"";window.__drfApplied=1;
-    renderCart();draftBanner();window.__drfReady=1;
+    renderCart();draftBanner();window.__drfReady=1};
+  if(typeof cart!=="undefined"&&cart&&cart.length){__applyDrf();return}
+  getAll("sales").then(function(a){
+    var dup=a.some(function(x){return x&&x.drf&&d.id&&x.drf===d.id});
+    if(dup){draftClear();window.__drfReady=1;toast("الفاتورة اللي كانت مفتوحة اتحفظت خلاص");return}
+    cart=d.cart;__applyDrf();
   }).catch(function(){window.__drfReady=1});
 }catch(e){}}
 setTimeout(function(){try{draftRestore()}catch(e){window.__drfReady=1}},3000);
@@ -1609,7 +1610,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.34";
+var APP_VER="2026.12.06.35";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
