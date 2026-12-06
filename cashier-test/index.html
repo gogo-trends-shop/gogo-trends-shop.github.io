@@ -823,7 +823,7 @@ function rpRange(){var k=repDay||dayKey();if(rpP==="r")return[rpA||k,rpB||k];if(
 function rpD(ts){var d=new Date(ts);return pad(d.getDate())+"/"+pad(d.getMonth()+1)+"/"+d.getFullYear()}
 function rpBuild(){var ar=$("#rpArea");if(!isOwner()){if(ar)ar.style.display="none";return}var rg=rpRange();
 $("#rpWhen").textContent=(rpP==="d"?"يوم ":rpP==="m"?"شهر ":rpP==="r"?"فترة ":"سنة ")+rg[0]+" ← "+rg[1];
-salesByDay(rg[0],rg[1]).then(function(sa){var rows=[],sumT=0,sumP=0,unk=0;
+salesByDay(rg[0],rg[1]).then(function(sa){sa=(function(a){var m={};(a||[]).forEach(function(x){var k=x.no||x.id;if(k==null)return;if(!m[k]||(x.u||0)>(m[k].u||0))m[k]=x});return Object.keys(m).map(function(k){return m[k]}).filter(function(x){return !x.rev})})(sa);var rows=[],sumT=0,sumP=0,unk=0;
 sa.forEach(function(s){if(s.void||!s.items)return;var sub=0;s.items.forEach(function(l){sub+=l.q*l.price});var ra=sub?s.total/sub:1;
 s.items.forEach(function(l){var qty=l.q,rev=qty*l.price*ra,pr=l.cs==null?null:rev-qty*l.cs;
 rows.push({id:l.id,name:l.name,price:l.price,q:qty,rev:rev,pr:pr,note:s.ret?(s.mode==="exchange"?"استبدال":"مرتجع"):(s.dbt?"آجل "+(s.cn||""):""),cat:(byId[l.id]||{}).cat||"",unit:l.unit||"قطعة",ts:s.ts});
@@ -1865,7 +1865,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.108";
+var APP_VER="2026.12.07.109";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
