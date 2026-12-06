@@ -1576,7 +1576,7 @@ function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36)
 
 /* ---- restricted-record encryption (owner key) ---- */
 var DK=null,DKREST=["emp","sal","log","ptn"];
-function _b64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))}
+function _b64(b){var u=new Uint8Array(b),s="",CH=0x8000;for(var i=0;i<u.length;i+=CH){s+=String.fromCharCode.apply(null,u.subarray(i,i+CH))}return btoa(s)}
 function _ub64(s){var t=atob(s),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
 async function _kek(pw,salt){var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:_ub64(salt),iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function fpRaw(raw){try{var h=await crypto.subtle.digest("SHA-256",raw);var b=new Uint8Array(h),o="";for(var i=0;i<8;i++)o+=("0"+b[i].toString(16)).slice(-2);return o}catch(e){return null}}
@@ -1899,7 +1899,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.124";
+var APP_VER="2026.12.07.125";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
