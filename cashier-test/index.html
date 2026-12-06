@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.51</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.52</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -724,6 +724,7 @@ function pfDraft(restore){try{
 }catch(e){}}
 
 function saveCart(){localStorage.setItem("jp-cart",JSON.stringify(cart))}
+function __payGuard(){if(verBelow()){verGate();return true}return false}
 function sub(){var s=0;cart.forEach(function(l){s+=l.q*l.price});return s}
 function total(){var d=parseFloat($("#disc").value)||0,t=sub()-d;return t<0?0:t}
 function renderCart(){var h="",n=0;cart.forEach(function(l,i){n+=l.q;var im=img(byId[l.id]||{});h+='<div class="ln"><div class="th" style="'+(im?"background-image:url("+im+")":"")+'"></div><div class="m" data-e="'+i+'"><b>'+esc(l.name)+'</b><small>#'+l.id+' · '+fmt(l.price)+' ج'+((byId[l.id]&&byId[l.id].price!==l.price)?'<i>معدّل</i>':'')+'</small></div><div class="qty"><button data-a="m" data-i="'+i+'">−</button><b>'+l.q+'</b><button data-a="p" data-i="'+i+'">+</button></div>'+(function(){var pp=byId[l.id];if(!pp||!pp.un||!pp.un.length)return '';return '<select class="usel" data-ui="'+i+'" style="max-width:78px;font-size:11px;margin:0 4px"><option value="1"'+(l.uf==1?' selected':'')+'>قطعة</option>'+pp.un.map(function(u,k){return '<option value="'+(k+2)+'"'+(l.uf===u.f?' selected':'')+'>'+esc(u.n)+'</option>'}).join('')+'</select>'})()+'<div class="t">'+fmt(l.q*l.price)+'</div></div>'});
@@ -1364,7 +1365,7 @@ function dirty(){if(!S.on)return;pend++;stat();clearTimeout(stT);stT=setTimeout(
 function nsPut(st,v){ns=true;try{return tx(st,"readwrite",function(t){t.objectStore(st).put(v)})}finally{ns=false}}
 function nsDel(st,k){ns=true;try{return tx(st,"readwrite",function(t){t.objectStore(st).delete(k)})}finally{ns=false}}
 async function tok(force){if(!force&&AT&&AX>Date.now()+60000)return AT;if(!S.rt)throw"login";var r;try{r=await fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:S.rt})})}catch(e){throw"net"}if(r.status>=400&&r.status<500){S.rt=null;sSave();throw"login"}if(!r.ok)throw"net";var j=await r.json();AT=j.access_token;AX=Date.now()+j.expires_in*1000;S.rt=j.refresh_token;sSave();return AT}
-async function api(path,o,retry){o=o||{};var t=await tok(),r;try{r=await fetch(SB+path,{method:o.method||"GET",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:o.body})}catch(e){throw"net"}if(r.status===401&&!retry){await tok(true);return api(path,o,true)}if(!r.ok)throw"http"+r.status;var x=await r.text();return x?JSON.parse(x):null}
+async function api(path,o,retry){o=o||{};if((o.method||"GET").toUpperCase()==="POST"&&verBelow()){throw"verold"}var t=await tok(),r;try{r=await fetch(SB+path,{method:o.method||"GET",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:o.body})}catch(e){throw"net"}if(r.status===401&&!retry){await tok(true);return api(path,o,true)}if(!r.ok)throw"http"+r.status;var x=await r.text();return x?JSON.parse(x):null}
 async function prep(){try{if(!localStorage.getItem("jp-mig23")){localStorage.setItem("jp-lpu","0");localStorage.setItem("jp-mig23","1")}}catch(e){}var a=await getAll("sales"),i,s;for(i=0;i<a.length;i++){s=a[i];if(!s.no||!s.u){s.no=s.no||S.dev+"-"+s.id;s.u=s.u||s.ts;await nsPut("sales",s)}}var p=await getAll("products");for(i=0;i<p.length;i++){if(!p[i].u){p[i].u=1;await nsPut("products",p[i])}}}
 function jget(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}} function jset(k,v){localStorage.setItem(k,JSON.stringify(v))} function scApply(sl,cs){var ch=false;(cs||[]).forEach(function(x){var it=sl.items&&sl.items[x.i];if(it&&it.cs==null){it.cs=x.cs;ch=true}});return ch}
 async function applyDoc(row,sm,ch){var d=row.data,k=row.kind,loc,id;if(k==="held"){if(String(row.key||"").indexOf("S|")===0){await applyRec(row);if(ch)ch.s=1;return}applyHeld(row);return}if(k==="cust"||k==="cpay"||k==="xc"||k==="drawer"||k==="exp"||k==="sup"||k==="pur"||k==="spay"||k==="log"||k==="adj"||k==="wh"||k==="tr"||k==="emp"||k==="sal"){applyL(row);if(ch)ch.s=1;return}if(k==="floor"){var fm=jget("jp-floors");fm[row.key]=d.floor;jset("jp-floors",fm);loc=byId[+row.key];if(loc&&!isOwner()&&loc.floor!==d.floor){loc.floor=d.floor;await nsPut("products",loc)}return}if(k==="cost"){if(!isOwner())return;var cm=jget("jp-costs");cm[row.key]=d.cost;jset("jp-costs",cm);loc=byId[+row.key];if(loc&&loc.cost!==d.cost){loc.cost=d.cost;await nsPut("products",loc)}return}if(k==="scost"){if(!isOwner())return;var pc=jget("jp-pcs");pc[row.key]=d.cs;jset("jp-pcs",pc);var sl=sm[row.key];if(sl&&scApply(sl,d.cs)){await nsPut("sales",sl);ch.v=1}return}
@@ -1782,7 +1783,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.51";
+var APP_VER="2026.12.06.52";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
@@ -1859,6 +1860,27 @@ function updApply(){
   try{toast("بيحدّث نفسه...")}catch(e){}
   setTimeout(function(){location.reload()},900);
 }
+
+function verBelow(){try{var m=localStorage.getItem("jp-minv")||"";return !!m&&cmp(APP_VER,String(m))<0}catch(e){return false}}
+function verGate(){
+  try{
+    if(!verBelow())return false;
+    if(document.getElementById("verLock"))return true;
+    var d=document.createElement("div");d.id="verLock";
+    d.style.cssText="position:fixed;inset:0;background:#2c1115;color:#fff;z-index:99998;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl";
+    d.innerHTML='<div style="background:#fff;color:#2c1115;border-radius:16px;padding:18px;max-width:380px;width:100%;text-align:center">'+
+      '<h2 style="margin:0 0 10px;font-size:20px">لازم تحديث البرنامج</h2>'+
+      '<p style="line-height:1.9;margin:0 0 14px">النسخة اللي على الجهاز ده قديمة ومش مسموح لها تحفظ أو تبيع. اضغط تحديث وخلّص الفاتورة اللي في إيدك الأول لو فيه واحدة.</p>'+
+      '<button id="verGo" style="width:100%;padding:14px;border:0;border-radius:12px;background:#7d3b46;color:#fff;font:inherit;font-weight:800;font-size:16px">تحديث الآن</button>'+
+      '<p style="font-size:12px;opacity:.6;margin:10px 0 0">النسخة: '+APP_VER+' · المطلوب: '+(localStorage.getItem("jp-minv")||"")+'</p></div>';
+    document.body.appendChild(d);
+    var b=document.getElementById("verGo");
+    if(b)b.onclick=function(){try{b.disabled=true;b.textContent="بيحدّث…";localStorage.removeItem("jp-updts");__pendV=localStorage.getItem("jp-minv")||"";updApply(true);setTimeout(function(){try{location.replace(location.pathname+"?cb="+Date.now())}catch(e){location.reload()}},1200)}catch(e){location.reload()}};
+    try{document.querySelectorAll("nav button").forEach(function(x){x.disabled=true})}catch(e){}
+    return true;
+  }catch(e){return false}
+}
+try{setInterval(verGate,15000);verGate()}catch(e){}
 async function updCheck(){
   if(__updBusy)return;__updBusy=true;
   try{
@@ -1866,7 +1888,7 @@ async function updCheck(){
     var tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}},8000);
     var r=await fetch(VER_URL+"?t="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined});
     clearTimeout(tm);
-    if(r&&r.ok){var j=await r.json();if(j&&j.v&&cmp(String(j.v),APP_VER)>0){__pendV=String(j.v);try{localStorage.setItem("jp-pendv",__pendV)}catch(e){}}}
+    if(r&&r.ok){var j=await r.json();if(j&&j.v&&cmp(String(j.v),APP_VER)>0){__pendV=String(j.v);try{localStorage.setItem("jp-pendv",__pendV)}catch(e){}}if(j&&j.min){try{localStorage.setItem("jp-minv",String(j.min))}catch(e){}}try{verGate()}catch(e){}}
   }catch(e){}
   __updBusy=false;
   updApply();
