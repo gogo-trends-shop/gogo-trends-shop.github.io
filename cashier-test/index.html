@@ -1037,7 +1037,7 @@ async function ekSync(){
   }catch(e){return false}
 }
 try{setTimeout(function(){try{ekSync()}catch(e){}},3500)}catch(e){}
-try{window.__diag=function(){var o={dk:!!DK,ekfp:(SET&&SET.ek&&SET.ek.fp)||null,emp:(LS.emp||[]).length,sal:(LS.sal||[]).length,log:(LS.log||[]).length,cur:(typeof S!=="undefined"&&S&&S.cur)||"",setu:(function(){try{return +localStorage.getItem("jp-setu")||0}catch(e){return -1}})(),mig:(function(){try{return localStorage.getItem("jp-migclean")||""}catch(e){return ""}})()};try{o.dkfp=DK?null:null}catch(e){};return JSON.stringify(o)}}catch(e){}
+/* diag hook removed before live */
 function keyPrompt(then){
   modal("فتح البيانات المقيدة",
    '<p style="line-height:1.8;margin:0 0 10px">المرتبات والموظفين والسجل والشركاء متشفّرين. اكتب كلمة سر المالك لفتحهم على الجهاز ده.</p>'+
@@ -1863,7 +1863,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.06.88";
+var APP_VER="2026.12.06.89";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
