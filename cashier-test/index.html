@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.49</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.50</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1034,8 +1034,14 @@ async function migClean(){
       var nd=Object.assign({},setRow.data||{});
       delete nd.emp;delete nd.sal;delete nd.ptn;delete nd.partners;
       var lsu=+localStorage.getItem("jp-setu")||0;
-      if(lsu>=(+setRow.u||0)){rep.set=2}
-      else{out.push({kind:"set",key:"shop",data:nd,u:now});rep.set=1}
+      if(lsu>=(+setRow.u||0)){
+        try{var _ls=JSON.parse(localStorage.getItem("jp-set")||"{}")||{};
+          ["name","addr","mgr","phone","foot","wallet","insta","low","cards","rsz","wh","drw","ek"].forEach(function(kk){if(_ls[kk]!==undefined&&_ls[kk]!==null)nd[kk]=_ls[kk]});
+          if(_ls.ek)nd.ek=_ls.ek;
+        }catch(e){}
+      }
+      out.push({kind:"set",key:"shop",data:nd,u:now});rep.set=1;
+      try{if(SET&&SET.partners&&SET.partners.length&&DK){LS.ptn=LS.ptn||[];SET.partners.forEach(function(pp){var _k="p-"+encodeURIComponent(pp.name);if(!LS.ptn.filter(function(y){return y.key===_k})[0])LS.ptn.push({key:_k,name:pp.name,pct:pp.pct,u:now})});for(var _i=0;_i<LS.ptn.length;_i++){var _p=LS.ptn[_i];if(!_p.pl&&_p.u>=(+localStorage.getItem("jp-lpu")||0)){var _e4=await encRec(_p);if(_e4)out.push({kind:"held",key:"S|ptn|"+_p.key,data:{s:"ptn",e:_e4},u:_p.u});rep.rw++}}}}catch(e){}
     }
     for(i=0;i<out.length;i+=50)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:out.slice(i,i+50)})});
     try{localStorage.setItem("jp-miglog",JSON.stringify(rep))}catch(e){}
@@ -1376,7 +1382,7 @@ for(i=0;i<all.length;i++){s=all[i];if(!s.no)continue;spu2[s.no]=spu[s.no]||0;if(
 for(i=0;i<pl.length;i++){p=pl[i];if(p.u>(S.pu||0)){items.push({kind:"product",key:String(p.id),data:p,u:p.u});mx=Math.max(mx,p.u)}}
 for(k in tb){items.push({kind:"product",key:k,data:{deleted:1},u:tb[k]})}
 var xt9={};try{xt9=JSON.parse(localStorage.getItem("jp-xtomb")||"{}")}catch(e){}for(k in xt9){var xp=String(k).split("|");if(xp.length===2&&xp[1]){if(["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].indexOf(xp[0])>=0){items.push({kind:"held",key:"S|"+xp[0]+"|"+xp[1],data:{s:xp[0],del:1},u:xt9[k]})}else{items.push({kind:xp[0],key:xp[1],data:{deleted:1},u:xt9[k]})}}}
-var su=+localStorage.getItem("jp-setu")||0;if(su>(+localStorage.getItem("jp-setp")||0))var _sc=Object.assign({},SET);_sc.emp=[];_sc.sal=[];_sc.ptn=[];items.push({kind:"set",key:"shop",data:_sc,u:su});
+var su=+localStorage.getItem("jp-setu")||0;if(su>(+localStorage.getItem("jp-setp")||0))var _sc=Object.assign({},SET);_sc.emp=[];_sc.sal=[];_sc.ptn=[];_sc.partners=[];items.push({kind:"set",key:"shop",data:_sc,u:su});
 var hp=+localStorage.getItem("jp-hpu")||0,hm=hp,ht=hT();held.forEach(function(x){if(!x.pl&&x.u>hp){items.push({kind:"held",key:x.key,data:x,u:x.u});hm=Math.max(hm,x.u)}});for(k in ht)if(ht[k]>hp){items.push({kind:"held",key:k,data:{deleted:1},u:ht[k]});hm=Math.max(hm,ht[k])}
 var lp=+localStorage.getItem("jp-lpu")||0,lm=lp;["cust","cpay","xc"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:kk,key:x.key,data:x,u:x.u});lm=Math.max(lm,x.u)}})});var _rr=[];["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){if(DKREST.indexOf(kk)>=0){_rr.push({st:kk,r:x});return}items.push({kind:"held",key:"S|"+kk+"|"+x.key,data:{s:kk,r:x},u:x.u});lm=Math.max(lm,x.u)}})});if(_rr.length){if(DK){for(i=0;i<_rr.length;i++){var _e=await encRec(_rr[i].r);if(!_e)continue;items.push({kind:"held",key:"S|"+_rr[i].st+"|"+_rr[i].r.key,data:{s:_rr[i].st,e:_e},u:_rr[i].r.u});lm=Math.max(lm,_rr[i].r.u)}}else{try{logIt("قفل","بيانات مقيدة مستنية فتح المفتاح")}catch(e){}}}
 for(i=0;i<items.length;i+=100)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:items.slice(i,i+100)})});
@@ -1752,7 +1758,7 @@ function importP(f){var rd=new FileReader();rd.onload=function(){var rows=parseC
 $("#impP").onclick=function(){$("#impF").click()};$("#impF").onchange=function(){if(this.files[0])importP(this.files[0]);this.value=""};
 $("#tplP").onclick=function(){dl("jojo-products-template.csv",new Blob(["\uFEFFname,price,category,barcode\r\nخاتم ستانلس,120,استانلس,6221234567890\r\nسلسلة فضة,250,فضة,6221234567891\r\n"],{type:"text/csv;charset=utf-8"}))};
 $("#bkImp").onclick=function(){$("#bkFile").click()};$("#bkFile").onchange=function(){if(this.files[0])restore(this.files[0])};
-$("#sSave").onclick=function(){SET={name:$("#sName").value.trim()||DEFSET.name,addr:$("#sAddr").value.trim(),mgr:$("#sMgr").value.trim(),phone:$("#sPhone").value.trim(),foot:$("#sFoot").value.trim(),wallet:$("#sWallet").value.trim(),insta:$("#sInsta").value.trim(),low:Math.max(0,Math.round(parseFloat($("#sLow").value)||0)),cards:($("#sCards")||{}).value||"big",rsz:($("#sRsz")||{}).value||"n",wh:SET.wh||"main",partners:SET.partners||[],emp:SET.emp||[],sal:SET.sal||[]};setMeta("set",SET).then(function(){toast("اتحفظ")});if(typeof pmApply==="function")pmApply()};
+$("#sSave").onclick=function(){SET={name:$("#sName").value.trim()||DEFSET.name,addr:$("#sAddr").value.trim(),mgr:$("#sMgr").value.trim(),phone:$("#sPhone").value.trim(),foot:$("#sFoot").value.trim(),wallet:$("#sWallet").value.trim(),insta:$("#sInsta").value.trim(),low:Math.max(0,Math.round(parseFloat($("#sLow").value)||0)),cards:($("#sCards")||{}).value||"big",rsz:($("#sRsz")||{}).value||"n",wh:SET.wh||"main",partners:SET.partners||[],emp:SET.emp||[],sal:SET.sal||[],ptn:SET.ptn||[],ek:SET.ek||null};try{if(SET.partners&&SET.partners.length){LS.ptn=LS.ptn||[];SET.partners.forEach(function(pp){var _k="p-"+encodeURIComponent(pp.name),_e=LS.ptn.filter(function(y){return y.key===_k})[0];if(_e){if(_e.pct!==pp.pct){_e.pct=pp.pct;_e.u=Date.now()}}else LS.ptn.push({key:_k,name:pp.name,pct:pp.pct,u:Date.now()})});lsSave("ptn")}}catch(e){};setMeta("set",SET).then(function(){toast("اتحفظ")});if(typeof pmApply==="function")pmApply()};
 window.addEventListener("photos",function(){gridV&&gridV.refresh();pV&&pV.refresh()});
 /* ---------- boot ---------- */
 var GRIDO={h:196,minW:150,gap:10,draw:drawCard,click:add};gridV=VL($("#grid"),GRIDO);
@@ -1776,7 +1782,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.49";
+var APP_VER="2026.12.06.50";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
