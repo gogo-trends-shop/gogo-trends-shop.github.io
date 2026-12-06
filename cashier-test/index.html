@@ -1160,7 +1160,7 @@ async function migClean(){
     state.file=backup.file;state.backupHash=backup.hash;state.remaining=0;await setMeta("migration-report-v2",state);
     localStorage.setItem("jp-mig-v2","1");stat();return state;
   })();
-  try{return await migrationRun}catch(e){toast("التأمين لم يكتمل، المزامنة موقوفة. افتح المفتاح للمحاولة من جديد");throw e}finally{migrationRun=null}
+  try{return await migrationRun}catch(e){try{window.__migerr=String((e&&e.message)||e)}catch(_){}toast("التأمين لم يكتمل، المزامنة موقوفة. افتح المفتاح للمحاولة من جديد");throw e}finally{migrationRun=null}
 }
 function migReport(m){if(!m)return;modal("تأمين البيانات",'<p>تم حفظ نسخة أمان مشفرة على الجهاز والتأكد منها.</p><p>سجلات مشفرة: '+m.rw+' · سجلات محذوفة: 0 · إعدادات مؤمنة: '+m.set+'</p><button id="migX">تمام</button>');$("#migX").onclick=closeM}
 
@@ -1895,7 +1895,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.122";
+var APP_VER="2026.12.07.123";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
