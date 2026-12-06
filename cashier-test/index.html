@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.43</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.44</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -611,42 +611,59 @@ function draftUI(){try{
   if(e.isTrusted)window.__drfApplied=0;
 },{passive:true,capture:true})});
 
-/* ---- generic form drafts: every dialog keeps what he typed ---- */
+/* ---- generic form drafts: every dialog and every form view keeps what he typed ---- */
 var __FDK="jp-fdraft";
 function fdAll(){try{return JSON.parse(localStorage.getItem(__FDK)||"{}")}catch(e){return{}}}
 function fdSave(key,v){try{var m=fdAll();m[key]={ts:Date.now(),v:v};localStorage.setItem(__FDK,JSON.stringify(m));try{setMeta("fdraft",m)}catch(e){}}catch(e){}}
 function fdClear(key){try{var m=fdAll();delete m[key];localStorage.setItem(__FDK,JSON.stringify(m));try{setMeta("fdraft",m)}catch(e){}}catch(e){}}
-function fdApply(t,f,d){
+function fdFields(el){return [].filter.call(el.querySelectorAll("input,select,textarea"),function(x){return x.type!=="file"&&x.type!=="button"&&x.type!=="hidden"&&!x.readOnly})}
+function fdApply(el,key,f,d){
   try{
     if(!d||!d.v||!d.v.length)return;
-    var mx=document.getElementById("mx");if(!mx)return;
     var filled=false;
     f.forEach(function(x,i){if(d.v[i]!=null&&d.v[i]!==""&&(x.value===""||x.value==null)){x.value=d.v[i];x.dispatchEvent(new Event("input",{bubbles:true}));filled=true}});
-    if(filled&&!mx.querySelector(".fdrf")){
+    if(filled&&!el.querySelector(".fdrf")){
       var n=document.createElement("div");n.className="fdrf";
-      n.innerHTML='<span>رجعت بيانات مكتملتش</span><button id="fdrfX">امسحها</button>';
-      mx.insertBefore(n,mx.firstChild);
-      var x2=document.getElementById("fdrfX");
-      if(x2)x2.onclick=function(){fdClear(t);n.parentNode&&n.parentNode.removeChild(n);f.forEach(function(x){x.value="";try{x.dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}})};
+      n.innerHTML='<span>رجعت بيانات مكتملتش</span><button class="fdrfX">امسحها</button>';
+      el.insertBefore(n,el.firstChild);
+      var x2=n.querySelector(".fdrfX");
+      if(x2)x2.onclick=function(){fdClear(key);n.parentNode&&n.parentNode.removeChild(n);f.forEach(function(x){x.value="";try{x.dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}})};
     }
   }catch(e){}
 }
-function fdHook(){
+function fdHookEl(el,key){
   try{
-    var mx=document.getElementById("mx");if(!mx)return;
-    var t=((mx.querySelector("h3,h2,.mh,b")||{}).textContent||"form").trim().slice(0,40);
-    var f=[].filter.call(mx.querySelectorAll("input,select,textarea"),function(x){return x.type!=="file"&&x.type!=="button"&&x.type!=="hidden"&&!x.readOnly});
-    if(!f.length){mx.removeAttribute("data-fdk");return}
-    mx.setAttribute("data-fdk",t);
-    var d=fdAll()[t];
-    if(d&&d.v&&d.v.length){fdApply(t,f,d)}
-    else{try{getMeta("fdraft",null).then(function(m){var mm=document.getElementById("mx");if(m&&m[t]&&mm&&mm.getAttribute("data-fdk")===t){try{localStorage.setItem(__FDK,JSON.stringify(m))}catch(e){};fdApply(t,f,m[t])}}).catch(function(){})}catch(e){}}
-    var save=function(){fdSave(t,f.map(function(x){return x.value}))};
+    if(!el||el.getAttribute("data-fdk")===key)return;
+    var f=fdFields(el);
+    if(!f.length)return;
+    el.setAttribute("data-fdk",key);
+    var d=fdAll()[key];
+    if(d&&d.v&&d.v.length)fdApply(el,key,f,d);
+    else{try{getMeta("fdraft",null).then(function(m){if(m&&m[key]&&el.getAttribute("data-fdk")===key){try{localStorage.setItem(__FDK,JSON.stringify(m))}catch(e){};fdApply(el,key,f,m[key])}}).catch(function(){})}catch(e){}}
+    var save=function(){fdSave(key,f.map(function(x){return x.value}))};
     f.forEach(function(x){x.addEventListener("input",save);x.addEventListener("change",save)});
+    el.addEventListener("click",function(e){
+      var b=e.target&&e.target.closest?e.target.closest("button"):null;
+      if(!b)return;
+      setTimeout(function(){
+        try{
+          var cur=fdFields(el).map(function(x){return x.value});
+          var empty=cur.every(function(v){return !v||v===""});
+          if(empty)fdClear(key);else fdSave(key,cur);
+        }catch(x){}
+      },700);
+    });
   }catch(e){}
+}
+function fdHook(){
+  var mx=document.getElementById("mx");if(!mx)return;
+  var t=((mx.querySelector("h3,h2,.mh,b")||{}).textContent||"form").trim().slice(0,40);
+  fdHookEl(mx,t);
 }
 var __modal=modal;
 modal=function(){var r=__modal.apply(null,arguments);try{setTimeout(fdHook,70)}catch(e){};return r};
+var __view=view;
+view=function(n){var r=__view.apply(null,arguments);try{setTimeout(function(){var el=document.querySelector("section.view.on");if(el)fdHookEl(el,"view:"+n)},160)}catch(e){};return r};
 function pfDraft(restore){try{
   var m=document.getElementById("mx");if(!m)return;
   var f=[].filter.call(m.querySelectorAll("input,select,textarea"),function(x){return x.type!=="file"&&x.type!=="button"});
@@ -1652,7 +1669,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.43";
+var APP_VER="2026.12.06.44";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
