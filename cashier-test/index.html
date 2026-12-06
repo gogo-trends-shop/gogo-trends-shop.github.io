@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.59</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.60</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -982,9 +982,24 @@ async function fetchEk(){
     var r=await fetch(SB+"/rest/v1/docs?select=data,u&kind=eq.set&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});
     if(!r||!r.ok)return null;
     var j=await r.json();
-    var ek=(j&&j[0]&&j[0].data&&j[0].data.ek)||null;
+    if(!Array.isArray(j))return null;
+    var ek=(j[0]&&j[0].data&&j[0].data.ek)||null;
     return ek||null;
   }catch(e){return null}
+}
+async function keyEvidence(){
+  var ek=null;
+  try{
+    var t=await tok();
+    var r=await fetch(SB+"/rest/v1/docs?select=data&kind=eq.set&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});
+    if(!r||!r.ok)return{ok:false};
+    var j=await r.json();
+    if(!Array.isArray(j))return{ok:false};
+    ek=(j[0]&&j[0].data&&j[0].data.ek)||null;
+  }catch(e){return{ok:false}}
+  var enc=await encRowsExist();
+  if(enc===null)return{ok:false,ek:ek};
+  return{ok:true,ek:ek,hasEnc:enc};
 }
 async function encRowsExist(){
   try{
@@ -1018,14 +1033,20 @@ function keyPrompt(then){
     try{
       if(!SET.ek){await ekSync()}
       if(!SET.ek){
-        var _hasEnc=await encRowsExist();
-        if(_hasEnc!==false){b.disabled=false;toast("مفيش مفتاح تشفير على السيرفر — البيانات المقيدة موجودة متشفّرة. مش هينفع نعمل مفتاح جديد. حدّث الصفحة وجرب تاني");return}
+        var _ev=await keyEvidence();
+        if(!_ev.ok){b.disabled=false;toast("مش قادر أتأكد من مفتاح التشفير على السيرفر. مش هعمل مفتاح جديد. اتصل بالنت وجرب تاني");return}
+        if(_ev.ek){SET.ek=_ev.ek;try{localStorage.setItem("jp-set",JSON.stringify(SET))}catch(e){}}
+        else if(_ev.hasEnc){b.disabled=false;toast("البيانات المقيدة على السيرفر متشفّرة ومفتاحها مش موجود على الجهاز. مش هينفع نعمل مفتاح جديد — كلم المطور");return}
       }
       if(!SET.ek){SET.ek=await newDK(pw);try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};await push();toast("اتعمل مفتاح جديد للبيانات المقيدة")}
-      else{await openKey(pw,SET.ek);toast("اتفتحت البيانات المقيدة")}
+      else{var _fp=await openKey(pw,SET.ek);if(_fp&&!SET.ek.fp){SET.ek.fp=_fp;try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};try{await push()}catch(e){}}toast("اتفتحت البيانات المقيدة")}
       closeM();S.cur="";sSave();try{await sync()}catch(e){};var _mg=null;try{_mg=await migClean()}catch(e){};
       if(typeof then==="function")then();if(_mg)setTimeout(function(){migReport(_mg)},600);
-    }catch(e){b.disabled=false;toast("كلمة السر مش مطابقة للمفتاح")}
+    }catch(e){
+      b.disabled=false;
+      if(String(e)==="wrongkey"){toast("الجهاز ده شغّال بمفتاح مختلف عن مفتاح المحل — مش هفتح ومش هحفظ أي حاجة. كلم المطور")}
+      else{toast("كلمة السر مش مطابقة للمفتاح")}
+    }
   };
 }
 function needKey(then){if(DK){then();return}keyPrompt(then)}
@@ -1045,7 +1066,7 @@ async function migClean(){
     if(!hits.length){localStorage.setItem("jp-migclean","1");return null}
     var ts=Date.now(),dump=JSON.stringify({ts:ts,n:rows.length,rows:rows}),CH=40000,nc=Math.ceil(dump.length/CH),bk=[],i;
     for(i=0;i<nc;i++){
-      var enc=await encRec({s:"bkup",r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
+      var enc=await encRec({s:"bkup",fp:(await fpOf(DK)),r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
       if(!enc)throw"bkup";
       bk.push({kind:"held",key:"S|bkup|"+ts+"|"+i,data:{s:"bkup",e:enc},u:ts+i});
     }
@@ -1503,8 +1524,9 @@ var DK=null,DKREST=["emp","sal","log","ptn"];
 function _b64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))}
 function _ub64(s){var t=atob(s),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
 async function _kek(pw,salt){var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:_ub64(salt),iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
-async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct)}}
-async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));DK=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);return 1}
+async function fpOf(k){try{var raw=await crypto.subtle.exportKey("raw",k);var h=await crypto.subtle.digest("SHA-256",raw);var b=new Uint8Array(h),o="";for(var i=0;i<8;i++)o+=("0"+b[i].toString(16)).slice(-2);return o}catch(e){return null}}
+async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;var fp=await fpOf(k);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:fp}}
+async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpOf(k);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;return fp}
 async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
 async function decRec(x){if(!DK||!x||String(x).indexOf(".")<0)return null;try{var p=String(x).split(".");var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(p[0])},DK,_ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
 
@@ -1816,7 +1838,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.59";
+var APP_VER="2026.12.06.60";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
