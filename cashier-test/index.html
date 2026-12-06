@@ -640,7 +640,7 @@ function fdHookEl(el,key){
     var isNew=el.getAttribute("data-fdk")!==key;
     if(isNew){
       el.setAttribute("data-fdk",key);
-      var save=function(){try{fdSave(key,fdFields(el).map(function(x){return x.value}))}catch(e){}};
+      var save=function(){try{fdSave(key,fdFields(el).map(function(x){return {i:x.id||"",v:x.value}}))}catch(e){}};
       el.addEventListener("input",save,true);
       el.addEventListener("change",save,true);
       el.addEventListener("click",function(e){
@@ -650,7 +650,7 @@ function fdHookEl(el,key){
         setTimeout(function(){try{
           if(_done){fdClear(key);return}
           var cur=fdFields(el).map(function(x){return x.value});
-          if(cur.every(function(v){return !v||v===""}))fdClear(key);else fdSave(key,cur);
+          if(cur.every(function(v){return !v||v===""}))fdClear(key);else fdSave(key,fdFields(el).map(function(x){return {i:x.id||"",v:x.value}}));
         }catch(x){}},700);
       });
     }
@@ -659,7 +659,8 @@ function fdHookEl(el,key){
         if(!d||!d.v||!d.v.length)return;
         var ff=fdFields(el);
         var filled=false;
-        ff.forEach(function(x,i){if(d.v[i]!=null&&d.v[i]!==""&&x.value!==d.v[i]){x.value=d.v[i];x.dispatchEvent(new Event("input",{bubbles:true}));filled=true}});
+        var _byId={};(d.v||[]).forEach(function(e){if(e&&typeof e==="object"&&e.i)_byId[e.i]=e.v});
+        ff.forEach(function(x,i){var _e=d.v[i];var val=(x.id&&Object.prototype.hasOwnProperty.call(_byId,x.id))?_byId[x.id]:((_e&&typeof _e==="object")?_e.v:_e);if(val!=null&&val!==""&&x.value!==val){x.value=val;x.dispatchEvent(new Event("input",{bubbles:true}));filled=true}});
         if(filled&&!el.querySelector(".fdrf")){
           var n=document.createElement("div");n.className="fdrf";
           n.innerHTML='<span>رجعت بيانات مكتملتش</span><button class="fdrfX">امسحها</button>';
@@ -1845,7 +1846,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.76";
+var APP_VER="2026.12.06.77";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
