@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.58</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.59</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -976,6 +976,34 @@ if(btn)btn.onclick=function(){view("pur")};
 var logD=null;
 
 /* ---- owner unlock for restricted data (key lives in memory only) ---- */
+async function fetchEk(){
+  try{
+    var t=await tok();
+    var r=await fetch(SB+"/rest/v1/docs?select=data,u&kind=eq.set&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});
+    if(!r||!r.ok)return null;
+    var j=await r.json();
+    var ek=(j&&j[0]&&j[0].data&&j[0].data.ek)||null;
+    return ek||null;
+  }catch(e){return null}
+}
+async function encRowsExist(){
+  try{
+    var t=await tok();
+    var r=await fetch(SB+"/rest/v1/docs?select=key&key=like.S%7C*&data-%3E%3Ee=not.is.null&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t,Prefer:"count=exact"}});
+    var cr=r.headers.get("content-range");
+    var n=cr?parseInt(String(cr).split("/")[1],10):-1;
+    return n>0;
+  }catch(e){return null}
+}
+async function ekSync(){
+  try{
+    if(SET.ek)return true;
+    var ek=await fetchEk();
+    if(ek){SET.ek=ek;try{localStorage.setItem("jp-set",JSON.stringify(SET))}catch(e){}return true}
+    return false;
+  }catch(e){return false}
+}
+try{setTimeout(function(){try{ekSync()}catch(e){}},3500)}catch(e){}
 function keyPrompt(then){
   modal("فتح البيانات المقيدة",
    '<p style="line-height:1.8;margin:0 0 10px">المرتبات والموظفين والسجل والشركاء متشفّرين. اكتب كلمة سر المالك لفتحهم على الجهاز ده.</p>'+
@@ -988,11 +1016,10 @@ function keyPrompt(then){
     if(!pw){toast("اكتب كلمة السر");return}
     b.disabled=true;
     try{
+      if(!SET.ek){await ekSync()}
       if(!SET.ek){
-        try{
-          var _sr=await api("/rest/v1/docs?select=data,u&kind=eq.set&limit=1");
-          if(_sr&&_sr[0]&&_sr[0].data&&_sr[0].data.ek){SET.ek=_sr[0].data.ek;try{localStorage.setItem("jp-set",JSON.stringify(SET))}catch(e){}}
-        }catch(e){}
+        var _hasEnc=await encRowsExist();
+        if(_hasEnc!==false){b.disabled=false;toast("مفيش مفتاح تشفير على السيرفر — البيانات المقيدة موجودة متشفّرة. مش هينفع نعمل مفتاح جديد. حدّث الصفحة وجرب تاني");return}
       }
       if(!SET.ek){SET.ek=await newDK(pw);try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};await push();toast("اتعمل مفتاح جديد للبيانات المقيدة")}
       else{await openKey(pw,SET.ek);toast("اتفتحت البيانات المقيدة")}
@@ -1789,7 +1816,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.58";
+var APP_VER="2026.12.06.59";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
