@@ -1470,7 +1470,7 @@ async function enable(code){var r;try{r=await fetch(SB+"/auth/v1/token?grant_typ
 var PERMS=[["reports","التقارير والإجماليات","يشوف مبيعات اليوم والأرباح وأي تقرير"],["edit","تعديل الأصناف والأسعار","يضيف صنف جديد أو يغيّر اسمه أو سعره أو باركوده"],["price","تعديل سعر الصنف داخل الفاتورة","يغيّر السعر وقت البيع، ولحد الحد الأدنى بس"],["ret","مرتجع واستبدال","يرجّع صنف ويخصم تمنه من الفاتورة"],["cust","العملاء والحسابات","يشوف العملاء وأرصدتهم ويحصّل دفعات"],["settings","الإعدادات والنسخ والاستيراد","يغيّر إعدادات المحل ويعمل نسخة احتياطية ويستورد أصناف"],["void","إلغاء فاتورة","يلغي فاتورة كاملة بعد ما اتحفظت"],["drawer","الخزنة","يفتح الخزنة والدرج ويسجل مصروف"]];
 function hide(sel,h){document.querySelectorAll(sel).forEach(function(e){e.style.display=h?"none":""})}
 function applyPerms(){if(!SESS)return;var own=isOwner();
-if(SESS.q){document.body.classList.add("qmode");var st=document.createElement("style");st.textContent="body.qmode nav,body.qmode #fab,body.qmode #cart,body.qmode #rtBtn,body.qmode .hdb,body.qmode #dbtBtn,body.qmode #today,body.qmode #syn{display:none!important}";document.head.appendChild(st);setTimeout(function(){var b=$("#lkBtn");if(b)b.click()},400)}
+if(SESS.q){document.body.classList.add("qmode");var st=document.createElement("style");st.textContent="body.qmode nav,body.qmode #fab,body.qmode #cart,body.qmode #rtBtn,body.qmode .hdb,body.qmode #dbtBtn,body.qmode #today,body.qmode #syn{display:none!important}";document.head.appendChild(st);setTimeout(function(){try{if(typeof show==="function")show();else{var b=$("#lkBtn");if(b)b.click()}}catch(e){}},400)}
 hide('nav button[data-v=rep]',!can("reports"));hide('nav button[data-v=prd]',!can("edit"));hide('nav button[data-v=more]',!(own||can("settings")||can("cust")));
 hide("#today",!can("reports"));hide("#rtBtn",!can("ret"));hide("#dbtBtn",!can("cust"));
 var disc=$("#disc");if(disc&&disc.parentNode)disc.parentNode.style.display=(own||can("price"))?"":"none";
@@ -1864,7 +1864,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.06.97";
+var APP_VER="2026.12.06.98";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
