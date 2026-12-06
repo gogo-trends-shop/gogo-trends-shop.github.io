@@ -646,7 +646,9 @@ function fdHookEl(el,key){
       el.addEventListener("click",function(e){
         var b=e.target&&e.target.closest?e.target.closest("button"):null;
         if(!b)return;
+        var _done=!!(b.classList&&b.classList.contains("pri"));
         setTimeout(function(){try{
+          if(_done){fdClear(key);return}
           var cur=fdFields(el).map(function(x){return x.value});
           if(cur.every(function(v){return !v||v===""}))fdClear(key);else fdSave(key,cur);
         }catch(x){}},700);
@@ -1842,7 +1844,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.73";
+var APP_VER="2026.12.06.74";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
