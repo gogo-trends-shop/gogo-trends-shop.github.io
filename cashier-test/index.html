@@ -198,7 +198,8 @@ h4{margin:6px 0 0;font-size:16px}
   .box{box-shadow:none;border:0;max-height:none;overflow:visible;width:72mm;background:#fff}
   #rcpt{position:absolute;top:0;right:0;width:72mm;border:0;padding:2mm}
 }
-.qr .tb2{padding:8px 7px;font-size:13px}.qr{display:flex;gap:5px}.qr input{flex:1;min-width:0}.tb2{flex:none;padding:8px 10px;font-size:14px;white-space:nowrap;box-shadow:2px 2px 0 var(--ink)}
+.qr .tb2{padding:8px 7px;font-size:13px}.qr{display:flex;gap:5px;flex-wrap:wrap}.qr input{flex:1 1 160px;min-width:120px}
+@media(max-width:560px){.qr input{flex:1 1 100%;order:-1;min-width:0;font-size:15px}.chips{flex-wrap:wrap;overflow:visible}}.tb2{flex:none;padding:8px 10px;font-size:14px;white-space:nowrap;box-shadow:2px 2px 0 var(--ink)}
 #catg{display:none;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;max-height:116px;overflow-y:auto;padding:2px 2px 8px}
 .ct{padding:7px 6px;font-size:14px;font-weight:900;line-height:1.15;text-align:center;border-width:2px;box-shadow:2px 2px 0 var(--ink);background:#fff;min-height:46px}.ct small{display:block;font-weight:700;color:var(--rose2);font-size:11px}.ct.on{background:var(--rose);color:#fff}.ct.on small{color:#fff}
 .cgm{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}.cgm .ct{min-height:58px;font-size:15px}
@@ -490,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.37</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.38</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1609,7 +1610,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.37";
+var APP_VER="2026.12.06.38";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
