@@ -721,7 +721,7 @@ function fdHook(){
 }
 document.addEventListener("click",function(e){try{var b=e.target&&e.target.closest?e.target.closest("#whTabs button"):null;if(b){[250,700,1400].forEach(function(ms){setTimeout(function(){try{var el=document.getElementById("wh");if(el)fdHookEl(el,"view:wh")}catch(x){}},ms)})}}catch(x){}},true);
 function arDateText(v){try{if(!v)return "مفيش تاريخ محدد";var d=new Date(v+"T00:00:00");if(isNaN(d.getTime()))return "";var days=["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];var ms=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];return days[d.getDay()]+" "+d.getDate()+" "+ms[d.getMonth()]+" "+d.getFullYear()}catch(e){return ""}}
-function arDates(){try{[].forEach.call(document.querySelectorAll('input[type="date"]'),function(x){x.setAttribute("lang","ar-EG");if(!x.id)x.id="ard"+Math.floor(Math.random()*1e6);var id="arl_"+x.id;var p=x.parentNode;var lab=document.getElementById(id);if(!lab&&p){lab=document.createElement("div");lab.id=id;lab.style.cssText="font-size:12px;opacity:.7;margin-top:2px;text-align:right";p.appendChild(lab)}function sync(){try{x.style.color=x.value?"":"transparent";if(lab)lab.textContent=arDateText(x.value)}catch(e){}}if(lab)sync();if(!x.__arH){x.__arH=1;x.addEventListener("change",sync);x.addEventListener("input",sync)}})}catch(e){}}
+function arDates(){try{[].forEach.call(document.querySelectorAll('input[type="date"]'),function(x){x.setAttribute("lang","ar-EG");if(!x.id)x.id="ard"+Math.floor(Math.random()*1e6);var id="arl_"+x.id;var p=x.parentNode;var lab=document.getElementById(id);if(!lab&&p){lab=document.createElement("div");lab.id=id;lab.style.cssText="font-size:12px;opacity:.7;margin-top:2px;text-align:right";p.appendChild(lab)}function sync(){try{x.style.color=x.value?"":"transparent";if(lab){lab.textContent=arDateText(x.value);lab.style.display=x.value?"":"none"}}catch(e){}}if(lab)sync();if(!x.__arH){x.__arH=1;x.addEventListener("change",sync);x.addEventListener("input",sync)}})}catch(e){}}
 setTimeout(arDates,500);setTimeout(arDates,2000);
 setInterval(arDates,3000);
 var __modal=modal;
@@ -1863,7 +1863,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.06.86";
+var APP_VER="2026.12.06.87";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
