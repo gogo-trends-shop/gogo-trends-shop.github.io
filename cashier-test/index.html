@@ -1103,7 +1103,7 @@ async function migrationBackup(rows){
 async function migrationConfirm(saved){
   if(saved.confirmed)return;
   await new Promise(function(resolve,reject){
-    modal("نسخة أمان قبل التأمين",'<p style="line-height:1.9">بنحمي بيانات الموظفين والرواتب والشركاء عشان ما تتنقلش مقروءة. الملف ده نسختك أنت للاحتفاظ.</p><p>اتحفظت نسخة مشفرة على الجهاز واتأكدنا منها. تنزيل نسخة مقروءة اختياري للاحتفاظ عندك فقط، فيها أسماء ورواتب فلا تبعتها لحد.</p><p id="migFile" dir="ltr" style="overflow-wrap:anywhere"></p><button id="migDownload" class="pri">حفظ نسخة الأمان</button><div style="margin:12px 0"><button id="migPick" type="button">اختار الملف المحفوظ للتأكد منه</button><input id="migSavedFile" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden" tabindex="-1"></div><button id="migConfirm">النسخة المشفرة محفوظة، كمّل التأمين</button><small id="migSaveHint" style="display:block;line-height:1.8">اتأكدنا من النسخة المشفرة على جهازك. تنزيل الملف اختياري، ولسه لم نتأكد من حفظه.</small>');
+    modal("نسخة أمان قبل التأمين",'<p style="line-height:1.9">بنحمي بيانات الموظفين والرواتب والشركاء عشان ما تتنقلش مقروءة. الملف ده نسختك أنت للاحتفاظ. النسخة المشفرة دي بتتحفظ على الجهاز ده بالتحديد، وبتتعمل مرة واحدة لكل جهاز.</p><p>اتحفظت نسخة مشفرة على الجهاز واتأكدنا منها. تنزيل نسخة مقروءة اختياري للاحتفاظ عندك فقط، فيها أسماء ورواتب فلا تبعتها لحد.</p><p id="migFile" dir="ltr" style="overflow-wrap:anywhere"></p><button id="migDownload" class="pri">حفظ نسخة الأمان</button><div style="margin:12px 0"><button id="migPick" type="button">اختار الملف المحفوظ للتأكد منه</button><input id="migSavedFile" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden" tabindex="-1"></div><button id="migConfirm">النسخة المشفرة محفوظة، كمّل التأمين</button><small id="migSaveHint" style="display:block;line-height:1.8">اتأكدنا من النسخة المشفرة على جهازك. تنزيل الملف اختياري، ولسه لم نتأكد من حفظه.</small>');
     $("#migFile").textContent=saved.file;
     async function verifyFile(file){var text=await file.text();var hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)))).map(function(x){return x.toString(16).padStart(2,"0")}).join("");if(hash!==saved.hash)throw Error("backup_file_mismatch");$("#migConfirm").disabled=false;$("#migSaveHint").textContent="اتأكدنا من الملف المحفوظ. تقدر تكمّل التأمين."}
     $("#migDownload").onclick=async function(){try{
@@ -1901,7 +1901,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.131";
+var APP_VER="2026.12.07.132";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
