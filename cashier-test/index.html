@@ -1354,8 +1354,8 @@ modal("درج اليوم",h+'<div class="acts"><button id="drwP" class="pri">ط�
 function drawerRender(d){drwSales=d||[];var day=repDay,r=drwRec(day),n=drwNums(d,day),w=Math.round((drwWallet(d)-expSum(day,"wallet")-(typeof salSum==="function"?salSum(day,"wallet"):0))*100)/100,el=document.getElementById("drw");if(!el){window.__drwnoel=1;return}var canDraw=isOwner()||(typeof can==="function"&&can("drawer"));var exp=r?Math.round((r.open+n.cs-n.crf+n.cp-(n.ex||0)-(n.sal||0)-(n.pu||0)-(n.sp||0))*100)/100:0,h="";
 if(!r){h=canDraw?'<div class="acts"><input id="dOpen" type="number" inputmode="decimal" placeholder="النقدي اللي بدأت بيه" style="max-width:240px"><button id="dOpenBtn" class="pri">افتح الخزنة</button></div>':'<div class="empty">الخزنة لسه ما اتفتحتش النهاردة</div>'}
 else{h+='<div class="pmx"><div class="st"><small>الافتتاحي</small><b>'+fmt(r.open)+' ج</b></div><div class="st"><small>مبيعات كاش</small><b>'+fmt(n.cs)+' ج</b></div><div class="st"><small>مرتجع كاش</small><b>'+fmt(n.crf)+' ج</b></div><div class="st"><small>تحصيل عملاء كاش</small><b>'+fmt(n.cp)+' ج</b></div>'+(n.ex?'<div class="st"><small>مصروفات كاش</small><b style="color:#b3261e">'+neg(n.ex)+' ج</b></div>':'')+((n.sal)?'<div class="st"><small>مرتبات كاش</small><b style="color:#b3261e">'+neg(n.sal)+' ج</b></div>':'')+((n.pu)?'<div class="st"><small>مشتريات كاش</small><b style="color:#b3261e">'+neg(n.pu)+' ج</b></div>':'')+((n.sp)?'<div class="st"><small>دفعات موردين كاش</small><b style="color:#b3261e">'+neg(n.sp)+' ج</b></div>':'')+'</div>';
-var pdev={};(d||[]).forEach(function(x){if(x.pm!=="cash"||x.void)return;var dv=String(x.no||"").split("-")[0];if(!dv)return;pdev[dv]=(pdev[dv]||0)+(x.total||0)});var pdT=Object.keys(pdev).map(function(dv){return "جهاز "+dv+": "+fmt(pdev[dv])+" ج"}).join(" · ");
-h+='<div class="st" style="margin:8px 0"><small>النقدي المتوقع في الدرج</small><b style="font-size:22px">'+fmt(exp)+' ج</b></div>';if(pdT)h+='<div class="sm"><span>كاش من كل جهاز</span><span>'+pdT+'</span></div>';
+var pdev={};(d||[]).forEach(function(x){if(x.pm!=="cash"||x.void||x.ret)return;var dv=String(x.no||"").split("-")[0];if(!dv)return;pdev[dv]=Math.round(((pdev[dv]||0)+((x.total||0)-(x.cr||0)-(x.dbt||0)))*100)/100});var pdT=Object.keys(pdev).map(function(dv){return "جهاز "+dv+": "+fmt(pdev[dv])+" ج"}).join(" · ");
+h+='<div class="st" style="margin:8px 0"><small>النقدي المتوقع في الدرج</small><b style="font-size:22px">'+fmt(exp)+' ج</b></div>';if(pdT)h+='<div class="sm"><span>كاش محصّل من كل جهاز</span><span>'+pdT+'</span></div>';
 if(pmsOn().some(function(m){return m.k==="wallet"}))h+='<div class="st" style="margin:8px 0"><small>أورنج كاش اليوم (منفصل عن الدرج)</small><b style="font-size:22px">'+fmt(w)+' ج</b></div>';
 h+='<div class="acts" style="margin-bottom:8px"><button id="drwPrint" class="gold">اطبع درج اليوم</button></div>';
 if(!r.close){if(canDraw)h+='<div class="acts"><input id="dCash" type="number" inputmode="decimal" placeholder="النقدي المعدود"><input id="dWal" type="number" inputmode="decimal" placeholder="أورنج كاش المعدود"><button id="dCloseBtn" class="pri">اقفل اليوم</button></div>'}
@@ -1863,7 +1863,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.06.91";
+var APP_VER="2026.12.06.92";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
