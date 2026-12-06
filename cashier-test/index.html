@@ -1059,7 +1059,11 @@ function keyPrompt(then){
       }
       if(!SET.ek){SET.ek=await newDK(pw);await setMeta("set",SET);localStorage.setItem("jp-setu",Date.now())}
       else{var _fp=await openKey(pw,SET.ek);if(_fp&&!SET.ek.fp)SET.ek.fp=_fp}
-      var _mg=await migClean();
+      var _mg=null;
+      try{_mg=await migClean()}catch(e){
+        if(String(e)==="login"){closeM();toast("افتح المزامنة الأول بكلمة سر المحل، وبعدها التأمين هيكمل لوحده");var _sy=document.getElementById("syOn");if(_sy)_sy.click();return}
+        throw e;
+      }
       closeM();S.cur="";sSave();await sync();
       if(typeof then==="function")then();if(_mg)setTimeout(function(){migReport(_mg)},600);
     }catch(e){
@@ -1519,7 +1523,7 @@ $("#box").onclick=async function(e){var b=e.target.closest("button");if(!b)retur
 else if(b.dataset.pw!==undefined){var np=prompt("كلمة السر الجديدة (6 حروف أو أكتر)");if(!np)return;await api("/rest/v1/rpc/set_staff",{method:"POST",body:JSON.stringify({p_id:rows[+b.dataset.pw].id,p_perms:null,p_active:null,p_pass:np})});toast("اتغيرت كلمة السر")}
 else if(b.id==="nsg"){var n=$("#nsn").value.trim(),pw=$("#nsp").value;if(!n||pw.length<6){toast("اكتب الاسم وكلمة سر 6 حروف على الأقل");return}try{await api("/rest/v1/rpc/create_staff",{method:"POST",body:JSON.stringify({p_name:n,p_pass:pw,p_perms:{}})})}catch(er2){var m2=(er2&&(er2.message||er2.msg||er2.error_description))||"";toast(/duplicate|already|مكرر|unique/i.test(m2)?"فيه موظف بالاسم ده بالفعل: "+n:"مش قادر أضيف "+n+(m2?" — "+m2:""));return}toast("اتضاف الموظف "+n);staffMgr()}}catch(er){var m=(er&&(er.message||er.msg||er.error_description))||"";if(/duplicate|already|مكرر|unique/i.test(m)){toast("الاسم ده موجود بالفعل. اختار اسم تاني")}else if(/permission|denied|صلاح/i.test(m)){toast("مش مسموح تعدّل الموظفين. ادخل بحساب المدير")}else{toast("حصلت مشكلة في الحفظ"+(m?" — "+m:""))}}}}
 function syncInit(){if(S.on&&!S.rt)S.needLogin=1;applyPerms();stat();if(S.on){window.addEventListener("online",sync);window.addEventListener("offline",function(){stat()});document.addEventListener("visibilitychange",function(){if(!document.hidden)sync()});setInterval(function(){try{sync()}catch(_e){busy=false;try{logIt("مزامنة","فشل الدورة")}catch(__){}}},30000);setTimeout(sync,800)}$("#syn").onclick=function(){if(migrationPending()&&S.rt){needKey(function(){});return}if(S.needLogin||!S.rt){var b=$("#syOn");if(b){b.click();return}}document.querySelectorAll("nav button")[3].click()};
-$("#syOn").onclick=function(){modal("تشغيل المزامنة",'<p style="line-height:1.7">اكتب كلمة السر بتاعة المحل (نفسها على كل الأجهزة).</p><input id="syC" type="password" autocomplete="off" style="width:100%"><button id="syGo" class="pri" style="margin-top:12px">تشغيل</button>');$("#syGo").onclick=function(){var c=$("#syC").value.trim();if(!c)return;$("#syGo").disabled=true;enable(c).then(function(o){if(o){closeM();toast("المزامنة اشتغلت");syncInit2()}else $("#syGo").disabled=false})}};
+$("#syOn").onclick=function(){modal("تشغيل المزامنة",'<p style="line-height:1.7">اكتب كلمة السر بتاعة المحل (نفسها على كل الأجهزة).</p><input id="syC" type="password" autocomplete="off" style="width:100%"><button id="syGo" class="pri" style="margin-top:12px">تشغيل</button>');$("#syGo").onclick=function(){var c=$("#syC").value.trim();if(!c)return;$("#syGo").disabled=true;enable(c).then(function(o){if(!o){$("#syGo").disabled=false;return}closeM();toast("المزامنة اشتغلت");var _p=(typeof migrationPending==="function"&&migrationPending()&&DK)?migClean().catch(function(){}):Promise.resolve();_p.then(function(m){if(typeof migrationPending==="function"&&migrationPending()){stat();return}if(m)setTimeout(function(){migReport(m)},300);syncInit2()})})}};
 $("#syNow").onclick=function(){if(S.rt===null){$("#syOn").click();return}sync().then(function(){toast(lastErr?"لسه مفيش نت":"اتزامن")})};
 $("#syOff").onclick=function(){if(!confirm("توقف المزامنة على الجهاز ده؟ البيانات هتفضل عليه."))return;S={};sSave();pend=0;stat();location.reload()};
 $("#sSave").addEventListener("click",function(){localStorage.setItem("jp-setu",Date.now());dirty()})}
@@ -1895,7 +1899,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.123";
+var APP_VER="2026.12.07.124";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
