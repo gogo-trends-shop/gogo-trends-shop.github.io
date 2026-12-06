@@ -491,7 +491,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.63</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.64</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -1012,9 +1012,9 @@ async function encRowsExist(){
 }
 async function ekSync(){
   try{
-    if(SET.ek)return true;
+    if(SET.ek){try{localStorage.setItem("jp-hasek","1")}catch(e){}return true}
     var ek=await fetchEk();
-    if(ek){SET.ek=ek;try{localStorage.setItem("jp-set",JSON.stringify(SET))}catch(e){}return true}
+    if(ek){SET.ek=ek;try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-hasek","1")}catch(e){}return true}
     return false;
   }catch(e){return false}
 }
@@ -1431,7 +1431,7 @@ if(loc){if((row.u||0)>(loc.u||0)){var wv2=!!loc.void;var up2=Object.assign({},d,
 if(k==="product"){id=+row.key;loc=byId[id];if(d.deleted){if(loc){await nsDel("products",id);delete byId[id];ch.v=1}return}
 if(loc&&S.fresh&&id>43&&loc.name!==d.name){var o=Object.assign({},loc);delete byId[id];await nsDel("products",id);var m=nid();o.id=m;await tx("products","readwrite",function(t){t.objectStore("products").put(o)});byId[m]=o;loc=null}
 if(!loc||S.fresh||row.u>(loc.u||0)){if(loc&&!S.fresh&&row.u<=(loc.u||0))return;var r2=Object.assign({},d,{id:id,u:row.u});var fm2=jget("jp-floors"),cm2=jget("jp-costs");if(!isOwner()&&fm2[id]!=null)r2.floor=fm2[id];if(isOwner()){if(loc&&loc.cost!=null)r2.cost=loc.cost;else if(cm2[id]!=null)r2.cost=cm2[id]}await nsPut("products",r2);byId[id]=r2;ch.v=1}return}
-if(k==="set"){var su=+localStorage.getItem("jp-setu")||0;if(row.u>su){SET=Object.assign(SET,d);if(d&&d.drw){Object.keys(d.drw).forEach(function(dk){var rr=d.drw[dk]||{};var cur=(LS.drawer.filter(function(x){return x.day===dk})[0])||null;if(!cur||(rr.u||0)>(cur.u||0)){var jj=-1;LS.drawer.forEach(function(x,j){if(x.day===dk)jj=j});if(jj<0)LS.drawer.push(rr);else LS.drawer[jj]=rr;lsSave("drawer",1)}})}mgrFix();await setMeta("set",SET);localStorage.setItem("jp-setu",row.u);localStorage.setItem("jp-setp",row.u);if(typeof salMerge==="function")salMerge();ch.s=1}}}
+if(k==="set"){var su=+localStorage.getItem("jp-setu")||0;if(d&&d.ek&&!SET.ek){SET.ek=d.ek;try{localStorage.setItem("jp-hasek","1")}catch(e){}}if(row.u>su){SET=Object.assign(SET,d);if(d&&d.drw){Object.keys(d.drw).forEach(function(dk){var rr=d.drw[dk]||{};var cur=(LS.drawer.filter(function(x){return x.day===dk})[0])||null;if(!cur||(rr.u||0)>(cur.u||0)){var jj=-1;LS.drawer.forEach(function(x,j){if(x.day===dk)jj=j});if(jj<0)LS.drawer.push(rr);else LS.drawer[jj]=rr;lsSave("drawer",1)}})}mgrFix();await setMeta("set",SET);localStorage.setItem("jp-setu",row.u);localStorage.setItem("jp-setp",row.u);if(typeof salMerge==="function")salMerge();ch.s=1}}}
 async function pull(ch){try{var rr2=await fetch(SB+"/rest/v1/docs?select=key&kind=eq.sale&data-%3E%3Eno=not.is.null&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+(await tok()),Prefer:"count=exact"}});var cr2=rr2.headers.get("content-range"),nsv=cr2?parseInt(String(cr2).split("/")[1],10):-1;var loc0=(await getAll("sales")).length;var seenp=+localStorage.getItem("jp-recp")||0;if(nsv>0&&loc0<nsv&&seenp!==nsv){localStorage.setItem("jp-recp",nsv);S.cur="";sSave();toast("كان فيه فرق في البيانات ("+loc0+" من "+nsv+") واتصلح تلقائي");try{logIt("مطابقة تلقائية","الجهاز "+loc0+" · السيرفر "+nsv)}catch(e){}}else if(nsv>0&&loc0>=nsv){localStorage.setItem("jp-recp","0")}}catch(e){}var cur=S.cur||"1970-01-01T00:00:00+00:00",all=await getAll("sales"),sm={},i;for(i=0;i<all.length;i++)if(all[i].no)sm[all[i].no]=all[i];var pl=await getAll("products");byId={};pl.forEach(function(p){byId[p.id]=p});for(;;){var rows=await api("/rest/v1/docs?select=kind,key,data,u,srv&srv=gte."+encodeURIComponent(cur)+"&order=srv.asc&limit=500");for(i=0;i<rows.length;i++)await applyDoc(rows[i],sm,ch);if(rows.length)cur=rows[rows.length-1].srv;if(rows.length<500)break}S.cur=cur;sSave()}
 async function push(){try{if(!localStorage.getItem("jp-mig23")){localStorage.setItem("jp-lpu","0");localStorage.setItem("jp-mig23","1")}}catch(e){}var t0=Date.now(),items=[],mx=S.pu||0,i,s,p,all=await getAll("sales"),pl=await getAll("products"),tb=tombs(),k;
 var spu={};try{spu=JSON.parse(localStorage.getItem("jp-spu")||"{}")}catch(e){}var spu2={};
@@ -1439,7 +1439,7 @@ for(i=0;i<all.length;i++){s=all[i];if(!s.no)continue;spu2[s.no]=spu[s.no]||0;if(
 for(i=0;i<pl.length;i++){p=pl[i];if(p.u>(S.pu||0)){items.push({kind:"product",key:String(p.id),data:p,u:p.u});mx=Math.max(mx,p.u)}}
 for(k in tb){items.push({kind:"product",key:k,data:{deleted:1},u:tb[k]})}
 var xt9={};try{xt9=JSON.parse(localStorage.getItem("jp-xtomb")||"{}")}catch(e){}for(k in xt9){var xp=String(k).split("|");if(xp.length===2&&xp[1]){if(["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].indexOf(xp[0])>=0){items.push({kind:"held",key:"S|"+xp[0]+"|"+xp[1],data:{s:xp[0],del:1},u:xt9[k]})}else{items.push({kind:xp[0],key:xp[1],data:{deleted:1},u:xt9[k]})}}}
-var su=+localStorage.getItem("jp-setu")||0;if(su>(+localStorage.getItem("jp-setp")||0))var _sc=Object.assign({},SET);_sc.emp=[];_sc.sal=[];_sc.ptn=[];_sc.partners=[];items.push({kind:"set",key:"shop",data:_sc,u:su});
+var su=+localStorage.getItem("jp-setu")||0;var _hasEk=!!(SET&&SET.ek)||localStorage.getItem("jp-hasek")==="1";if(su>(+localStorage.getItem("jp-setp")||0)&&(_hasEk?!!(SET&&SET.ek):true))var _sc=Object.assign({},SET);_sc.emp=[];_sc.sal=[];_sc.ptn=[];_sc.partners=[];items.push({kind:"set",key:"shop",data:_sc,u:su});
 var hp=+localStorage.getItem("jp-hpu")||0,hm=hp,ht=hT();held.forEach(function(x){if(!x.pl&&x.u>hp){items.push({kind:"held",key:x.key,data:x,u:x.u});hm=Math.max(hm,x.u)}});for(k in ht)if(ht[k]>hp){items.push({kind:"held",key:k,data:{deleted:1},u:ht[k]});hm=Math.max(hm,ht[k])}
 var lp=+localStorage.getItem("jp-lpu")||0,lm=lp;["cust","cpay","xc"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:kk,key:x.key,data:x,u:x.u});lm=Math.max(lm,x.u)}})});var _rr=[];["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){if(DKREST.indexOf(kk)>=0){_rr.push({st:kk,r:x});return}items.push({kind:"held",key:"S|"+kk+"|"+x.key,data:{s:kk,r:x},u:x.u});lm=Math.max(lm,x.u)}})});if(_rr.length){if(DK){for(i=0;i<_rr.length;i++){var _e=await encRec(_rr[i].r);if(!_e)continue;items.push({kind:"held",key:"S|"+_rr[i].st+"|"+_rr[i].r.key,data:{s:_rr[i].st,e:_e},u:_rr[i].r.u});lm=Math.max(lm,_rr[i].r.u)}}else{try{logIt("قفل","بيانات مقيدة مستنية فتح المفتاح")}catch(e){}}}
 for(i=0;i<items.length;i+=100)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:items.slice(i,i+100)})});
@@ -1841,7 +1841,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.63";
+var APP_VER="2026.12.06.64";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
