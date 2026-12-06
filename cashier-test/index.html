@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.36</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.37</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -576,7 +576,7 @@ function draftBanner(){
   if(v)v.insertBefore(b,v.firstChild);else document.body.appendChild(b);
   var x=document.getElementById("drfX");if(x)x.onclick=function(){if(confirm("تمسح الفاتورة اللي رجعت؟")){draftClear();clearCart()}};
 }
-function draftRestore(){try{
+function draftRestore(){try{window.__drfRun=(window.__drfRun||0)+1;
   var d=null;try{d=JSON.parse(localStorage.getItem("jp-draft")||"null")}catch(e){}
   if(!d||!d.cart||!d.cart.length){window.__drfReady=1;return}
   var __applyDrf=function(){pm=d.pm||pm;xcid=d.xcid||xcid;__draftId=d.id;
@@ -586,7 +586,9 @@ function draftRestore(){try{
   var __dupCheck=function(){try{getAll("sales").then(function(a){var dup=a.some(function(x){return x&&x.drf&&d.id&&x.drf===d.id});if(dup){draftClear();try{clearCart()}catch(e){};toast("الفاتورة اللي كانت مفتوحة اتحفظت خلاص")}}).catch(function(){})}catch(e){}};
   if(typeof cart!=="undefined"&&cart&&cart.length){__applyDrf();__dupCheck();return}
   cart=d.cart;__applyDrf();__dupCheck();
-}catch(e){}}
+}catch(e){window.__drfErr=String(e&&e.stack||e)}}
+window.__drfRestore=function(){return draftRestore()};
+window.__drfDbg=function(){return {ready:window.__drfReady,applied:window.__drfApplied,run:window.__drfRun||0,err:window.__drfErr||null,draft:(localStorage.getItem("jp-draft")||"").slice(0,80)}};
 setTimeout(function(){try{draftRestore()}catch(e){window.__drfReady=1}},3000);
 setTimeout(function(){try{draftRestore()}catch(e){window.__drfReady=1}},8500);
 setTimeout(function(){window.__drfReady=1},15000);
@@ -1607,7 +1609,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.36";
+var APP_VER="2026.12.06.37";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
