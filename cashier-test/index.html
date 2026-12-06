@@ -534,6 +534,7 @@ function pmsOn(){try{var m=SET&&SET.pms;return PMS.filter(function(x){var v=m?m[
 function pmsFix(){try{var on=pmsOn();if(!on.length)return;if(!on.some(function(m){return m.k===pm}))pm=on[0].k}catch(e){}}
 function pmFillSelects(){["expPm","purPm","spPm"].forEach(function(id){var el=document.getElementById(id);if(!el)return;var cur=el.value;var L=pmsOn();el.innerHTML=L.map(function(m){return '<option value="'+m.k+'">'+(m.k==="cash"?"كاش من الدرج":m.n)+'</option>'}).join("");if(cur&&L.some(function(m){return m.k===cur}))el.value=cur})}
 function pmTogRender(){try{window.__pmTog=(window.__pmTog||0)+1}catch(e){}var bx=document.getElementById("pmTog");if(!bx)return;var on=pmsOn();bx.innerHTML=PMS.map(function(m){var v=on.some(function(x){return x.k===m.k});return '<button data-k="'+m.k+'" class="'+(v?"on":"")+'">'+m.n+'</button>'}).join("")}
+document.addEventListener("click",function(e){try{var b=e.target&&e.target.closest?e.target.closest("#pmTog button"):null;if(!b)return;var k=b.dataset.k;SET.pms=SET.pms||{};var cur=(typeof SET.pms[k]==="undefined")?(k!=="visa"):!!SET.pms[k];SET.pms[k]=cur?0:1;try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now());dirty()}catch(x2){}pmTogRender();pmApply();pmFillSelects()}catch(x){}},true);
 function need(){var t=total();return Math.max(0,t-Math.min(xcr,t))}
 function pad(n){return n<10?"0"+n:""+n}
 function dayKey(d){d=d||new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
@@ -1856,7 +1857,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.06.80";
+var APP_VER="2026.12.06.81";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
