@@ -1550,7 +1550,8 @@ async function _kek(pw,salt){var base=await crypto.subtle.importKey("raw",new Te
 async function fpRaw(raw){try{var h=await crypto.subtle.digest("SHA-256",raw);var b=new Uint8Array(h),o="";for(var i=0;i<8;i++)o+=("0"+b[i].toString(16)).slice(-2);return o}catch(e){return null}}
 async function fpOf(k){try{var raw=await crypto.subtle.exportKey("raw",k);return await fpRaw(raw)}catch(e){return null}}
 async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;var fp=await fpRaw(raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:fp}}
-async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;return fp}
+function plainSweep(){try{if(!DK)return;if(localStorage.getItem("jp-plainfix")==="1")return;var n=0,K4=["emp","sal","log","ptn"];K4.forEach(function(k){(LS[k]||[]).forEach(function(x){delete x.pl;x.u=Date.now();n++})});if(!n){localStorage.setItem("jp-plainfix","1");return}K4.forEach(function(k){lsSave(k,1)});localStorage.setItem("jp-setu",Date.now());localStorage.setItem("jp-plainfix","1");try{logIt("تنضيف","تأمين "+n+" سجل مقيد")}catch(e){}try{toast("اتأمنت "+n+" سجلات مقيدة")}catch(e){}dirty()}catch(e){}}
+async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;try{plainSweep()}catch(e){}return fp}
 async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
 async function decRec(x){if(!DK||!x||String(x).indexOf(".")<0)return null;try{var p=String(x).split(".");var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(p[0])},DK,_ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
 
@@ -1866,7 +1867,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.115";
+var APP_VER="2026.12.07.116";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
