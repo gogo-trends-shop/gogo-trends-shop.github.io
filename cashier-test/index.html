@@ -1009,7 +1009,7 @@ async function keyEvidence(){
   var ek=null;
   try{
     var t=await tok();
-    var r=await fetch(SB+"/rest/v1/docs?select=data&kind=eq.set&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});
+    var r=await fetch(SB+"/rest/v1/docs?select=data&kind=eq.set&key=eq.shop&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});
     if(!r||!r.ok)return{ok:false};
     var j=await r.json();
     if(!Array.isArray(j))return{ok:false};
@@ -1901,7 +1901,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.128";
+var APP_VER="2026.12.07.129";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
