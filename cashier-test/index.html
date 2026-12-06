@@ -1057,100 +1057,101 @@ function keyPrompt(then){
         if(_ev.ek){SET.ek=_ev.ek;try{localStorage.setItem("jp-set",JSON.stringify(SET))}catch(e){}}
         else if(_ev.hasEnc){b.disabled=false;toast("البيانات المقيدة على السيرفر متشفّرة ومفتاحها مش موجود على الجهاز. مش هينفع نعمل مفتاح جديد — كلم المطور");return}
       }
-      if(!SET.ek){SET.ek=await newDK(pw);try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};await push();toast("اتعمل مفتاح جديد للبيانات المقيدة")}
-      else{var _fp=await openKey(pw,SET.ek);if(_fp&&!SET.ek.fp){SET.ek.fp=_fp;try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};try{await push()}catch(e){}}toast("اتفتحت البيانات المقيدة")}
-      closeM();S.cur="";try{busy=false}catch(e){};sSave();try{await sync()}catch(e){};setTimeout(function(){try{busy=false;sync()}catch(e){}},2500);setTimeout(function(){try{busy=false;sync()}catch(e){}},6000);var _mg=null;try{_mg=await migClean()}catch(e){};
+      if(!SET.ek){SET.ek=await newDK(pw);await setMeta("set",SET);localStorage.setItem("jp-setu",Date.now())}
+      else{var _fp=await openKey(pw,SET.ek);if(_fp&&!SET.ek.fp)SET.ek.fp=_fp}
+      var _mg=await migClean();
+      closeM();S.cur="";sSave();await sync();
       if(typeof then==="function")then();if(_mg)setTimeout(function(){migReport(_mg)},600);
     }catch(e){
       b.disabled=false;
       if(String(e)==="wrongkey"){toast("الجهاز ده شغّال بمفتاح مختلف عن مفتاح المحل — مش هفتح ومش هحفظ أي حاجة. كلم المطور")}
-      else{toast("كلمة السر مش مطابقة للمفتاح")}
+      else if(DK&&migrationPending()){toast("التأمين لم يكتمل. المزامنة موقوفة، افتح المفتاح للمحاولة من جديد")}else{toast("كلمة السر مش مطابقة للمفتاح")}
     }
   };
 }
 function needKey(then){if(DK){then();return}keyPrompt(then)}
+function migrationPending(){return isOwner()&&localStorage.getItem("jp-mig-v2")!=="1"}
+var migrationRun=null;
+async function migrationRows(){
+  var rows=[],offset=0;
+  for(;;){var page=await api("/rest/v1/docs?select=kind,key,data,u&order=kind.asc,key.asc&limit=250&offset="+offset);if(!Array.isArray(page))throw Error("migration_read");rows=rows.concat(page);if(page.length<250)break;offset+=page.length}
+  return rows;
+}
+function migrationPlain(x){var d=x.data||{};if(x.kind==="held"&&/^S\|(emp|sal|ptn|log)\|/.test(x.key))return !d.e&&!d.deleted&&!d.del;if(x.kind==="set")return ["emp","sal","ptn","partners"].some(function(k){return Array.isArray(d[k])&&d[k].length});return ["emp","sal","ptn","log"].indexOf(x.kind)>=0&&!d.deleted&&!d.del&&!d.e}
+async function migrationBackup(rows){
+  var saved=await getMeta("restricted-backup-v2",null);
+  if(saved)return saved;
+  var local={};["emp","sal","log","ptn"].forEach(function(k){local[k]=JSON.parse(JSON.stringify(LS[k]||[]))});
+  var at=Date.now(),plain=rows.filter(migrationPlain),body={at:at,date:dayKey(),server_plaintext:plain,local_restricted:local,settings:JSON.parse(JSON.stringify(SET))};
+  var file="gogo-restricted-backup-"+dayKey()+"-"+at+".json",text=JSON.stringify(body,null,2);
+  var hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text)))).map(function(x){return x.toString(16).padStart(2,"0")}).join("");
+  saved={file:file,text:text,hash:hash,at:at,confirmed:false};
+  await setMeta("restricted-backup-v2",saved);
+  var check=await getMeta("restricted-backup-v2",null);
+  if(!check||check.text!==text||check.hash!==hash)throw Error("backup_verify");
+  return check;
+}
+async function migrationConfirm(saved){
+  if(saved.confirmed)return;
+  await new Promise(function(resolve,reject){
+    modal("نسخة أمان قبل التأمين",'<p style="line-height:1.9">المزامنة موقوفة لحد حفظ نسخة الأمان. النسخة فيها أسماء ورواتب، احفظها عندك فقط ولا تبعتها لحد.</p><p id="migFile" dir="ltr" style="overflow-wrap:anywhere"></p><button id="migDownload" class="pri">تنزيل نسخة الأمان</button><button id="migConfirm" disabled>حفظت الملف، كمّل التأمين</button>');
+    $("#migFile").textContent=saved.file;
+    $("#migDownload").onclick=function(){try{dl(saved.file,new Blob([saved.text],{type:"application/json"}));$("#migConfirm").disabled=false}catch(e){reject(e)}};
+    $("#migConfirm").onclick=async function(){try{saved.confirmed=true;await setMeta("restricted-backup-v2",saved);var c=await getMeta("restricted-backup-v2",null);if(!c||!c.confirmed||c.hash!==saved.hash)throw Error("backup_verify");closeM();resolve()}catch(e){reject(e)}};
+  });
+}
+async function migrationWrite(items){
+  if(!items.length)return;
+  var n=await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:items}),_migration:true});
+  if(n!==items.length)throw Error("migration_partial_"+n+"_of_"+items.length);
+  for(var i=0;i<items.length;i++){
+    var item=items[i],rs=await api("/rest/v1/docs?select=kind,key,data,u&kind=eq."+encodeURIComponent(item.kind)+"&key=eq."+encodeURIComponent(item.key));
+    if(!rs||rs.length!==1||JSON.stringify(rs[0].data)!==JSON.stringify(item.data)){
+      if(!rs||rs.length!==1||JSON.stringify(sortObj(rs[0].data))!==JSON.stringify(sortObj(item.data)))throw Error("migration_readback");
+    }
+  }
+}
+function sortObj(x){if(Array.isArray(x))return x.map(sortObj);if(x&&typeof x==="object"){var y={};Object.keys(x).sort().forEach(function(k){y[k]=sortObj(x[k])});return y}return x}
 async function migClean(){
-  try{
-    if(!DK)return null;
-    if(localStorage.getItem("jp-migclean")==="1")return null;
-    var cur={ts:0,done:{},bak:0,total:0,rep:null};
-    try{var _c=JSON.parse(localStorage.getItem("jp-migcur")||"null");if(_c&&_c.ts)cur=_c}catch(e){}
-    if(!cur.ts)cur.ts=Date.now();
-    var rows=await api("/rest/v1/docs?select=kind,key,data,u&order=srv.desc&limit=5000")||[];
-    var R=["emp","sal","ptn","log"];
-    var all=rows.filter(function(x){
-      var k=String(x.key||""),d=x.data||{};
-      if(x.kind==="held"&&/^S\|(emp|sal|ptn|log)\|/.test(k))return !d.e&&!d.deleted;
-      if(x.kind==="set")return !!((d.emp&&d.emp.length)||(d.sal&&d.sal.length)||(d.partners&&d.partners.length));
-      if(R.indexOf(x.kind)>=0)return true;
-      return false;
-    });
-    var hits=all.filter(function(x){return !cur.done[String(x.kind)+"|"+String(x.key)]});
-    if(!hits.length){localStorage.setItem("jp-migclean","1");localStorage.removeItem("jp-migcur");if(cur.rep)try{localStorage.setItem("jp-miglog",JSON.stringify(cur.rep))}catch(e){};return cur.rep}
-    var now=Date.now();
-    if(!cur.bak){
-      var d0=new Date();
-      var fname="gogo-restricted-backup-"+dayKey()+"-"+pad(d0.getHours())+pad(d0.getMinutes())+".json";
-      var _loc={};try{["emp","sal","log","ptn"].forEach(function(k){_loc[k]=(LS[k]||[]).map(function(x){var c=Object.assign({},x);delete c.pl;return c})})}catch(e){}
-      try{dl(fname,new Blob([JSON.stringify({ts:cur.ts,date:dayKey(),server_plaintext:hits,local_restricted:_loc,counts:{server:hits.length,local:(_loc.emp||[]).length+( _loc.sal||[]).length+(_loc.log||[]).length+(_loc.ptn||[]).length}},null,1)],{type:"application/json"}))}catch(e){}
-      var nc=1,i;
-      try{localStorage.setItem("jp-bkup",JSON.stringify({ts:cur.ts,file:fname,server:hits.length}))}catch(e){}
-      cur.bak=1;cur.total=hits.length;cur.fname=fname;
-      cur.rep={bk:1,rw:0,rm:0,stuck:0,set:0,n:hits.length,ts:cur.ts,file:fname};
-      localStorage.setItem("jp-migcur",JSON.stringify(cur));
+  if(migrationRun)return migrationRun;
+  migrationRun=(async function(){
+    if(!DK)throw Error("migration_locked");
+    if(!migrationPending())return await getMeta("migration-report-v2",null);
+    stat();
+    var rows=await migrationRows(),backup=await migrationBackup(rows);
+    await migrationConfirm(backup);
+    var state=await getMeta("migration-state-v2",null)||{done:{},rw:0,set:0,removed:0};
+    var snapshot=JSON.parse(backup.text),plain=rows.filter(migrationPlain),now=Date.now();
+    for(var i=0;i<plain.length;i++){
+      var x=plain[i],id=x.kind+"|"+x.key;if(x.kind==="set")continue;
+      var st=x.kind==="held"?String(x.key).split("|")[1]:x.kind;
+      var data=x.data||{},record=data.r||data,enc=await encRec(record);if(!enc)throw Error("migration_encrypt");
+      await migrationWrite([{kind:x.kind,key:x.key,data:{s:st,e:enc},u:Math.max(Date.now(),(+x.u||0)+1)}]);
+      if(!state.done[id])state.rw++;state.done[id]=1;await setMeta("migration-state-v2",state);
     }
-    var rep=cur.rep||{bk:0,rw:0,rm:0,stuck:0,set:0,n:cur.total,ts:cur.ts,file:cur.fname};
-    var batch=hits.slice(0,20),out=[],setRow=null,i;
-    for(i=0;i<batch.length;i++){
-      var x=batch[i];
-      if(x.kind==="set"){setRow=x;continue}
-      var pp=String(x.key||"").split("|"),st=pp[1],key=pp.slice(2).join("|"),loc=null;
-      if(x.kind!=="held"){rep.stuck++;cur.done[String(x.kind)+"|"+String(x.key)]=1;continue}
-      try{if(LS[st])loc=LS[st].filter(function(y){return String(y.key)===key})[0]}catch(e){}
-      if(loc){var e3=await encRec(loc);if(e3){out.push({kind:"held",key:x.key,data:{s:st,e:e3},u:now});rep.rw++}}
-      else{out.push({kind:"held",key:x.key,data:{deleted:1},u:now});rep.rm++}
-      cur.done[String(x.kind)+"|"+String(x.key)]=1;
-    }
-    if(setRow){
-      var nd=Object.assign({},setRow.data||{});
-      delete nd.emp;delete nd.sal;delete nd.ptn;delete nd.partners;
-      var lsu=+localStorage.getItem("jp-setu")||0;
-      if(lsu>=(+setRow.u||0)){
-        try{var _ls=JSON.parse(localStorage.getItem("jp-set")||"{}")||{};
-          ["name","addr","mgr","phone","foot","wallet","insta","low","cards","rsz","wh","drw","ek"].forEach(function(kk){if(_ls[kk]!==undefined&&_ls[kk]!==null)nd[kk]=_ls[kk]});
-          if(_ls.ek)nd.ek=_ls.ek;
-        }catch(e){}
+    // Preserve every settings-only record in an encrypted deterministic envelope.
+    for(var si=0;si<plain.length;si++)if(plain[si].kind==="set"){
+      var setRow=plain[si],sd=setRow.data||{};
+      for(var ki=0;ki<4;ki++){
+        var field=["emp","sal","ptn","partners"][ki],list=sd[field]||[],kind=field==="partners"?"ptn":field;
+        for(var j=0;j<list.length;j++){
+          var key="S|"+kind+"|settings-v2-"+field+"-"+j,di="held|"+key;
+          if(state.done[di])continue;
+          var cipher=await encRec(list[j]);if(!cipher)throw Error("migration_encrypt");
+          await migrationWrite([{kind:"held",key:key,data:{s:kind,e:cipher},u:Date.now()}]);state.done[di]=1;state.rw++;await setMeta("migration-state-v2",state);
+        }
       }
-      out.push({kind:"set",key:"shop",data:nd,u:now});rep.set=1;
-      try{if(SET&&SET.partners&&SET.partners.length&&DK){LS.ptn=LS.ptn||[];SET.partners.forEach(function(pp){var _k="p-"+encodeURIComponent(pp.name);if(!LS.ptn.filter(function(y){return y.key===_k})[0])LS.ptn.push({key:_k,name:pp.name,pct:pp.pct,u:now})});for(var _i=0;_i<LS.ptn.length;_i++){var _p=LS.ptn[_i];if(!_p.pl&&_p.u>=(+localStorage.getItem("jp-lpu")||0)){var _e4=await encRec(_p);if(_e4)out.push({kind:"held",key:"S|ptn|"+_p.key,data:{s:"ptn",e:_e4},u:_p.u});rep.rw++}}}}catch(e){}
-      cur.done["set|"+String(setRow.key)]=1;
+      var clean=Object.assign({},sd);["emp","sal","ptn","partners"].forEach(function(k){delete clean[k]});if(SET.ek)clean.ek=SET.ek;
+      await migrationWrite([{kind:"set",key:setRow.key,data:clean,u:Math.max(Date.now(),(+setRow.u||0)+1)}]);state.set++;state.done["set|"+setRow.key]=1;await setMeta("migration-state-v2",state);
     }
-    for(i=0;i<out.length;i+=50)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:out.slice(i,i+50)})});
-    cur.rep=rep;
-    localStorage.setItem("jp-migcur",JSON.stringify(cur));
-    try{localStorage.setItem("jp-miglog",JSON.stringify(rep))}catch(e){}
-    var left=all.length-hits.length+batch.length;
-    var remaining=all.filter(function(x){return !cur.done[String(x.kind)+"|"+String(x.key)]}).length;
-    if(!remaining){
-      localStorage.setItem("jp-migclean","1");localStorage.removeItem("jp-migcur");
-      try{logIt("تنظيف البيانات القديمة","نسخة: "+rep.file+" · اتحوّل "+rep.rw+" · اتشال "+rep.rm+" · الإعدادات "+rep.set)}catch(e){}
-    }else{
-      try{logIt("تنظيف البيانات القديمة","جزء خلص — فاضل "+remaining+" سجل")}catch(e){}
-    }
-    return rep;
-  }catch(e){try{window.__migerr=String(e)}catch(x){};return null}
+    var remaining=(await migrationRows()).filter(migrationPlain);
+    if(remaining.length)throw Error("migration_remaining_"+remaining.length);
+    state.file=backup.file;state.backupHash=backup.hash;state.remaining=0;await setMeta("migration-report-v2",state);
+    localStorage.setItem("jp-mig-v2","1");stat();return state;
+  })();
+  try{return await migrationRun}catch(e){toast("التأمين لم يكتمل، المزامنة موقوفة. افتح المفتاح للمحاولة من جديد");throw e}finally{migrationRun=null}
 }
-function migReport(m){
-  try{
-    modal("تنظيف البيانات القديمة",
-      '<p style="line-height:2;margin:0">اتعمل نسخة احتياطية مشفّرة على السيرفر: <b>'+m.bk+'</b> جزء.<br>'+
-      'اتشال من السيرفر (مفيش نسخة محلية): <b>'+m.rm+'</b> سجل.<br>'+
-      'مستند الإعدادات: '+(m.set===1?'<b>اتنضف</b> مع الحفاظ على باقي الحقول':m.set===2?'النسخة المحلية أحدث — هيتنضف مع الرفع الجاي':'مش محتاج')+'.<br>'+
-      (m.stuck?'<b>'+m.stuck+'</b> سجل مش قابل للمسح من التطبيق — محتاج صلاحية حذف على السيرفر.':'')+
-      '</p><button class="pri" id="migX" style="margin-top:12px;width:100%">تمام</button>');
-    var x=document.getElementById("migX");if(x)x.onclick=closeM;
-  }catch(e){}
-}
+function migReport(m){if(!m)return;modal("تأمين البيانات",'<p>تم حفظ نسخة الأمان على الجهاز فقط.</p><p>سجلات مشفرة: '+m.rw+' · سجلات محذوفة: 0 · إعدادات مؤمنة: '+m.set+'</p><button id="migX">تمام</button>');$("#migX").onclick=closeM}
 
 
 function logIt(act,det){try{LS.log.push({key:newKey(),ts:Date.now(),day:dayKey(new Date()),by:(SESS&&SESS.name)||"",act:act,det:det||"",u:Date.now()});if(LS.log.length>800)LS.log=LS.log.slice(-800);lsSave("log")}catch(e){}}
@@ -1447,7 +1448,7 @@ function sn(s){return s.no||s.id}
 function seqNext(){return Promise.all([getMeta("seq",0),getAll("sales")]).then(function(r){var mx=r[0]||0,pf=(S.dev||0)+"-",used={};(r[1]||[]).forEach(function(x){if(x.id>0&&x.id<1e6)used[x.id]=1;var v=0;if(x.no&&S.dev&&String(x.no).indexOf(pf)===0)v=parseInt(String(x.no).slice(pf.length),10)||0;else if(!x.no&&x.id<1e6)v=x.id;if(v>mx)mx=v});var n=mx+1;while(used[n])n++;return n})}
 function dn(s){return "\u2066"+sn(s)+"\u2069"}
 function nid(){var m;do{S.pc=(S.pc||0)+1;m=S.dev*100000+S.pc}while(byId[m]);sSave();return m}
-function stat(k){var e=$("#syn");if(!e)return;var on=!!S.on,t,c;if(!on){t="مزامنة: مطفية";c="off"}else if(k==="login"||S.needLogin||!S.rt){t="اكتب كلمة السر"+(pend>0?" · "+pend+" مش مرفوع":"");c="bad"}else if(busy){t="بيتزامن…";c="wait"}else if(pend>0){t=navigator.onLine?"لسه بيتزامن ("+pend+")":"أوفلاين · لسه ("+pend+")";c="wait"}else if(!navigator.onLine){t="أوفلاين · محفوظ";c="off"}else if(lastErr){t="لسه بيتزامن";c="wait"}else if(S.last&&(Date.now()-S.last)>360000){t="المزامنة واقفة ("+Math.round((Date.now()-S.last)/60000)+" د)";c="bad"}else{t="متزامن ✓";c="ok"}e.textContent=t;e.className=c;var m=$("#syS");if(m)m.textContent=t+(S.last?" · آخر مرة "+fdt(S.last):"");var o=$("#syOn");if(o){o.style.display=on?"none":"";$("#syNow").style.display=on?"":"none";$("#syOff").style.display=on?"":"none"}}
+function stat(k){var e=$("#syn");if(!e)return;var on=!!S.on,t,c;if(migrationPending()){t="المزامنة موقوفة، افتح المفتاح واحفظ نسخة الأمان";c="bad"}else if(!on){t="مزامنة: مطفية";c="off"}else if(k==="login"||S.needLogin||!S.rt){t="اكتب كلمة السر"+(pend>0?" · "+pend+" مش مرفوع":"");c="bad"}else if(busy){t="بيتزامن…";c="wait"}else if(pend>0){t=navigator.onLine?"لسه بيتزامن ("+pend+")":"أوفلاين · لسه ("+pend+")";c="wait"}else if(!navigator.onLine){t="أوفلاين · محفوظ";c="off"}else if(lastErr){t="لسه بيتزامن";c="wait"}else if(S.last&&(Date.now()-S.last)>360000){t="المزامنة واقفة ("+Math.round((Date.now()-S.last)/60000)+" د)";c="bad"}else{t="متزامن ✓";c="ok"}e.textContent=t;e.className=c;var m=$("#syS");if(m)m.textContent=t+(S.last?" · آخر مرة "+fdt(S.last):"");var o=$("#syOn");if(o){o.style.display=on?"none":"";$("#syNow").style.display=on?"":"none";$("#syOff").style.display=on?"":"none"}}
 var _put=IDBObjectStore.prototype.put,_del=IDBObjectStore.prototype.delete;
 IDBObjectStore.prototype.put=function(v){try{if(!ns&&v&&typeof v==="object"){if(this.name==="products"){v.u=Date.now();dirty()}else if(this.name==="sales"){v.u=Date.now();if(S.on&&S.dev&&!v.no)v.no=S.dev+"-"+v.id;dirty()}}}catch(e){}return _put.apply(this,arguments)};
 IDBObjectStore.prototype.delete=function(k){try{if(!ns&&S.on&&this.name==="products"){var t=tombs();t[k]=Date.now();localStorage.setItem("jp-tomb",JSON.stringify(t));dirty()}}catch(e){}return _del.apply(this,arguments)};
@@ -1457,7 +1458,7 @@ function nsDel(st,k){ns=true;try{return tx(st,"readwrite",function(t){t.objectSt
 var _tokP=null;
 async function tok(force){if(!force&&AT&&AX>Date.now()+60000)return AT;if(_tokP)return _tokP;_tokP=(async function(){function stRt(){try{var o=JSON.parse(localStorage.getItem("jp-sync"))||{};return o.rt||null}catch(e){return null}}function rf(rt){return fetch(SB+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:rt})})}try{if(force&&AT&&AX>Date.now()+120000)return AT;var s0=stRt();if(s0&&s0!==S.rt)S.rt=s0;if(!S.rt)throw"login";var r,_n=0;for(;;){try{r=await rf(S.rt);break}catch(e){_n++;if(_n>2){throw"net"}await new Promise(function(z){setTimeout(z,400*_n)})}}if(r.status>=400&&r.status<500){await new Promise(function(z){setTimeout(z,900)});var s1=stRt();if(s1&&s1!==S.rt){S.rt=s1;try{r=await rf(S.rt)}catch(e){throw"net"}}if(r.status>=400&&r.status<500){S.rt=null;S.needLogin=1;sSave();try{logIt("مزامنة","انتهت الجلسة — محتاج كلمة السر")}catch(_){}throw"login"}}if(!r.ok)throw"net";var j=await r.json();AT=j.access_token;AX=Date.now()+(j.expires_in||3600)*1000;if(j.refresh_token)S.rt=j.refresh_token;if(S.needLogin){delete S.needLogin}sSave();return AT;}finally{_tokP=null}})();return _tokP}
 function __verOld(){try{var _av="";try{_av=String(APP_VER||"")}catch(e){}if(!_av){var _el=document.getElementById("verTxt");_av=_el?String(_el.textContent||"").trim():""}var m=localStorage.getItem("jp-minv")||"";if(!m||!_av)return false;var a=_av.split("."),b=String(m).split("."),n=Math.max(a.length,b.length);for(var i=0;i<n;i++){var x=parseInt(a[i]||0,10)||0,y=parseInt(b[i]||0,10)||0;if(x>y)return false;if(x<y)return true}return false}catch(e){return false}}
-async function api(path,o,retry){o=o||{};if((o.method||"GET").toUpperCase()==="POST"&&__verOld()){var _bs=false;try{_bs=(document.querySelectorAll("#lines .ln").length>0)}catch(e){}if(!_bs)throw"verold"}var t=await tok(),r;try{r=await fetch(SB+path,{method:o.method||"GET",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:o.body})}catch(e){throw"net"}if(r.status===401&&!retry){await tok(true);return api(path,o,true)}if(!r.ok)throw"http"+r.status;var x=await r.text();return x?JSON.parse(x):null}
+async function api(path,o,retry){o=o||{};if(path==="/rest/v1/rpc/push"&&migrationPending()&&!o._migration)throw Error("migration_pending");if((o.method||"GET").toUpperCase()==="POST"&&__verOld()){var _bs=false;try{_bs=(document.querySelectorAll("#lines .ln").length>0)}catch(e){}if(!_bs)throw"verold"}var t=await tok(),r;try{r=await fetch(SB+path,{method:o.method||"GET",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:o.body})}catch(e){throw"net"}if(r.status===401&&!retry){await tok(true);return api(path,o,true)}if(!r.ok)throw"http"+r.status;var x=await r.text();return x?JSON.parse(x):null}
 async function prep(){try{if(!localStorage.getItem("jp-mig23")){localStorage.setItem("jp-lpu","0");localStorage.setItem("jp-mig23","1")}}catch(e){}var a=await getAll("sales"),i,s;for(i=0;i<a.length;i++){s=a[i];if(!s.no||!s.u){s.no=s.no||S.dev+"-"+s.id;s.u=s.u||s.ts;await nsPut("sales",s)}}var p=await getAll("products");for(i=0;i<p.length;i++){if(!p[i].u){p[i].u=1;await nsPut("products",p[i])}}}
 function jget(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}} function jset(k,v){localStorage.setItem(k,JSON.stringify(v))} function scApply(sl,cs){var ch=false;(cs||[]).forEach(function(x){var it=sl.items&&sl.items[x.i];if(it&&it.cs==null){it.cs=x.cs;ch=true}});return ch}
 async function applyDoc(row,sm,ch){var d=row.data,k=row.kind,loc,id;if(k==="held"){if(String(row.key||"").indexOf("S|")===0){await applyRec(row);if(ch)ch.s=1;return}applyHeld(row);return}if(k==="cust"||k==="cpay"||k==="xc"||k==="drawer"||k==="exp"||k==="sup"||k==="pur"||k==="spay"||k==="log"||k==="adj"||k==="wh"||k==="tr"||k==="emp"||k==="sal"){applyL(row);if(ch)ch.s=1;return}if(k==="floor"){var fm=jget("jp-floors");fm[row.key]=d.floor;jset("jp-floors",fm);loc=byId[+row.key];if(loc&&!isOwner()&&loc.floor!==d.floor){loc.floor=d.floor;await nsPut("products",loc)}return}if(k==="cost"){if(!isOwner())return;var cm=jget("jp-costs");cm[row.key]=d.cost;jset("jp-costs",cm);loc=byId[+row.key];if(loc&&loc.cost!==d.cost){loc.cost=d.cost;await nsPut("products",loc)}return}if(k==="scost"){if(!isOwner())return;var pc=jget("jp-pcs");pc[row.key]=d.cs;jset("jp-pcs",pc);var sl=sm[row.key];if(sl&&scApply(sl,d.cs)){await nsPut("sales",sl);ch.v=1}return}
@@ -1469,19 +1470,19 @@ if(loc&&S.fresh&&id>43&&loc.name!==d.name){var o=Object.assign({},loc);delete by
 if(!loc||S.fresh||row.u>(loc.u||0)){if(loc&&!S.fresh&&row.u<=(loc.u||0))return;var r2=Object.assign({},d,{id:id,u:row.u});var fm2=jget("jp-floors"),cm2=jget("jp-costs");if(!isOwner()&&fm2[id]!=null)r2.floor=fm2[id];if(isOwner()){if(loc&&loc.cost!=null)r2.cost=loc.cost;else if(cm2[id]!=null)r2.cost=cm2[id]}await nsPut("products",r2);byId[id]=r2;ch.v=1}return}
 if(k==="set"){var su=+localStorage.getItem("jp-setu")||0;if(d&&d.ek&&!SET.ek){SET.ek=d.ek;try{localStorage.setItem("jp-hasek","1")}catch(e){}}if(row.u>su){SET=Object.assign(SET,d);if(d&&d.drw){Object.keys(d.drw).forEach(function(dk){var rr=d.drw[dk]||{};var cur=(LS.drawer.filter(function(x){return x.day===dk})[0])||null;if(!cur||(rr.u||0)>(cur.u||0)){var jj=-1;LS.drawer.forEach(function(x,j){if(x.day===dk)jj=j});if(jj<0)LS.drawer.push(rr);else LS.drawer[jj]=rr;lsSave("drawer",1)}})}mgrFix();await setMeta("set",SET);localStorage.setItem("jp-setu",row.u);localStorage.setItem("jp-setp",row.u);if(typeof salMerge==="function")salMerge();ch.s=1}}}
 async function pull(ch){try{var rr2=await fetch(SB+"/rest/v1/docs?select=key&kind=eq.sale&data-%3E%3Eno=not.is.null&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+(await tok()),Prefer:"count=exact"}});var cr2=rr2.headers.get("content-range"),nsv=cr2?parseInt(String(cr2).split("/")[1],10):-1;var loc0=(await getAll("sales")).length;var seenp=+localStorage.getItem("jp-recp")||0;if(nsv>0&&loc0<nsv&&(Date.now()-(+localStorage.getItem("jp-recpT")||0)>600000)){localStorage.setItem("jp-recpT",Date.now());localStorage.setItem("jp-recp",nsv);S.cur="";sSave();toast("كان فيه فرق في البيانات ("+loc0+" من "+nsv+") واتصلح تلقائي");try{logIt("مطابقة تلقائية","الجهاز "+loc0+" · السيرفر "+nsv)}catch(e){}}else if(nsv>0&&loc0>=nsv){localStorage.setItem("jp-recp","0")}}catch(e){}try{var cur=S.cur||"1970-01-01T00:00:00+00:00",all=await getAll("sales"),sm={},i;for(i=0;i<all.length;i++)if(all[i].no)sm[all[i].no]=all[i];var pl=await getAll("products");byId={};pl.forEach(function(p){byId[p.id]=p});for(;;){var rows=await api("/rest/v1/docs?select=kind,key,data,u,srv&srv=gte."+encodeURIComponent(cur)+"&order=srv.asc&limit=500");for(i=0;i<rows.length;i++){try{await applyDoc(rows[i],sm,ch)}catch(_e){try{logIt("سحب","سجل متخطى: "+String(rows[i]&&rows[i].key||"").slice(0,40))}catch(__){}}}if(rows.length)cur=rows[rows.length-1].srv;if(rows.length<500)break}S.cur=cur;sSave()}catch(e){S.perr="السحب وقف: "+String((e&&e.message)||e).slice(0,60);try{sSave()}catch(_){}}}
-async function push(){try{if(!localStorage.getItem("jp-mig23")){localStorage.setItem("jp-lpu","0");localStorage.setItem("jp-mig23","1")}}catch(e){}var t0=Date.now(),items=[],mx=S.pu||0,i,s,p,all=await getAll("sales"),pl=await getAll("products"),tb=tombs(),k;
+async function push(){if(migrationPending())throw Error("migration_pending");try{if(!localStorage.getItem("jp-mig23")){localStorage.setItem("jp-lpu","0");localStorage.setItem("jp-mig23","1")}}catch(e){}var t0=Date.now(),items=[],mx=S.pu||0,i,s,p,all=await getAll("sales"),pl=await getAll("products"),tb=tombs(),k;
 var spu={};try{spu=JSON.parse(localStorage.getItem("jp-spu")||"{}")}catch(e){}var spu2={};
 for(i=0;i<all.length;i++){s=all[i];if(!s.no)continue;spu2[s.no]=spu[s.no]||0;if(s.u>(S.pu||0)){if(!s.no){s.no=S.dev+"-"+s.id;await nsPut("sales",s)}var dta=s.by?s:Object.assign({},s,{by:SESS.uid,bn:SESS.name,mig:1});if(spu[s.no]){items.push({kind:"sale",key:s.no+"~"+s.u,data:dta,u:s.u})}else{spu2[s.no]=s.u}items.push({kind:"sale",key:s.no,data:dta,u:s.u});mx=Math.max(mx,s.u)}}
 for(i=0;i<pl.length;i++){p=pl[i];if(p.u>(S.pu||0)){items.push({kind:"product",key:String(p.id),data:p,u:p.u});mx=Math.max(mx,p.u)}}
 for(k in tb){items.push({kind:"product",key:k,data:{deleted:1},u:tb[k]})}
 var xt9={};try{xt9=JSON.parse(localStorage.getItem("jp-xtomb")||"{}")}catch(e){}for(k in xt9){var xp=String(k).split("|");if(xp.length===2&&xp[1]){if(["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].indexOf(xp[0])>=0){items.push({kind:"held",key:"S|"+xp[0]+"|"+xp[1],data:{s:xp[0],del:1},u:xt9[k]})}else{items.push({kind:xp[0],key:xp[1],data:{deleted:1},u:xt9[k]})}}}
-var su=+localStorage.getItem("jp-setu")||0;var _hasEk=!!(SET&&SET.ek)||localStorage.getItem("jp-hasek")==="1";var _sc=Object.assign({},SET);_sc.emp=[];_sc.sal=[];_sc.ptn=[];_sc.partners=[];if(su>(+localStorage.getItem("jp-setp")||0)&&(_hasEk?!!(SET&&SET.ek):true))items.push({kind:"set",key:"shop",data:_sc,u:su});
+var su=+localStorage.getItem("jp-setu")||0;var _hasEk=!!(SET&&SET.ek)||localStorage.getItem("jp-hasek")==="1";var _sc=Object.assign({},SET);delete _sc.emp;delete _sc.sal;delete _sc.ptn;delete _sc.partners;if(su>(+localStorage.getItem("jp-setp")||0)&&(_hasEk?!!(SET&&SET.ek):true))items.push({kind:"set",key:"shop",data:_sc,u:su});
 var hp=+localStorage.getItem("jp-hpu")||0,hm=hp,ht=hT();held.forEach(function(x){if(!x.pl&&x.u>hp){items.push({kind:"held",key:x.key,data:x,u:x.u});hm=Math.max(hm,x.u)}});for(k in ht)if(ht[k]>hp){items.push({kind:"held",key:k,data:{deleted:1},u:ht[k]});hm=Math.max(hm,ht[k])}
 var lp=+localStorage.getItem("jp-lpu")||0,lm=lp;["cust","cpay","xc"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:kk,key:x.key,data:x,u:x.u});lm=Math.max(lm,x.u)}})});var _rr=[];["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){if(DKREST.indexOf(kk)>=0){_rr.push({st:kk,r:x});return}items.push({kind:"held",key:"S|"+kk+"|"+x.key,data:{s:kk,r:x},u:x.u});lm=Math.max(lm,x.u)}})});if(_rr.length){if(DK){for(i=0;i<_rr.length;i++){var _e=await encRec(_rr[i].r);if(!_e)continue;items.push({kind:"held",key:"S|"+_rr[i].st+"|"+_rr[i].r.key,data:{s:_rr[i].st,e:_e},u:_rr[i].r.u});lm=Math.max(lm,_rr[i].r.u)}}else{try{logIt("قفل","بيانات مقيدة مستنية فتح المفتاح")}catch(e){}}}
 for(i=0;i<items.length;i+=100){var _bt=items.slice(i,i+100);var _rn=await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:_bt})});if((_rn===0||_rn===false)&&_bt.length){S.perr="السيرفر رفض حفظ "+_bt.length+" سجل";S.pushFail=(S.pushFail||0)+1;try{logIt("رفع","السيرفر رفض "+_bt.length+" سجل")}catch(e){}}}
 if(hm>hp||items.length)localStorage.setItem("jp-hpu",Math.max(t0,hm));if(lm>lp||items.length)localStorage.setItem("jp-lpu",Math.max(t0,lm));if(!S.pushFail)S.pu=Math.max(t0,mx);if(su)localStorage.setItem("jp-setp",su);localStorage.removeItem("jp-tomb");localStorage.removeItem("jp-xtomb");try{localStorage.setItem("jp-spu",JSON.stringify(spu2))}catch(e){}sSave();return items.length}
 async function unsentCheck(){try{var all=await getAll("sales"),sm={},i;for(i=0;i<all.length;i++){if(all[i].no)sm[all[i].no]=all[i]}var cnt=-1;try{var rr=await fetch(SB+"/rest/v1/docs?select=key&kind=eq.sale",{headers:{apikey:SK,Authorization:"Bearer "+(await tok()),Prefer:"count=exact",Range:"0-0"}});var cr=rr.headers.get("content-range");cnt=cr?parseInt(String(cr).split("/")[1],10):-1}catch(e){}S.lcnt=Object.keys(sm).filter(function(k4){return !sm[k4].rev}).length;var r=[];try{r=await api("/rest/v1/docs?select=key&kind=eq.sale&limit=3000")}catch(e){r=[]}var srv={},bk=0;for(i=0;i<r.length;i++){var _k=String(r[i].key||"");if(_k.indexOf("~")<0&&_k.indexOf("zz-")!==0){srv[_k]=1;bk++}}S.scnt=bk;var miss=[];if(r.length&&cnt<=3000){for(var k in sm){if(!srv[k])miss.push(k)}}S.unsent=miss.slice(0,80);sSave();if(miss.length){var now=Date.now(),ch=0;for(i=0;i<miss.length&&i<80;i++){var s2=sm[miss[i]];if(s2&&s2.u<now){s2.u=now;s2.by=SESS.uid;s2.bn=SESS.name;s2.mig=1;try{await nsPut("sales",s2);ch++}catch(e){}}}if(ch){try{logIt("مزامنة","رفع "+ch+" سجل محلي ناقص")}catch(e){}await push()}}}catch(e){}}
-async function sync(){if(!S.on||!S.dev||(SESS&&SESS.q))return;if(typeof db==="undefined"||!db){setTimeout(sync,500);return}if(busy){if(S.last&&(Date.now()-S.last)>360000){busy=false;try{logIt("مزامنة","إعادة تشغيل بعد توقف")}catch(_){}}else{again=true;return}}if(!navigator.onLine){stat();return}busy=true;stat();var ch={},ok=false;try{if(S.rv!==5){S.cur="";S.pu=0;S.rv=5;sSave();ch.v=1}var b=pend;await meCheck();await pull(ch);await push();try{await unsentCheck()}catch(e){}S.fresh=false;autoFix149();S.last=Date.now();sSave();try{if(document.getElementById("drw")&&typeof drawerRender==="function"&&drwSales&&drwSales.length)drawerRender(drwSales)}catch(e){}pend=Math.max(0,pend-b);lastErr="";ok=true}catch(e){lastErr=String(e);window.__err=(e&&e.stack)||lastErr;if(e==="login"){busy=false;stat("login");try{logIt("مزامنة","الجلسة انتهت — محتاج كلمة السر")}catch(_){}return}}busy=false;if(ch.v||ch.s){P=(await getAll("products")).sort(function(x,y){return x.id-y.id});rebuild();filt();plist();renderCart();refreshAll()}stat();if(again){again=false;setTimeout(sync,500)}}
+async function sync(){if(migrationPending()){stat();return}if(!S.on||!S.dev||(SESS&&SESS.q))return;if(typeof db==="undefined"||!db){setTimeout(sync,500);return}if(busy){if(S.last&&(Date.now()-S.last)>360000){busy=false;try{logIt("مزامنة","إعادة تشغيل بعد توقف")}catch(_){}}else{again=true;return}}if(!navigator.onLine){stat();return}busy=true;stat();var ch={},ok=false;try{if(S.rv!==5){S.cur="";S.pu=0;S.rv=5;sSave();ch.v=1}var b=pend;await meCheck();await pull(ch);await push();try{await unsentCheck()}catch(e){}S.fresh=false;autoFix149();S.last=Date.now();sSave();try{if(document.getElementById("drw")&&typeof drawerRender==="function"&&drwSales&&drwSales.length)drawerRender(drwSales)}catch(e){}pend=Math.max(0,pend-b);lastErr="";ok=true}catch(e){lastErr=String(e);window.__err=(e&&e.stack)||lastErr;if(e==="login"){busy=false;stat("login");try{logIt("مزامنة","الجلسة انتهت — محتاج كلمة السر")}catch(_){}return}}busy=false;if(ch.v||ch.s){P=(await getAll("products")).sort(function(x,y){return x.id-y.id});rebuild();filt();plist();renderCart();refreshAll()}stat();if(again){again=false;setTimeout(sync,500)}}
 async function meCheck(){var me=await api("/rest/v1/rpc/me",{method:"POST",body:"{}"});if(!me){try{logIt("مزامنة","رد فاضي من السيرفر — مفيش خروج")}catch(_){}throw"empty"}var a=JSON.stringify(me.perms||{}),b=JSON.stringify(SESS.perms||{});if(me.role!==SESS.role||a!==b){SESS.perms=me.perms||{};SESS.role=me.role;localStorage.setItem("jpa-sess",JSON.stringify(SESS));var U=JSON.parse(localStorage.getItem("jpa-users")||"{}"),k=(SESS.name||"").toLowerCase();if(U[k]){U[k].perms=SESS.perms;localStorage.setItem("jpa-users",JSON.stringify(U))}location.reload()}}
 async function enable(code){var r;try{r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:SE,password:code})})}catch(e){toast("مفيش نت");return false}if(!r.ok){toast("كلمة السر غلط");return false}var j=await r.json();AT=j.access_token;AX=Date.now()+j.expires_in*1000;S={on:true,rt:j.refresh_token,fresh:true,pu:0,cur:"",pc:0,dev:0};sSave();try{S.dev=await api("/rest/v1/rpc/next_dev",{method:"POST",body:"{}"});sSave();await prep()}catch(e){S={};sSave();toast("حصلت مشكلة، جرب تاني");return false}pend=1;stat();await sync();return true}
 
@@ -1506,7 +1507,7 @@ if(!$("#box").__pch){$("#box").__pch=1;$("#box").addEventListener("change",funct
 $("#box").onclick=async function(e){var b=e.target.closest("button");if(!b)return;try{if(b.dataset.sv!==undefined){var i=+b.dataset.sv,x=rows[i],pm={},box=b.closest(".emp")||b.closest(".ln")||b.parentNode;if(!box){toast("مش لاقي بيانات الموظف، اقفل الشاشة وافتحها تاني");return}box.querySelectorAll("[data-pm]").forEach(function(c){if(c.checked)pm[c.dataset.pm]=true});var ac=box.querySelector("[data-a=act]");b.disabled=true;try{await api("/rest/v1/rpc/set_staff",{method:"POST",body:JSON.stringify({p_id:x.id,p_perms:pm,p_active:ac?ac.checked:null,p_pass:null})})}finally{b.disabled=false}toast("اتحفظت صلاحيات "+x.name)}
 else if(b.dataset.pw!==undefined){var np=prompt("كلمة السر الجديدة (6 حروف أو أكتر)");if(!np)return;await api("/rest/v1/rpc/set_staff",{method:"POST",body:JSON.stringify({p_id:rows[+b.dataset.pw].id,p_perms:null,p_active:null,p_pass:np})});toast("اتغيرت كلمة السر")}
 else if(b.id==="nsg"){var n=$("#nsn").value.trim(),pw=$("#nsp").value;if(!n||pw.length<6){toast("اكتب الاسم وكلمة سر 6 حروف على الأقل");return}try{await api("/rest/v1/rpc/create_staff",{method:"POST",body:JSON.stringify({p_name:n,p_pass:pw,p_perms:{}})})}catch(er2){var m2=(er2&&(er2.message||er2.msg||er2.error_description))||"";toast(/duplicate|already|مكرر|unique/i.test(m2)?"فيه موظف بالاسم ده بالفعل: "+n:"مش قادر أضيف "+n+(m2?" — "+m2:""));return}toast("اتضاف الموظف "+n);staffMgr()}}catch(er){var m=(er&&(er.message||er.msg||er.error_description))||"";if(/duplicate|already|مكرر|unique/i.test(m)){toast("الاسم ده موجود بالفعل. اختار اسم تاني")}else if(/permission|denied|صلاح/i.test(m)){toast("مش مسموح تعدّل الموظفين. ادخل بحساب المدير")}else{toast("حصلت مشكلة في الحفظ"+(m?" — "+m:""))}}}}
-function syncInit(){if(S.on&&!S.rt)S.needLogin=1;applyPerms();stat();if(S.on){window.addEventListener("online",sync);window.addEventListener("offline",function(){stat()});document.addEventListener("visibilitychange",function(){if(!document.hidden)sync()});setInterval(function(){try{sync()}catch(_e){busy=false;try{logIt("مزامنة","فشل الدورة")}catch(__){}}},30000);setTimeout(sync,800)}$("#syn").onclick=function(){if(S.needLogin||!S.rt){var b=$("#syOn");if(b){b.click();return}}document.querySelectorAll("nav button")[3].click()};
+function syncInit(){if(S.on&&!S.rt)S.needLogin=1;applyPerms();stat();if(S.on){window.addEventListener("online",sync);window.addEventListener("offline",function(){stat()});document.addEventListener("visibilitychange",function(){if(!document.hidden)sync()});setInterval(function(){try{sync()}catch(_e){busy=false;try{logIt("مزامنة","فشل الدورة")}catch(__){}}},30000);setTimeout(sync,800)}$("#syn").onclick=function(){if(migrationPending()&&S.rt){needKey(function(){});return}if(S.needLogin||!S.rt){var b=$("#syOn");if(b){b.click();return}}document.querySelectorAll("nav button")[3].click()};
 $("#syOn").onclick=function(){modal("تشغيل المزامنة",'<p style="line-height:1.7">اكتب كلمة السر بتاعة المحل (نفسها على كل الأجهزة).</p><input id="syC" type="password" autocomplete="off" style="width:100%"><button id="syGo" class="pri" style="margin-top:12px">تشغيل</button>');$("#syGo").onclick=function(){var c=$("#syC").value.trim();if(!c)return;$("#syGo").disabled=true;enable(c).then(function(o){if(o){closeM();toast("المزامنة اشتغلت");syncInit2()}else $("#syGo").disabled=false})}};
 $("#syNow").onclick=function(){if(S.rt===null){$("#syOn").click();return}sync().then(function(){toast(lastErr?"لسه مفيش نت":"اتزامن")})};
 $("#syOff").onclick=function(){if(!confirm("توقف المزامنة على الجهاز ده؟ البيانات هتفضل عليه."))return;S={};sSave();pend=0;stat();location.reload()};
@@ -1553,7 +1554,7 @@ $("#pms").addEventListener("click",function(e){var b=e.target.closest("button");
 function pmTally(a,py){var t={cr:0,dbt:0};PMS.forEach(function(m){t[m.k]=0});(py||[]).forEach(function(p){t[p.pm]=(t[p.pm]||0)+p.amt;t.dbt-=p.amt});a.forEach(function(s){if(s.ret){var dr=s.dbr||0;t.dbt-=dr;if(s.mode==="exchange")t.cr+=s.total+dr;else t[s.pm||"cash"]=(t[s.pm||"cash"]||0)+s.total+dr}else if(!s.void){var m=s.pm||"cash";t[m]=(t[m]||0)+s.total-(s.cr||0)-(s.dbt||0);t.cr+=(s.cr||0);t.dbt+=(s.dbt||0)}});return t}
 function pmRender(d,m){pfRender(d);var dk=repDay,a=pmTally(d,LS.cpay.filter(function(p){return p.day===dk})),b=pmTally(m,LS.cpay.filter(function(p){return p.day&&p.day.slice(0,7)===dk.slice(0,7)})),h='<span class="h"></span><span class="h">اليوم</span><span class="h">الشهر</span>';PMS.map(function(m){return[m.k,m.n]}).concat(Object.keys(a).concat(Object.keys(b)).filter(function(k,i,z){return k!=="cr"&&z.indexOf(k)===i&&!PMS.some(function(m){return m.k===k})&&(a[k]||b[k])}).map(function(k){return[k,PMN[k]||k]}),[["cr","رصيد استبدال"]]).forEach(function(r){if(r[0]==="cr"&&!a.cr&&!b.cr)return;h+='<span>'+r[1]+'</span><b>'+fmt(a[r[0]])+' ج</b><b>'+fmt(b[r[0]])+' ج</b>'});$("#pmx").innerHTML=h}
 /* ---------- customer accounts: name, balance owed, payments ---------- */
-var LS={cust:[],cpay:[],xc:[],drawer:[],exp:[],sup:[],pur:[],spay:[],log:[],adj:[],wh:[],tr:[],emp:[],sal:[]};["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(k){try{LS[k]=JSON.parse(localStorage.getItem("jp-"+k)||"[]")}catch(e){}});
+var LS={cust:[],cpay:[],xc:[],drawer:[],exp:[],sup:[],pur:[],spay:[],log:[],adj:[],wh:[],tr:[],emp:[],sal:[],ptn:[]};["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal","ptn"].forEach(function(k){try{LS[k]=JSON.parse(localStorage.getItem("jp-"+k)||"[]")}catch(e){}});
 function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});localStorage.setItem("jp-"+k,JSON.stringify(LS[k]));try{setMeta("bak-"+k,LS[k])}catch(e){};if(!q)dirty()}
 function custRef(c){var x=(c&&c.key)?LS.cust.filter(function(y){return y.key===c.key})[0]:null;return x||c}
 function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,5)}
@@ -1566,8 +1567,8 @@ async function _kek(pw,salt){var base=await crypto.subtle.importKey("raw",new Te
 async function fpRaw(raw){try{var h=await crypto.subtle.digest("SHA-256",raw);var b=new Uint8Array(h),o="";for(var i=0;i<8;i++)o+=("0"+b[i].toString(16)).slice(-2);return o}catch(e){return null}}
 async function fpOf(k){try{var raw=await crypto.subtle.exportKey("raw",k);return await fpRaw(raw)}catch(e){return null}}
 async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;var fp=await fpRaw(raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:fp}}
-function plainSweep(){try{if(!DK)return;if(localStorage.getItem("jp-plainfix")==="1")return;var n=0,K4=["emp","sal","log","ptn"];K4.forEach(function(k){(LS[k]||[]).forEach(function(x){delete x.pl;x.u=Date.now();n++})});if(!n){localStorage.setItem("jp-plainfix","1");return}K4.forEach(function(k){lsSave(k,1)});localStorage.setItem("jp-setu",Date.now());localStorage.setItem("jp-plainfix","1");try{logIt("تنضيف","تأمين "+n+" سجل مقيد")}catch(e){}try{toast("اتأمنت "+n+" سجلات مقيدة")}catch(e){}dirty()}catch(e){}}
-async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;try{plainSweep()}catch(e){}return fp}
+
+async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;return fp}
 async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
 async function decRec(x){if(!DK||!x||String(x).indexOf(".")<0)return null;try{var p=String(x).split(".");var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(p[0])},DK,_ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
 
@@ -1883,7 +1884,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.120";
+var APP_VER="2026.12.07.121";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
