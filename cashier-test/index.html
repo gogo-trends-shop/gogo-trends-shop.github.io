@@ -490,7 +490,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div><label>رقم انستاباي</label><input id="sInsta" inputmode="tel"></div>
       <div><label>حد التنبيه للمخزون (أقل من كام يعتبر قليل)</label><input id="sLow" type="number" inputmode="numeric" min="0"></div><div><label>شكل شاشة البيع</label><select id="sCards"><option value="big">كروت كبيرة</option><option value="small">كروت صغيرة</option></select></div><div><label>حجم الفاتورة المطبوعة</label><select id="sRsz"><option value="l">كبير</option><option value="n">عادي</option><option value="s">صغير</option></select></div>
       <button id="sSave" class="pri">حفظ</button>
-      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.29</span></span></b></div>
+      <button id="upd" class="gold">تحديث البرنامج لآخر نسخة</button><div class="st"><small>النسخة</small><b style="font-size:16px">v9 · GOGO Cashier<span style="display:block;font-size:12px;font-weight:400;opacity:.65;margin-top:2px">إصدار <span id="verTxt">2026.12.06.30</span></span></b></div>
       <div class="st"><small>التخزين</small><b id="mStore" style="font-size:16px">...</b></div>
     </div>
   </section>
@@ -729,7 +729,7 @@ if(!isOwner()){[a,b,c].forEach(function(el){if(el)el.style.display="none"})}
 var drwSales=[];
 function drwRec(day){return LS.drawer.filter(function(x){return x.day===day&&!x.del})[0]||null}
 function drwSet(rec){var i=-1;LS.drawer.forEach(function(x,j){if(x.day===rec.day)i=j});rec.u=Date.now();rec.key=rec.day;if(i<0)LS.drawer.push(rec);else LS.drawer[i]=rec;lsSave("drawer");try{SET.drw=SET.drw||{};SET.drw[rec.day]=rec;localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now());setMeta("set",SET)}catch(e){}}
-function drwNums(d,day){var cs=0,crf=0,cp=0;(d||[]).forEach(function(s){if(s.void)return;var pm=s.pm||"cash";if(s.ret){if(pm==="cash")crf+=Math.round(((-s.total)-(s.dbr||0))*100)/100}else if(pm==="cash")cs+=Math.round((s.total-(s.cr||0)-(s.dbt||0))*100)/100});LS.cpay.forEach(function(p){if(p.day===day&&(p.pm||"cash")==="cash")cp+=p.amt});var ex=0;LS.exp.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")ex+=x.amt});var sl=typeof salSum==="function"?salSum(day,"cash"):0;var pu=0;LS.pur.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")pu+=x.paid||0});var sp=0;LS.spay.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")sp+=x.amt||0});return{cs:Math.round(cs*100)/100,crf:Math.round(crf*100)/100,cp:Math.round(cp*100)/100,ex:Math.round(ex*100)/100,sal:Math.round(sl*100)/100,pu:Math.round(pu*100)/100,sp:Math.round(sp*100)/100}}
+function drwNums(d,day){var cs=0,crf=0,cp=0;(d||[]).forEach(function(s){if(s.void)return;var pm=s.pm||"cash";if(s.ret){if(pm==="cash")crf+=Math.round(((-s.total)-(s.dbr||0))*100)/100}else if(pm==="cash")cs+=Math.round((s.total-(s.cr||0)-(s.dbt||0))*100)/100});LS.cpay.forEach(function(p){if(p.day===day&&(p.pm||"cash")==="cash")cp+=p.amt});var ex=0;LS.exp.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")ex+=x.amt});var sl=0;LS.exp.forEach(function(x){if(!x.del&&x.sal&&x.day===day&&(x.pm||"cash")==="cash")sl+=x.amt||0});var pu=0;LS.pur.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")pu+=x.paid||0});var sp=0;LS.spay.forEach(function(x){if(!x.del&&x.day===day&&(x.pm||"cash")==="cash")sp+=x.amt||0});return{cs:Math.round(cs*100)/100,crf:Math.round(crf*100)/100,cp:Math.round(cp*100)/100,ex:Math.round(ex*100)/100,sal:Math.round(sl*100)/100,pu:Math.round(pu*100)/100,sp:Math.round(sp*100)/100}}
 /* ---------- suppliers & purchases ---------- */
 var purT2="new",purLines=[],purSel="",purPaid2="",purNote2="",purPm2="cash";
 function supName(k){var s=LS.sup.filter(function(x){return x.key===k&&!x.del})[0];return s?s.name:"بدون مورد"}
@@ -807,6 +807,29 @@ if(btn)btn.onclick=function(){view("pur")};
 [].forEach.call(document.querySelectorAll("#pur .ptb"),function(x){x.onclick=function(){purTab(x.dataset.t)}})})();
 /* ---------- activity log ---------- */
 var logD=null;
+
+/* ---- owner unlock for restricted data (key lives in memory only) ---- */
+function keyPrompt(then){
+  modal("فتح البيانات المقيدة",
+   '<p style="line-height:1.8;margin:0 0 10px">المرتبات والموظفين والسجل والشركاء متشفّرين. اكتب كلمة سر المالك لفتحهم على الجهاز ده.</p>'+
+   '<input id="kpPw" type="password" inputmode="text" placeholder="كلمة سر المالك" style="width:100%">'+
+   '<button id="kpGo" class="pri" style="margin-top:12px;width:100%">'+(SET&&SET.ek?'فتح':'إنشاء المفتاح')+'</button>'+
+   '<p style="font-size:12.5px;line-height:1.7;opacity:.7;margin:10px 0 0">المفتاح بيفضل في الذاكرة بس، ومش بيتخزن على الجهاز.</p>');
+  var b=document.getElementById("kpGo");if(!b)return;
+  b.onclick=async function(){
+    var pw=(document.getElementById("kpPw")||{}).value||"";
+    if(!pw){toast("اكتب كلمة السر");return}
+    b.disabled=true;
+    try{
+      if(!SET.ek){SET.ek=await newKey(pw);try{localStorage.setItem("jp-set",JSON.stringify(SET));localStorage.setItem("jp-setu",Date.now())}catch(e){};await push();toast("اتعمل مفتاح جديد للبيانات المقيدة")}
+      else{await openKey(pw,SET.ek);toast("اتفتحت البيانات المقيدة")}
+      closeM();S.cur="";sSave();try{await sync()}catch(e){}
+      if(typeof then==="function")then();
+    }catch(e){b.disabled=false;toast("كلمة السر مش مطابقة للمفتاح")}
+  };
+}
+function needKey(then){if(DK){then();return}keyPrompt(then)}
+
 function logIt(act,det){try{LS.log.push({key:newKey(),ts:Date.now(),day:dayKey(new Date()),by:(SESS&&SESS.name)||"",act:act,det:det||"",u:Date.now()});if(LS.log.length>800)LS.log=LS.log.slice(-800);lsSave("log")}catch(e){}}
 var movP="month",movId=null;
 function movAdj(id,q,why){try{LS.adj.push({key:newKey(),id:id,q:q,ts:Date.now(),day:dayKey(new Date()),by:(SESS&&SESS.name)||"",why:why||"",u:Date.now()});if(LS.adj.length>5000)LS.adj=LS.adj.slice(-5000);lsSave("adj")}catch(e){}}
@@ -921,7 +944,7 @@ if(nx)nx.onclick=function(){expD=shift(expD||dayKey(),1);expRender()};
 if(dd)dd.onchange=function(){if(this.value){expD=this.value;expRender()}};
 if(p)p.onclick=function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)}})();
 function drwWallet(d){var w=0;(d||[]).forEach(function(s){if(s.void)return;var pm=s.pm||"cash";if(s.ret){if(pm==="wallet")w+=Math.round(((-s.total)-(s.dbr||0))*100)/100}else if(pm==="wallet")w+=Math.round((s.total-(s.cr||0)-(s.dbt||0))*100)/100});return Math.round(w*100)/100}
-function expSum(day,pm){var t=0;LS.exp.forEach(function(x){if(x.del||x.day!==day)return;if(pm&&pm!=="all"&&(x.pm||"cash")!==pm)return;t+=x.amt});return Math.round(t*100)/100}
+function expSum(day,pm){var t=0;LS.exp.forEach(function(x){if(x.del||x.sal||x.day!==day)return;if(pm&&pm!=="all"&&(x.pm||"cash")!==pm)return;t+=x.amt});return Math.round(t*100)/100}
 /* ---------- automatic backups ---------- */
 function snapObj(m){return {app:"jojo-pos",v:2,at:Date.now(),auto:1,products:P.slice(),sales:[],meta:(m||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0}),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal}}
 function snapAuto(){try{var d=dayKey();getAll("meta").then(function(m){var keys=m.map(function(x){return String(x.k)}).filter(function(k){return k.indexOf("snap:")===0});
@@ -1000,7 +1023,7 @@ ar.innerHTML=h}
 function salPay(k){var e=LS.emp.filter(function(x){return x.key===k})[0];if(!e)return;var m=salMonth(),p2=salPaid(k,m),left=Math.round((e.amt-p2)*100)/100;
 modal("صرف مرتب",'<p style="line-height:1.7">'+esc(e.name)+' · باقي الشهر '+fmt(left)+' ج</p><input id="spA" type="number" inputmode="decimal" placeholder="المبلغ" value="'+(left>0?left:"")+'" style="width:100%"><select id="spPm" style="width:100%;margin-top:8px"><option value="cash">كاش من الدرج</option><option value="wallet">أورنج كاش</option></select><button id="spGo" class="pri" style="margin-top:12px;width:100%">صرف</button>');
 document.getElementById("spGo").onclick=function(){var a=parseFloat(document.getElementById("spA").value);if(!(a>0)){toast("اكتب مبلغ صحيح");return}var pm=document.getElementById("spPm").value,now=Date.now();
-LS.sal.push({key:newKey(),emp:k,amt:Math.round(a*100)/100,day:dayKey(new Date(now)),ts:now,pm:pm,by:(SESS&&SESS.name)||"",u:now});lsSave("sal");salPush();logIt("صرف مرتب",e.name+" · "+fmt(a)+" ج · "+(pm==="wallet"?"أورنج كاش":"كاش"));closeM();salRender();toast("اتسجل الصرف")}}
+LS.sal.push({key:newKey(),emp:k,amt:Math.round(a*100)/100,day:dayKey(new Date(now)),ts:now,pm:pm,by:(SESS&&SESS.name)||"",u:now});lsSave("sal");try{LS.exp.push({key:newKey(),day:dayKey(new Date(now)),ts:now,amt:Math.round(a*100)/100,pm:pm,cat:"مرتبات",note:"مرتب "+(e.name||""),sal:1,by:(SESS&&SESS.name)||"",u:now});lsSave("exp")}catch(e){}salPush();logIt("صرف مرتب",e.name+" · "+fmt(a)+" ج · "+(pm==="wallet"?"أورنج كاش":"كاش"));closeM();salRender();toast("اتسجل الصرف")}}
 function salSlip(k){var x=LS.sal.filter(function(y){return y.key===k})[0];if(!x)return;
 var h='<div id="puR"><div class="c"><h2>GOGO TRENDS</h2><div>قسيمة مرتب</div></div><hr><div class="sm"><span>الموظف</span><span>'+esc(salName(x.emp))+'</span></div><div class="sm"><span>الشهر</span><span>'+String(x.day).slice(5,7)+'/'+String(x.day).slice(0,4)+'</span></div><div class="sm"><span>اليوم</span><span>'+x.day+'</span></div><hr><div class="big" style="display:flex;justify-content:space-between;font-weight:900;font-size:16px"><span>المبلغ</span><span>'+fmt(x.amt)+' ج</span></div><hr><div class="sm"><span>الطريقة</span><span>'+((x.pm||"cash")==="wallet"?"أورنج كاش":"كاش")+'</span></div><div class="c">المسؤول: '+esc(x.by||"")+'</div></div>';
 modal("قسيمة مرتب",h+'<div class="acts"><button id="puP" class="pri">طباعة</button></div>');document.getElementById("puP").onclick=function(){print80("puR")}}
@@ -1111,7 +1134,7 @@ async function tok(force){if(!force&&AT&&AX>Date.now()+60000)return AT;if(!S.rt)
 async function api(path,o,retry){o=o||{};var t=await tok(),r;try{r=await fetch(SB+path,{method:o.method||"GET",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:o.body})}catch(e){throw"net"}if(r.status===401&&!retry){await tok(true);return api(path,o,true)}if(!r.ok)throw"http"+r.status;var x=await r.text();return x?JSON.parse(x):null}
 async function prep(){try{if(!localStorage.getItem("jp-mig23")){localStorage.setItem("jp-lpu","0");localStorage.setItem("jp-mig23","1")}}catch(e){}var a=await getAll("sales"),i,s;for(i=0;i<a.length;i++){s=a[i];if(!s.no||!s.u){s.no=s.no||S.dev+"-"+s.id;s.u=s.u||s.ts;await nsPut("sales",s)}}var p=await getAll("products");for(i=0;i<p.length;i++){if(!p[i].u){p[i].u=1;await nsPut("products",p[i])}}}
 function jget(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}} function jset(k,v){localStorage.setItem(k,JSON.stringify(v))} function scApply(sl,cs){var ch=false;(cs||[]).forEach(function(x){var it=sl.items&&sl.items[x.i];if(it&&it.cs==null){it.cs=x.cs;ch=true}});return ch}
-async function applyDoc(row,sm,ch){var d=row.data,k=row.kind,loc,id;if(k==="held"){if(String(row.key||"").indexOf("S|")===0){applyRec(row);if(ch)ch.s=1;return}applyHeld(row);return}if(k==="cust"||k==="cpay"||k==="xc"||k==="drawer"||k==="exp"||k==="sup"||k==="pur"||k==="spay"||k==="log"||k==="adj"||k==="wh"||k==="tr"||k==="emp"||k==="sal"){applyL(row);if(ch)ch.s=1;return}if(k==="floor"){var fm=jget("jp-floors");fm[row.key]=d.floor;jset("jp-floors",fm);loc=byId[+row.key];if(loc&&!isOwner()&&loc.floor!==d.floor){loc.floor=d.floor;await nsPut("products",loc)}return}if(k==="cost"){if(!isOwner())return;var cm=jget("jp-costs");cm[row.key]=d.cost;jset("jp-costs",cm);loc=byId[+row.key];if(loc&&loc.cost!==d.cost){loc.cost=d.cost;await nsPut("products",loc)}return}if(k==="scost"){if(!isOwner())return;var pc=jget("jp-pcs");pc[row.key]=d.cs;jset("jp-pcs",pc);var sl=sm[row.key];if(sl&&scApply(sl,d.cs)){await nsPut("sales",sl);ch.v=1}return}
+async function applyDoc(row,sm,ch){var d=row.data,k=row.kind,loc,id;if(k==="held"){if(String(row.key||"").indexOf("S|")===0){await applyRec(row);if(ch)ch.s=1;return}applyHeld(row);return}if(k==="cust"||k==="cpay"||k==="xc"||k==="drawer"||k==="exp"||k==="sup"||k==="pur"||k==="spay"||k==="log"||k==="adj"||k==="wh"||k==="tr"||k==="emp"||k==="sal"){applyL(row);if(ch)ch.s=1;return}if(k==="floor"){var fm=jget("jp-floors");fm[row.key]=d.floor;jset("jp-floors",fm);loc=byId[+row.key];if(loc&&!isOwner()&&loc.floor!==d.floor){loc.floor=d.floor;await nsPut("products",loc)}return}if(k==="cost"){if(!isOwner())return;var cm=jget("jp-costs");cm[row.key]=d.cost;jset("jp-costs",cm);loc=byId[+row.key];if(loc&&loc.cost!==d.cost){loc.cost=d.cost;await nsPut("products",loc)}return}if(k==="scost"){if(!isOwner())return;var pc=jget("jp-pcs");pc[row.key]=d.cs;jset("jp-pcs",pc);var sl=sm[row.key];if(sl&&scApply(sl,d.cs)){await nsPut("sales",sl);ch.v=1}return}
 if(k==="salefix"){var nf=String(row.key||"").split("@")[0];if(!/^\d+-\d+$/.test(nf))return;var lf=sm[nf];if(!lf){var prf=nf.split("-"),dvf=+prf[0],idf=dvf===S.dev?+prf[1]:dvf*1e6+ +prf[1];var recf=Object.assign({},row.data,{id:idf,no:nf,u:row.u});await nsPut("sales",recf);sm[nf]=recf;ch.v=1;return}if((row.u||0)<=(lf.u||0))return;var wv=!!lf.void;var upd=Object.assign({},row.data,{id:lf.id,no:lf.no,u:row.u});await nsPut("sales",upd);sm[nf]=upd;if(upd.void&&!wv){stockApply((upd.items||[]).map(function(l){return {id:l.id,q:-(l.q||0)}}))}ch.v=1;return}
 if(k==="sale"){var no=d.no||String(row.key||"").split("~")[0];if(!/^\d+-\d+$/.test(String(no)))return;loc=sm[no];if(loc&&S.dev&&String(no).indexOf(S.dev+"-")===0&&d.ts&&loc.ts&&Math.abs(loc.ts-d.ts)>1000){var nn2=await seqNext(),old2=Object.assign({},loc);old2.id=nn2;old2.no=S.dev+"-"+nn2;old2.u=Date.now();await nsPut("sales",old2);sm[old2.no]=old2;await setMeta("seq",nn2);var pr2=String(no).split("-"),id2=+pr2[1],rec2=Object.assign({},d,{id:id2,no:no,u:row.u});await nsPut("sales",rec2);sm[no]=rec2;ch.v=1;try{logIt("إعادة ترقيم فاتورة","اتكرر رقم "+no+" · الفاتورة المحلية بقت "+old2.no)}catch(e){}return}if(!loc&&S.dev&&String(no).indexOf(S.dev+"-")===0){var idn=+String(no).split("-")[1],al3=await getAll("sales"),cl=al3.filter(function(x){return x.id===idn&&x.no!==no})[0];if(cl&&d.ts&&cl.ts&&Math.abs(cl.ts-d.ts)>1000){var nn3=await seqNext(),o3=Object.assign({},cl);o3.id=nn3;o3.no=S.dev+"-"+nn3;o3.u=Date.now();await nsPut("sales",o3);sm[o3.no]=o3;await setMeta("seq",nn3);try{logIt("إعادة ترقيم فاتورة","اتكرر رقم "+idn+" · الفاتورة المحلية بقت "+o3.no)}catch(e){}}}
 if(loc){if((row.u||0)>(loc.u||0)){var wv2=!!loc.void;var up2=Object.assign({},d,{id:loc.id,no:loc.no,u:row.u});await nsPut("sales",up2);sm[no]=up2;if(up2.void&&!wv2){stockApply((up2.items||[]).map(function(l){return {id:l.id,q:-(l.q||0)}}))}ch.v=1}return}var pr=String(no).split("-"),dv=+pr[0],n=+pr[1];id=dv===S.dev?n:dv*1e6+n;var rec=Object.assign({},d,{id:id,no:no,u:row.u});if(isOwner()){var pcs=jget("jp-pcs")[no];if(pcs)scApply(rec,pcs)}await nsPut("sales",rec);sm[no]=rec;ch.v=1;return}
@@ -1126,9 +1149,9 @@ for(i=0;i<all.length;i++){s=all[i];if(!s.no)continue;spu2[s.no]=spu[s.no]||0;if(
 for(i=0;i<pl.length;i++){p=pl[i];if(p.u>(S.pu||0)){items.push({kind:"product",key:String(p.id),data:p,u:p.u});mx=Math.max(mx,p.u)}}
 for(k in tb){items.push({kind:"product",key:k,data:{deleted:1},u:tb[k]})}
 var xt9={};try{xt9=JSON.parse(localStorage.getItem("jp-xtomb")||"{}")}catch(e){}for(k in xt9){var xp=String(k).split("|");if(xp.length===2&&xp[1]){if(["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].indexOf(xp[0])>=0){items.push({kind:"held",key:"S|"+xp[0]+"|"+xp[1],data:{s:xp[0],del:1},u:xt9[k]})}else{items.push({kind:xp[0],key:xp[1],data:{deleted:1},u:xt9[k]})}}}
-var su=+localStorage.getItem("jp-setu")||0;if(su>(+localStorage.getItem("jp-setp")||0))items.push({kind:"set",key:"shop",data:SET,u:su});
+var su=+localStorage.getItem("jp-setu")||0;if(su>(+localStorage.getItem("jp-setp")||0))var _sc=Object.assign({},SET);_sc.emp=[];_sc.sal=[];_sc.ptn=[];items.push({kind:"set",key:"shop",data:_sc,u:su});
 var hp=+localStorage.getItem("jp-hpu")||0,hm=hp,ht=hT();held.forEach(function(x){if(!x.pl&&x.u>hp){items.push({kind:"held",key:x.key,data:x,u:x.u});hm=Math.max(hm,x.u)}});for(k in ht)if(ht[k]>hp){items.push({kind:"held",key:k,data:{deleted:1},u:ht[k]});hm=Math.max(hm,ht[k])}
-var lp=+localStorage.getItem("jp-lpu")||0,lm=lp;["cust","cpay","xc"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:kk,key:x.key,data:x,u:x.u});lm=Math.max(lm,x.u)}})});["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:"held",key:"S|"+kk+"|"+x.key,data:{s:kk,r:x},u:x.u});lm=Math.max(lm,x.u)}})});
+var lp=+localStorage.getItem("jp-lpu")||0,lm=lp;["cust","cpay","xc"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){items.push({kind:kk,key:x.key,data:x,u:x.u});lm=Math.max(lm,x.u)}})});var _rr=[];["drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){LS[kk].forEach(function(x){if(!x.pl&&x.u>lp){if(DKREST.indexOf(kk)>=0){_rr.push({st:kk,r:x});return}items.push({kind:"held",key:"S|"+kk+"|"+x.key,data:{s:kk,r:x},u:x.u});lm=Math.max(lm,x.u)}})});if(_rr.length){if(DK){for(i=0;i<_rr.length;i++){var _e=await encRec(_rr[i].r);if(!_e)continue;items.push({kind:"held",key:"S|"+_rr[i].st+"|"+_rr[i].r.key,data:{s:_rr[i].st,e:_e},u:_rr[i].r.u});lm=Math.max(lm,_rr[i].r.u)}}else{try{logIt("قفل","بيانات مقيدة مستنية فتح المفتاح")}catch(e){}}}
 for(i=0;i<items.length;i+=100)await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:items.slice(i,i+100)})});
 if(hm>hp||items.length)localStorage.setItem("jp-hpu",Math.max(t0,hm));if(lm>lp||items.length)localStorage.setItem("jp-lpu",Math.max(t0,lm));S.pu=Math.max(t0,mx);if(su)localStorage.setItem("jp-setp",su);localStorage.removeItem("jp-tomb");localStorage.removeItem("jp-xtomb");try{localStorage.setItem("jp-spu",JSON.stringify(spu2))}catch(e){}sSave();return items.length}
 async function sync(){if(!S.on||!S.dev||(SESS&&SESS.q))return;if(typeof db==="undefined"||!db){setTimeout(sync,500);return}if(busy){again=true;return}if(!navigator.onLine){stat();return}busy=true;stat();var ch={},ok=false;try{if(S.rv!==5){S.cur="";S.pu=0;S.rv=5;sSave();ch.v=1}var b=pend;await meCheck();await pull(ch);await push();S.fresh=false;autoFix149();S.last=Date.now();sSave();pend=Math.max(0,pend-b);lastErr="";ok=true}catch(e){lastErr=String(e);window.__err=(e&&e.stack)||lastErr;if(e==="login"){busy=false;stat("login");return}}busy=false;if(ch.v||ch.s){P=(await getAll("products")).sort(function(x,y){return x.id-y.id});rebuild();filt();plist();renderCart();refreshAll()}stat();if(again){again=false;setTimeout(sync,500)}}
@@ -1145,7 +1168,7 @@ var disc=$("#disc");if(disc&&disc.parentNode)disc.parentNode.style.display=(own|
 var pg=document.querySelector("#more .pg");if(pg&&!own){[].forEach.call(pg.children,function(c){c.style.display="none"});var cb=$("#custBtn");if(can("cust")&&cb){cb.parentNode.style.display="";if(cb.parentNode.previousElementSibling)cb.parentNode.previousElementSibling.style.display=""}if(can("settings")){[].forEach.call(pg.children,function(c){if(!(cb&&(c===cb.parentNode||c===cb.parentNode.previousElementSibling))&&!c.querySelector("#syOn,#syNow,#syOff")&&!/المزامنة/.test(c.textContent.slice(0,20)))c.style.display=""})}}
 hide("#syOn,#syOff",true);
 var h=document.querySelector("header");if(h&&!document.getElementById("who")){var nm=document.createElement("span");nm.id="who";nm.textContent=SESS.name;var lo=document.createElement("button");lo.id="bye";lo.type="button";lo.className="tb2";lo.textContent="خروج";lo.onclick=function(){var uns=(typeof pend!=="undefined"&&pend>0)||(typeof busy!=="undefined"&&busy);if(uns&&!confirm("لسه فيه بيانات متزامنتش. لو خرجت دلوقتي هتفضل على الجهاز ومش هتتمسح. تكمل؟"))return;try{localStorage.removeItem("jpa-sess")}catch(e){}location.reload()};h.insertBefore(lo,$("#syn")||null);h.insertBefore(nm,lo)}
-if(own&&pg&&!$("#stfBtn")){var h4=document.createElement("h4");h4.textContent="الموظفين";var d=document.createElement("div");d.className="acts";d.innerHTML='<button id="stfBtn" class="gold">إدارة الموظفين وصلاحياتهم</button>';pg.insertBefore(d,pg.children[1]);pg.insertBefore(h4,d);d.firstChild.onclick=staffMgr}}
+if(own&&pg&&!$("#stfBtn")){var h4=document.createElement("h4");h4.textContent="الموظفين";var d=document.createElement("div");d.className="acts";d.innerHTML='<button id="stfBtn" class="gold">إدارة الموظفين وصلاحياتهم</button>';pg.insertBefore(d,pg.children[1]);pg.insertBefore(h4,d);d.firstChild.onclick=function(){needKey(staffMgr)}}}
 async function lockOut(){var own=isOwner(),wipe=false;if(own){if(pend>0||busy||!navigator.onLine){if(!confirm("لسه فيه بيانات متزامنتش. لو قفلت دلوقتي هتفضل البيانات على الجهاز ومش هتتمسح. تكمل؟"))return}else{wipe=confirm("هتقفل وتمسح بيانات المدير من الجهاز ده عشان محدش يشوفها. هتحتاج نت لما تدخل تاني. تكمل؟");if(!wipe)return}}else if(!confirm("تقفل وتبدّل المستخدم؟"))return;
 if(wipe)Storage.prototype.setItem.call(localStorage,"jpa-wipe","1");
 localStorage.removeItem("jpa-sess");location.reload()}
@@ -1207,7 +1230,18 @@ var LS={cust:[],cpay:[],xc:[],drawer:[],exp:[],sup:[],pur:[],spay:[],log:[],adj:
 function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});localStorage.setItem("jp-"+k,JSON.stringify(LS[k]));if(!q)dirty()}
 function custRef(c){var x=(c&&c.key)?LS.cust.filter(function(y){return y.key===c.key})[0]:null;return x||c}
 function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,5)}
-function applyRec(row){try{var p=String(row.key||"").split("|"),st=p[1],key=p.slice(2).join("|");if(!st||!key||!LS[st])return;var a=LS[st],i=-1;a.forEach(function(x,j){if(String(x.key)===key)i=j});var d=row.data||{},ru=+row.u||0;if(d.del){if(i>=0&&ru>=(+a[i].u||0)){a[i].del=1;a[i].u=Math.max(+a[i].u||0,ru);lsSave(st,1)}return}var rec=Object.assign({},d.r||{});rec.key=key;rec.pl=1;rec.u=Math.max(+rec.u||0,ru);if(i<0){a.push(rec);lsSave(st,1);return}if(ru>(+a[i].u||0)){Object.assign(a[i],rec);lsSave(st,1)}}catch(e){}}
+
+/* ---- restricted-record encryption (owner key) ---- */
+var DK=null,DKREST=["emp","sal","log","ptn"];
+function _b64(b){return btoa(String.fromCharCode.apply(null,new Uint8Array(b)))}
+function _ub64(s){var t=atob(s),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
+async function _kek(pw,salt){var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:_ub64(salt),iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function newKey(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct)}}
+async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));DK=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);return 1}
+async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
+async function decRec(x){if(!DK||!x||String(x).indexOf(".")<0)return null;try{var p=String(x).split(".");var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(p[0])},DK,_ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
+
+async function applyRec(row){try{var p=String(row.key||"").split("|"),st=p[1],key=p.slice(2).join("|");if(!st||!key||!LS[st])return;var a=LS[st],i=-1;a.forEach(function(x,j){if(String(x.key)===key)i=j});var d=row.data||{},ru=+row.u||0;if(d.e){var _dc=await decRec(d.e);if(!_dc)return;d={s:d.s,r:_dc}}if(d.del){if(i>=0&&ru>=(+a[i].u||0)){a[i].del=1;a[i].u=Math.max(+a[i].u||0,ru);lsSave(st,1)}return}var rec=Object.assign({},d.r||{});rec.key=key;rec.pl=1;rec.u=Math.max(+rec.u||0,ru);if(i<0){a.push(rec);lsSave(st,1);return}if(ru>(+a[i].u||0)){Object.assign(a[i],rec);lsSave(st,1)}}catch(e){}}
 function applyL(row){var k=row.kind,a=LS[k],i=-1;a.forEach(function(x,j){if(x.key===row.key)i=j});var xt9={};try{xt9=JSON.parse(localStorage.getItem("jp-xtomb")||"{}")}catch(e){}if(xt9[k+"|"+row.key]){if(i>=0){a.splice(i,1);lsSave(k,1)}return}if(row.data&&row.data.deleted){if(i>=0){a.splice(i,1);lsSave(k,1)}return}var d=Object.assign({},row.data,{key:row.key,pl:1});if(i<0)a.push(d);else if(row.u>(a[i].u||0))a[i]=d;else return;lsSave(k,1)}
 function balances(cb){getAll("sales").then(function(ss){var B={};ss.forEach(function(s){if(s.cid&&s.dbt&&!s.void)B[s.cid]=(B[s.cid]||0)+s.dbt;if(s.ret&&s.cid&&s.dbr&&!s.void)B[s.cid]=(B[s.cid]||0)-s.dbr});LS.cust.forEach(function(c){if(c.ob&&c.ob>0)B[c.key]=(B[c.key]||0)+c.ob});LS.cpay.forEach(function(p){B[p.cid]=(B[p.cid]||0)-p.amt});
 var have={},byN={},amb={};LS.cust.forEach(function(c){have[c.key]=1;var k=nmN(c.name);if(!k)return;if(byN[k]&&byN[k]!==c.key){amb[k]=1}else{byN[k]=c.key}});
@@ -1424,10 +1458,10 @@ if(v==="rep"){repDay=repDay||dayKey();report()}if(v==="xr"){xrBuild()}if(v==="ex
 if(v==="inv"){invDay=invDay||dayKey();invRender()}if(v==="prd")plist();if(v==="more")more();if(v==="sell")gridV.refresh()}
 (function(){
  function on(id,fn){var el=document.getElementById(id);if(el)el.onclick=fn}
- on("ivGo",function(){view("inv")}); on("ivGo2",function(){view("inv")}); on("expBtn",function(){view("exp")}); on("purBtn",function(){view("pur")}); on("logBtn",function(){view("log")}); on("movBtn",function(){view("mov");movRender()});on("whBtn",function(){view("wh");whRender()});on("whTabs",function(e){var b=e.target.closest("button");if(!b)return;whT=b.dataset.t;[].forEach.call(document.querySelectorAll("#whTabs button"),function(x){x.classList.toggle("on",x===b)});whRender()});on("whBack",function(){view("more")});on("movBack",function(){view("more")});on("movPr",function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)});[].forEach.call(document.querySelectorAll("#movP button"),function(b){b.onclick=function(){movP=b.dataset.p;[].forEach.call(document.querySelectorAll("#movP button"),function(x){x.classList.toggle("on",x===b)});var rr=$("#movR");if(rr)rr.style.display=movP==="range"?"":"none";movRender()}});(function(){var mq=$("#movQ");if(mq){mq.oninput=function(){movRender()};mq.onchange=function(){movRender()}}var ma=$("#movA"),mb=$("#movB");if(ma)ma.onchange=function(){movRender()};if(mb)mb.onchange=function(){movRender()}})();
+ on("ivGo",function(){view("inv")}); on("ivGo2",function(){view("inv")}); on("expBtn",function(){view("exp")}); on("purBtn",function(){view("pur")}); on("logBtn",function(){needKey(function(){view("log")})}); on("movBtn",function(){view("mov");movRender()});on("whBtn",function(){view("wh");whRender()});on("whTabs",function(e){var b=e.target.closest("button");if(!b)return;whT=b.dataset.t;[].forEach.call(document.querySelectorAll("#whTabs button"),function(x){x.classList.toggle("on",x===b)});whRender()});on("whBack",function(){view("more")});on("movBack",function(){view("more")});on("movPr",function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)});[].forEach.call(document.querySelectorAll("#movP button"),function(b){b.onclick=function(){movP=b.dataset.p;[].forEach.call(document.querySelectorAll("#movP button"),function(x){x.classList.toggle("on",x===b)});var rr=$("#movR");if(rr)rr.style.display=movP==="range"?"":"none";movRender()}});(function(){var mq=$("#movQ");if(mq){mq.oninput=function(){movRender()};mq.onchange=function(){movRender()}}var ma=$("#movA"),mb=$("#movB");if(ma)ma.onchange=function(){movRender()};if(mb)mb.onchange=function(){movRender()}})();
  on("ivBtn",function(){view("inv")});
- on("salBtn",function(){view("sal");salRender()});
- on("ptnBtn",function(){view("ptn");ptnRender()});
+ on("salBtn",function(){needKey(function(){view("sal");salRender()})});
+ on("ptnBtn",function(){needKey(function(){view("ptn");ptnRender()})});
  on("snapBtn",function(){view("snap");snapRender()});
  on("snapBack",function(){view("more")});
  on("ptnBack",function(){view("more")});
@@ -1515,7 +1549,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.29";
+var APP_VER="2026.12.06.30";
 var VER_URL="https://gogo-trends-shop.github.io/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
@@ -1564,7 +1598,52 @@ function check(force,cb){
   }catch(e){fin(null)}
 }
 window.gogoCheckUpdate=check;
-setTimeout(function(){check(false)},4000);
+
+/* ---- silent self-update: no prompt, switches only at a safe moment ---- */
+var __pendV="",__updBusy=false,__lastTouch=Date.now();
+function _updPend(){try{return __pendV||localStorage.getItem("jp-pendv")||""}catch(e){return __pendV||""}}
+function updSafe(){
+  try{
+    if(document.body.classList.contains("rpp"))return false;
+    if(typeof busy!=="undefined"&&busy)return false;
+    if(typeof pend!=="undefined"&&pend>0)return false;
+    if(document.getElementById("mx")&&(Date.now()-__lastTouch)<90000)return false;
+    if(typeof cart!=="undefined"&&cart&&cart.length)return false;
+    if(document.getElementById("jpl")&&getComputedStyle(document.getElementById("jpl")).display!=="none")return false;
+    var a=document.activeElement;
+    if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return false;
+    return true;
+  }catch(e){return false}
+}
+function updApply(){
+  var v=_updPend();if(!v)return;
+  if(cmp(v,APP_VER)<=0){try{localStorage.removeItem("jp-pendv")}catch(e){}__pendV="";return}
+  var t=0;try{t=+localStorage.getItem("jp-updts")||0}catch(e){}
+  if(Date.now()-t<90000)return;
+  if(!updSafe())return;
+  try{localStorage.setItem("jp-updts",String(Date.now()));localStorage.removeItem("jp-pendv")}catch(e){}
+  __pendV="";
+  try{toast("بيحدّث نفسه...")}catch(e){}
+  setTimeout(function(){location.reload()},900);
+}
+async function updCheck(){
+  if(__updBusy)return;__updBusy=true;
+  try{
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}},8000);
+    var r=await fetch(VER_URL+"?t="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined});
+    clearTimeout(tm);
+    if(r&&r.ok){var j=await r.json();if(j&&j.v&&cmp(String(j.v),APP_VER)>0){__pendV=String(j.v);try{localStorage.setItem("jp-pendv",__pendV)}catch(e){}}}
+  }catch(e){}
+  __updBusy=false;
+  updApply();
+}
+["click","keydown","touchstart","input"].forEach(function(ev){document.addEventListener(ev,function(){__lastTouch=Date.now()},{passive:true})});
+setInterval(function(){updCheck()},300000);
+setInterval(function(){updApply()},20000);
+document.addEventListener("visibilitychange",function(){if(!document.hidden){__lastTouch=Date.now();updCheck()}});
+
+setTimeout(function(){updCheck()},5000);
 var ub=document.getElementById("upd");
 if(ub)ub.onclick=function(){
   ub.disabled=true;
