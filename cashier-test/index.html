@@ -669,12 +669,10 @@ function fdHookEl(el,key){
         }
       }catch(e){}
     };
-    if(isNew){
-      var d=fdAll()[key];
-      if(d&&d.v&&d.v.length)apply(d);
-      else{try{getMeta("fdraft",null).then(function(m){if(m&&m[key]){try{localStorage.setItem(__FDK,JSON.stringify(m))}catch(e){};apply(m[key])}}).catch(function(){})}catch(e){}}
-      if(d&&d.v&&d.v.length){setTimeout(function(){try{apply(d)}catch(e){}},650)}
-    }
+    var _d=fdAll()[key];
+    if(_d&&_d.v&&_d.v.length)apply(_d);
+    else{try{getMeta("fdraft",null).then(function(m){if(m&&m[key]){try{localStorage.setItem(__FDK,JSON.stringify(m))}catch(e){};apply(m[key])}}).catch(function(){})}catch(e){}}
+    if(_d&&_d.v&&_d.v.length){setTimeout(function(){try{apply(_d)}catch(e){}},650)}
   }catch(e){}
 }
 
@@ -1844,7 +1842,7 @@ setInterval(function(){try{var min=parseFloat(localStorage.getItem("jp-idle")||"
 </script>
 <script>/* فحص وجود نسخة أحدث من البرنامج: يقرا رقم إصدار من الموقع، ولو فيه أحدث يظهر تنبيه واضح بزرار تحميل. مفيش استبدال تلقائي للملف وهو شغال. */
 (function(){
-var APP_VER="2026.12.06.74";
+var APP_VER="2026.12.06.75";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
