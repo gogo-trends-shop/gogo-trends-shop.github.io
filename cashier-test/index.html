@@ -1091,7 +1091,8 @@ async function migClean(){
     if(!cur.bak){
       var d0=new Date();
       var fname="gogo-restricted-backup-"+dayKey()+"-"+pad(d0.getHours())+pad(d0.getMinutes())+".json";
-      try{dl(fname,new Blob([JSON.stringify({ts:cur.ts,count:hits.length,rows:hits},null,1)],{type:"application/json"}))}catch(e){}
+      var _loc={};try{["emp","sal","log","ptn"].forEach(function(k){_loc[k]=(LS[k]||[]).map(function(x){var c=Object.assign({},x);delete c.pl;return c})})}catch(e){}
+      try{dl(fname,new Blob([JSON.stringify({ts:cur.ts,date:dayKey(),server_plaintext:hits,local_restricted:_loc,counts:{server:hits.length,local:(_loc.emp||[]).length+( _loc.sal||[]).length+(_loc.log||[]).length+(_loc.ptn||[]).length}},null,1)],{type:"application/json"}))}catch(e){}
       var dump=JSON.stringify({ts:cur.ts,n:rows.length,rows:rows}),CH=40000,nc=Math.ceil(dump.length/CH),bk=[],i;
       for(i=0;i<nc;i++){
         var enc=await encRec({s:"bkup",fp:(await fpOf(DK)),r:{i:i,n:nc,len:dump.length,part:dump.slice(i*CH,(i+1)*CH)}});
@@ -1888,7 +1889,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.117";
+var APP_VER="2026.12.07.118";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
