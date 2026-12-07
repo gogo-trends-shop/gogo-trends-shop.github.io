@@ -1411,7 +1411,7 @@ function _lsF(k,d){try{var v=localStorage.getItem("jpt-"+k);if(v!=null)return JS
 function snapObj(m){var t0=Date.now();return {app:"jojo-pos-test",v:2,at:t0,auto:1,products:P.slice(),sales:[],meta:(m||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0}),cust:_lsF("cust",LS.cust),cpay:_lsF("cpay",LS.cpay),xc:_lsF("xc",LS.xc),held:_lsF("held",held),drw:_lsF("drawer",LS.drawer),exp:_lsF("exp",LS.exp),sup:_lsF("sup",LS.sup),pur:_lsF("pur",LS.pur),spay:_lsF("spay",LS.spay),log:_lsF("log",LS.log),adj:_lsF("adj",LS.adj),wh:_lsF("wh",LS.wh),tr:_lsF("tr",LS.tr),emp:_lsF("emp",LS.emp),sal:_lsF("sal",LS.sal)}}
 function snapKey(auto){var t=new Date();return "snap:"+dayKey()+":"+(auto?"a":"m")+pad(t.getHours())+pad(t.getMinutes())+pad(t.getSeconds())}
 function snapPrune(){try{getAll("meta").then(function(m){var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});var autos=rows.filter(function(x){return x.v.auto}),keep={};autos.slice(0,12).forEach(function(x){keep[x.k]=1});rows.forEach(function(x){if(x.v.auto&&!keep[x.k])setMeta(x.k,null)})})}catch(e){}}
-function snapAuto(){try{var d=dayKey();getAll("meta").then(function(m){
+function snapAuto(){try{if(RS.on)return;var d=dayKey();getAll("meta").then(function(m){
 var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});
 var newest=rows[0];
 getAll("sales").then(function(sa){getAll("products").then(function(pr){
@@ -1721,7 +1721,7 @@ function syncInit2(){location.reload()}
 function dl(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
 function backup(){Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),products:r[0],sales:r[1],meta:r[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal};dl("jojo-backup-"+dayKey()+".json",new Blob([JSON.stringify(o)],{type:"application/json"}));logIt("نسخة احتياطية","");return setMeta("lastBackup",Date.now())}).then(function(){toast("اتحفظت النسخة");checkBanner();more()})}
 function rbFail(step,detail,replaced){try{RS.on=0}catch(e){}
-var hold=replaced?"الجهاز بقى على النسخة القديمة، والسحابة لسه فيها الجديد. مش هسيبها كده: هحاول أزامن تاني، ولو ما اتزامنش هتلاقي تنبيه على شاشة المزامنة.":"البيانات اللي على الجهاز زي ما كانت — مفيش حاجة اتغيرت.";
+var hold;if(!replaced){hold="البيانات اللي على الجهاز زي ما كانت — مفيش حاجة اتغيرت."}else if(step==="الاستبدال"||step==="التحقق"){hold="البيانات اتستبدلت بالنسخة فعلًا، بس عدد الصفوف اللي اتأكد بعد الكتابة مش مطابق. نسخة الوضع اللي كان قبل الاسترجاع موجودة في قايمة النسخ — تقدر ترجعها لو حبيت."}else{hold="البيانات اتستبدلت بالنسخة، والخطوة اللي بعدها وقفت. نسخة الوضع اللي كان قبل الاسترجاع موجودة في قايمة النسخ، والبرنامج هيحاول يزامن تاني لوحده."};
 var h='<div class="su" style="background:#fdecee;color:#7d3b46;line-height:1.9">الاسترجاع وقف في خطوة: <b>'+esc(step)+'</b><br>'+esc(hold)+'</div>';
 h+='<div style="font-size:12.5px;line-height:1.9;margin:6px 0">جرّب استرجاع تاني. لو وقف في نفس المكان، قول للمالك اسم الخطوة اللي فوق.</div>';
 if(detail)h+='<div style="direction:ltr;font-size:11px;opacity:.6;word-break:break-word">'+esc(String(detail).slice(0,200))+'</div>';
@@ -1764,7 +1764,7 @@ var _seen={},_ded=[];meOut.forEach(function(x){if(!x||x.k==null)return;var kk=St
 var putAll=function(pr,sa,me){return tx(["products","sales","meta"],"readwrite",function(t){t.objectStore("products").clear();t.objectStore("sales").clear();t.objectStore("meta").clear();(pr||[]).forEach(function(x){t.objectStore("products").put(x)});(sa||[]).forEach(function(x){t.objectStore("sales").put(x)});(me||[]).forEach(function(x){t.objectStore("meta").put(x)})})};
 var chk=function(pr,sa,me){return Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(c){return ((c[0]||[]).length===(pr||[]).length)&&((c[1]||[]).length===(sa||[]).length)&&((c[2]||[]).length===(me||[]).length)})};
 var ok=false;
-await putAll(o.products,o.sales,meOut);ok=await chk(o.products,o.sales,meOut);
+await putAll(o.products,o.sales,meOut);_replaced=true;ok=await chk(o.products,o.sales,meOut);
 if(!ok){await putAll(o.products,o.sales,meOut);ok=await chk(o.products,o.sales,meOut)}
 if(!ok)throw new Error("الكتابة ما اتأكدتش");
 _replaced=true;
@@ -2215,7 +2215,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.279";
+var APP_VER="2026.12.07.280";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
