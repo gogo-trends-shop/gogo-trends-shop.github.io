@@ -1437,7 +1437,7 @@ function ptnCalc(cb){var rg=ptnRange();salesByDay(rg[0],rg[1]).then(function(sa)
 sa=countedRows(sa);
 (sa||[]).forEach(function(s){if(s.void||!s.items)return;var _sr=safeRev(s);
 s.items.forEach(function(l){var qty=+l.q||0,_p=+l.price;var rv=isFinite(_p)?(qty*_p*_sr.ra):(Math.abs(qty)*_sr.unit);if(!isFinite(rv))rv=0;rev+=rv;if(l.cs==null){unk+=rv}else{cost+=qty*(+l.cs||0)*((_sr.ra<0&&qty>0)?-1:1)}})});
-var exp=0,sal=0;LS.exp.forEach(function(x){if(x.del)return;var d=x.day||dayKey(new Date(x.ts));if(d>=rg[0]&&d<=rg[1])exp+=x.amt});
+var exp=0,sal=0;LS.exp.forEach(function(x){if(x.del||x.sal)return;var d=x.day||dayKey(new Date(x.ts));if(d>=rg[0]&&d<=rg[1])exp+=x.amt});
 sal=salRange(rg[0],rg[1]);
 try{window.__ptn={rg:rg,rows:sa.length,rev:rev,cost:cost,unk:unk,exp:exp,sal:sal}}catch(_){};cb({rg:rg,rev:Math.round(rev*100)/100,cost:Math.round(cost*100)/100,unk:Math.round(unk*100)/100,exp:Math.round(exp*100)/100,sal:Math.round(sal*100)/100})})}
 function ptnRender(){var ar=document.getElementById("ptnArea");if(!ar)return;
@@ -1446,9 +1446,9 @@ var ps=ptnPartners();
 ptnCalc(function(o){var gross=Math.round(((o.rev-o.unk)-o.cost)*100)/100,net=Math.round((gross-o.exp-o.sal)*100)/100;
 var used=ps.reduce(function(a,x){return a+(+x.pct||0)},0),owner=Math.round((100-used)*100)/100;
 var h='<div class="rpbar2"><span>'+o.rg[0]+' ← '+o.rg[1]+'</span><span>'+(ptnP==="d"?"يوم":ptnP==="m"?"شهر":ptnP==="r"?"فترة":"سنة")+'</span></div>';
-h+='<div class="pmx"><div class="st"><small>إجمالي البيع</small><b>'+fmt(o.rev)+' ج</b></div><div class="st"><small>تكلفة البضاعة</small><b>'+fmt(o.cost)+' ج</b></div><div class="st"><small>الربح الإجمالي</small><b>'+fmt(gross)+' ج</b></div><div class="st"><small>مصروفات</small><b>'+fmt(o.exp)+' ج</b></div><div class="st"><small>مرتبات</small><b>'+fmt(o.sal)+' ج</b></div><div class="st hl"><small>صافي الربح</small><b>'+fmt(net)+' ج</b></div></div>';
+h+='<div class="pmx"><div class="st"><small>إجمالي البيع</small><b>'+fmt(o.rev)+' ج</b></div><div class="st"><small>تكلفة البضاعة</small><b>'+fmt(o.cost)+' ج</b></div><div class="st"><small>الربح الإجمالي</small><b>'+fmt(gross)+' ج</b></div><div class="st"><small>مصروفات</small><b>'+fmt(o.exp)+' ج</b></div><div class="st"><small>مرتبات مدفوعة</small><b>'+fmt(o.sal)+' ج</b></div><div class="st hl"><small>صافي الربح</small><b>'+fmt(net)+' ج</b></div></div>';
 if(o.unk>0)h+='<small style="display:block;margin:6px 0">مبيعات بتكلفة غير محددة '+fmt(o.unk)+' ج — مش محسوبة في الربح ولا في الأنصبة.</small>';
-h+='<small style="display:block;margin:2px 0;color:#6b6b6b">المرتبات = كل مرتب مسجّل في الفترة، بدون الملغي، لكل الموظفين. نفس تعريف شاشة المرتبات.</small>';
+h+='<small style="display:block;margin:2px 0;color:#6b6b6b">مرتبات مدفوعة = اللي اتصرف فعلاً في الفترة (بدون الملغي). الباقي المستحق من الشهر مش محسوب في الربح، وبيظهر في شاشة المرتبات.</small>';
 h+='<h4>الأنصبة</h4>';
 h+=ps.map(function(x){var amt=Math.round(net*(+x.pct||0))/100;return '<div class="ivr" style="align-items:center"><div class="m"><b>'+esc(x.name)+'</b><small>'+fmt(x.pct)+'% من صافي الربح</small></div><div class="pr">'+fmt(Math.round(amt*100)/100)+' ج <button class="xr ptnDel" data-n="'+esc(x.name)+'">حذف</button></div></div>'}).join("");
 h+='<div class="ivr" style="align-items:center"><div class="m"><b>الباقي للمالك</b><small>'+fmt(owner)+'% من صافي الربح</small></div><div class="pr">'+fmt(Math.round(net*owner)/100)+' ج</div></div>';
@@ -2114,7 +2114,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.256";
+var APP_VER="2026.12.07.257";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
