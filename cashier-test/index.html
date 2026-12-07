@@ -1607,7 +1607,7 @@ function sSave(){localStorage.setItem("jpt-sync",JSON.stringify(S))}
 function tombs(){try{return JSON.parse(localStorage.getItem("jpt-tomb"))||{}}catch(e){return{}}}
 function sn(s){return s.no||s.id}
 function withSeqLock(fn){try{if(navigator.locks&&navigator.locks.request)return navigator.locks.request("gogo-seq",fn)}catch(_){}return fn()}
-function seqNext(){return Promise.all([getMeta("seq",0),getAll("sales")]).then(function(r){var mx=r[0]||0,pf=(S.dev||0)+"-",used={};(r[1]||[]).forEach(function(x){if(x.id>0&&x.id<1e6)used[x.id]=1;var v=0;if(x.no&&S.dev&&String(x.no).indexOf(pf)===0)v=parseInt(String(x.no).slice(pf.length),10)||0;else if(!x.no&&x.id<1e6)v=x.id;if(v>mx)mx=v});var n=mx+1;while(used[n])n++;return n})}
+function seqNext(){return Promise.all([getMeta("seq",0),getAll("sales")]).then(function(r){var mx=r[0]||0;if(mx>1e6)mx=0;pf=(S.dev||0)+"-",used={};(r[1]||[]).forEach(function(x){if(x.id>0&&x.id<1e6)used[x.id]=1;var v=0;if(x.no&&S.dev&&String(x.no).indexOf(pf)===0)v=parseInt(String(x.no).slice(pf.length),10)||0;else if(!x.no&&x.id<1e6)v=x.id;if(v>mx)mx=v});var n=mx+1;while(used[n])n++;return n})}
 function dn(s){return "\u2066"+sn(s)+"\u2069"}
 function nid(){var m;do{S.pc=(S.pc||0)+1;m=S.dev*100000+S.pc}while(byId[m]);sSave();return m}
 function stat(k){var e=$("#syn");if(!e)return;var on=!!S.on,t,c;
@@ -1737,6 +1737,7 @@ rd.onload=async function(){
 try{
 var o;try{o=JSON.parse(rd.result);if(o.app!=="jojo-pos-test")throw 0}catch(e){D();toast("الملف ده مش نسخة صحيحة");return}
 var _at=o.at?fdt(o.at):"وقت غير معروف";
+try{if(o&&o.pre&&Array.isArray(o.products)&&Array.isArray(o.sales)){var _ls=function(x){return !!x&&(x.no!=null||x.items!=null)};if(o.products.some(_ls)&&!o.sales.some(_ls)){var _sw=o.products;o.products=o.sales;o.sales=_sw}}}catch(e){}
 if(!skipAsk&&!confirm("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+(o.sales||[]).length+" فاتورة و"+(o.products||[]).length+" صنف و"+((o.cpay||[]).length)+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح.\nوهنحفظ نسخة من الوضع الحالي جوه البرنامج قبل الاستبدال (هتلاقيها في القايمة تحت). تكمل؟")){D();return}
 step="القفل";P("بيقفل البرنامج…");
 RS.on=1;RS.why="استرجاع";try{clearTimeout(stT)}catch(e){}
@@ -1747,7 +1748,7 @@ if(!cur||!cur[0]||!cur[1]||!cur[2])throw new Error("القراءة رجعت فا
 step="نسخة الاحتفاظ";P("بياخد نسخة احتفاظ…");
 try{dl("jojo-BEFORE-RESTORE-"+dayKey()+"-"+Date.now()+".json",new Blob([JSON.stringify({app:"jojo-pos-test",v:2,at:Date.now(),products:cur[0],sales:cur[1],meta:cur[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal})],{type:"application/json"}))}catch(e){}
 var _tt=new Date();var _pk="snap:"+dayKey()+":p"+pad(_tt.getHours())+pad(_tt.getMinutes())+pad(_tt.getSeconds());
-var _pv=snapObj(cur[2]);_pv.sales=cur[0]||[];_pv.products=cur[1]||[];_pv.auto=0;_pv.pre=1;
+var _pv=snapObj(cur[2]);_pv.sales=cur[1]||[];_pv.products=cur[0]||[];_pv.auto=0;_pv.pre=1;
 await setMeta(_pk,_pv);
 var _m2=await getAll("meta");
 if(!(_m2||[]).some(function(x){return x.k===_pk}))throw new Error("نسخة الاحتفاظ ما اتكتبتش");
@@ -1757,8 +1758,9 @@ var snaps=(_m2||[]).filter(function(x){return String(x.k).indexOf("snap:")===0})
 var _om=(o.meta||[]).filter(function(x){return x.k!=="seq"});
 var _csq=(cur[2]||[]).filter(function(x){return x.k==="seq"})[0];
 var meOut=_om.concat(snaps);
-var _mx=0;(o.sales||[]).forEach(function(x){var n=+String(x.id||0);if(n>_mx)_mx=n});
-var _seqv=_csq?(+_csq.v||0):0;if(_seqv<=_mx)_seqv=_mx+1;
+var _mx=0,_dv=String(S.dev||"");
+(o.sales||[]).forEach(function(x){var no=String(x.no||""),p=no.split("-");if(p.length!==2)return;if(!/^\d+$/.test(p[0])||!/^\d+$/.test(p[1]))return;if(_dv&&p[0]!==_dv)return;var n=+p[1]||0;if(n>_mx)_mx=n});
+var _seqv=_mx+1;
 meOut.push({k:"seq",v:_seqv});
 var _seen={},_ded=[];meOut.forEach(function(x){if(!x||x.k==null)return;var kk=String(x.k);if(_seen[kk])return;_seen[kk]=1;_ded.push(x)});meOut=_ded;
 var putAll=function(pr,sa,me){return tx(["products","sales","meta"],"readwrite",function(t){t.objectStore("products").clear();t.objectStore("sales").clear();t.objectStore("meta").clear();(pr||[]).forEach(function(x){t.objectStore("products").put(x)});(sa||[]).forEach(function(x){t.objectStore("sales").put(x)});(me||[]).forEach(function(x){t.objectStore("meta").put(x)})})};
@@ -2215,7 +2217,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.280";
+var APP_VER="2026.12.07.281";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
