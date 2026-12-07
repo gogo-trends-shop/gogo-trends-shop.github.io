@@ -1409,26 +1409,28 @@ function expSum(day,pm){var t=0;LS.exp.forEach(function(x){if(x.del||x.sal||x.da
 /* ---------- automatic backups ---------- */
 function _lsF(k,d){try{var v=localStorage.getItem("jpt-"+k);if(v!=null)return JSON.parse(v)}catch(e){}return d}
 function snapObj(m){var t0=Date.now();return {app:"jojo-pos-test",v:2,at:t0,auto:1,products:P.slice(),sales:[],meta:(m||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0}),cust:_lsF("cust",LS.cust),cpay:_lsF("cpay",LS.cpay),xc:_lsF("xc",LS.xc),held:_lsF("held",held),drw:_lsF("drawer",LS.drawer),exp:_lsF("exp",LS.exp),sup:_lsF("sup",LS.sup),pur:_lsF("pur",LS.pur),spay:_lsF("spay",LS.spay),log:_lsF("log",LS.log),adj:_lsF("adj",LS.adj),wh:_lsF("wh",LS.wh),tr:_lsF("tr",LS.tr),emp:_lsF("emp",LS.emp),sal:_lsF("sal",LS.sal)}}
-function snapAuto(){try{var d=dayKey();getAll("meta").then(function(m){var keys=m.map(function(x){return String(x.k)}).filter(function(k){return k.indexOf("snap:")===0});
-var tr=m.filter(function(x){return x.k==="snap:"+d})[0];
+function snapKey(auto){var t=new Date();return "snap:"+dayKey()+":"+(auto?"a":"m")+pad(t.getHours())+pad(t.getMinutes())+pad(t.getSeconds())}
+function snapPrune(){try{getAll("meta").then(function(m){var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});var autos=rows.filter(function(x){return x.v.auto}),keep={};autos.slice(0,12).forEach(function(x){keep[x.k]=1});rows.forEach(function(x){if(x.v.auto&&!keep[x.k])setMeta(x.k,null)})})}catch(e){}}
+function snapAuto(){try{var d=dayKey();getAll("meta").then(function(m){
+var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});
+var newest=rows[0];
 getAll("sales").then(function(sa){getAll("products").then(function(pr){
 var o=snapObj(m);o.sales=sa||[];o.products=pr||[];
 var fp=function(x){return (x.sales||[]).length+"|"+(x.cpay||[]).length+"|"+(x.cust||[]).length};
-if(tr&&tr.v&&fp(tr.v)===fp(o)&&Date.now()-(tr.v.at||0)<36e5)return;
-setMeta("snap:"+d,o).then(function(){var keep=keys.concat(["snap:"+d]).sort().slice(-7),drop=keys.filter(function(k){return keep.indexOf(k)<0});
-drop.forEach(function(k){setMeta(k,null)})})})})})}catch(e){}}
+if(newest&&fp(newest.v)===fp(o))return;
+setMeta(snapKey(1),o).then(function(){snapPrune()})})})})}catch(e){}}
 function snapRestore(k){getAll("meta").then(function(m){var row=m.filter(function(x){return x.k===k})[0];if(!row||!row.v){toast("النسخة مش موجودة");return}
-var _at=row.v.at?fdt(row.v.at):"وقت غير معروف";var _ns=(row.v.sales||[]).length;
-if(!confirm("هترجع البيانات لحالة "+_at+" (نسخة فيها "+_ns+" فاتورة).\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح."))return;
+var _at=row.v.at?fdt(row.v.at):"وقت غير معروف";var _ns=(row.v.sales||[]).length;var _np=(row.v.cpay||[]).length;
+if(!confirm("هترجع البيانات لحالة "+_at+" (النسخة فيها "+_ns+" فاتورة و"+_np+" دفعة).\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح."))return;
 var f=new File([JSON.stringify(row.v)],"snap.json",{type:"application/json"});restore(f)})}
 function snapRender(){var ar=document.getElementById("snapArea");if(!ar)return;
 if(!isOwner()){ar.innerHTML='<div class="empty">للمالك بس</div>';return}
-getAll("meta").then(function(m){var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v&&x.v.sales}).sort(function(a,b){return a.k<b.k?1:-1});
+getAll("meta").then(function(m){var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v&&x.v.sales}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});
 var h='<div class="rpbar2"><span>'+rows.length+' نسخة تلقائية</span><span>آخر 7 أيام</span></div>';
-h+=rows.map(function(x){var o=x.v;return '<div class="ivr" style="align-items:center"><div class="m"><b>'+esc(String(x.k).slice(5))+' · '+fdt(o.at)+'</b><small>'+(o.sales||[]).length+' فاتورة · '+(o.products||[]).length+' صنف · '+((o.cpay||[]).length)+' دفعة</small></div><div class="pr"><button class="xr snapR" data-k="'+esc(x.k)+'">استرجاع</button></div></div>'}).join("");
+h+=rows.map(function(x){var o=x.v;return '<div class="ivr" style="align-items:center"><div class="m"><b>'+fdt(o.at)+(o.auto?' · تلقائية':' · يدوية')+' · '+fdt(o.at)+'</b><small>'+(o.sales||[]).length+' فاتورة · '+(o.products||[]).length+' صنف · '+((o.cpay||[]).length)+' دفعة</small></div><div class="pr"><button class="xr snapR" data-k="'+esc(x.k)+'">استرجاع</button></div></div>'}).join("");
 if(!rows.length)h+='<div class="empty">لسه مفيش نسخ تلقائية. بتتعمل لوحدها أول ما تفتح البرنامج في يوم جديد.</div>';
 h+='<div class="acts" style="margin-top:8px"><button id="snapNow" class="pri">اعمل نسخة دلوقتي</button></div>';
-ar.innerHTML=h;[].forEach.call(ar.querySelectorAll(".snapR"),function(bt){bt.onclick=function(ev2){if(ev2)ev2.stopPropagation();snapRestore(bt.getAttribute("data-k"))}});var n=document.getElementById("snapNow");if(n)n.onclick=function(){var d=dayKey();getAll("meta").then(function(mm){getAll("sales").then(function(sa){var o=snapObj(mm);o.sales=sa||[];setMeta("snap:"+d,o).then(function(){toast("اتعملت نسخة");snapRender()})})})};
+ar.innerHTML=h;ar.onclick=function(ev2){var bt=ev2.target&&ev2.target.closest?ev2.target.closest(".snapR"):null;if(!bt)return;ev2.preventDefault();ev2.stopPropagation();snapRestore(bt.getAttribute("data-k"))};var n=document.getElementById("snapNow");if(n)n.onclick=function(){getAll("meta").then(function(mm){getAll("sales").then(function(sa){getAll("products").then(function(pr){var o=snapObj(mm);o.sales=sa||[];o.products=pr||[];o.auto=0;setMeta(snapKey(0),o).then(function(){toast("اتعملت نسخة");snapRender()})})})})};
 })}
 
 /* ---------- partners / profit split ---------- */
@@ -2150,7 +2152,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.273";
+var APP_VER="2026.12.07.275";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
