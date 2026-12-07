@@ -3,19 +3,20 @@
 <head><script>/* نسخة تجريبية: تخزين منفصل تمامًا عن النسخة الحقيقية (localStorage + sessionStorage + IndexedDB) */
 (function(){
 var P="TEST:";
+function fx(k){return (typeof k==="string"&&k.indexOf(P)===0)?k:P+k}
 function wrapStore(name){
   try{
     var st=window[name];var proto=Object.getPrototypeOf(st);
     if(proto.__gogoTestWrapped)return;proto.__gogoTestWrapped=1;
     var g=proto.getItem,s=proto.setItem,r=proto.removeItem;
-    proto.getItem=function(k){return g.call(this,P+k)};
-    proto.setItem=function(k,v){return s.call(this,P+k,v)};
-    proto.removeItem=function(k){return r.call(this,P+k)};
+    proto.getItem=function(k){return g.call(this,fx(k))};
+    proto.setItem=function(k,v){return s.call(this,fx(k),v)};
+    proto.removeItem=function(k){return r.call(this,fx(k))};
     proto.clear=function(){var self=this,ks=[];for(var i=0;i<self.length;i++)ks.push(self.key(i));ks.forEach(function(k){if(k&&k.indexOf(P)===0)r.call(self,k)})};
   }catch(e){}
 }
 wrapStore("localStorage");wrapStore("sessionStorage");
-try{if(!indexedDB.__gogoTestWrapped){indexedDB.__gogoTestWrapped=1;var op=indexedDB.open.bind(indexedDB);indexedDB.open=function(n,v){return v===undefined?op(P+n):op(P+n,v)};var dl=indexedDB.deleteDatabase.bind(indexedDB);indexedDB.deleteDatabase=function(n){return dl(P+n)}}}catch(e){}
+try{if(!indexedDB.__gogoTestWrapped){indexedDB.__gogoTestWrapped=1;var op=indexedDB.open.bind(indexedDB);indexedDB.open=function(n,v){var nn=fx(n);return v===undefined?op(nn):op(nn,v)};var dl=indexedDB.deleteDatabase.bind(indexedDB);indexedDB.deleteDatabase=function(n){return dl(fx(n))}}}catch(e){}
 })();
 </script>
 <meta charset="utf-8">
@@ -2239,7 +2240,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.305";
+var APP_VER="2026.12.07.306";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
