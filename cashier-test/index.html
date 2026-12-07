@@ -296,7 +296,7 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
 <script>/* تسجيل ملف الأوفلاين: لازم يشتغل من أول زيارة، حتى قبل الدخول */
 if("serviceWorker" in navigator){var __swReg=function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}};if(document.readyState==="complete")__swReg();else window.addEventListener("load",__swReg)}</script>
 <script>
-/* ==== 2026.12.07.215: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
+/* ==== 2026.12.07.216: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
 function _kdb(){return new Promise(function(res,rej){var r=indexedDB.open("jojo-key",1);r.onupgradeneeded=function(){try{r.result.createObjectStore("k")}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 var _kp=null;
 function _kkey(){if(_kp)return _kp;_kp=(async function(){try{var d=await _kdb();var got=await new Promise(function(res){try{var t=d.transaction("k","readonly");var g=t.objectStore("k").get("mk");g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)}}catch(e){res(null)}});if(got)return got;var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await new Promise(function(res){try{var t=d.transaction("k","readwrite");t.objectStore("k").put(k,"mk");t.oncomplete=function(){res(1)};t.onerror=function(){res(1)}}catch(e){res(1)}});return k}catch(e){_kp=null;throw e}})();return _kp}
@@ -816,7 +816,7 @@ function pfDraft(restore){try{
 function saveCart(){localStorage.setItem("jp-cart",JSON.stringify(cart))}
 function __payGuard(){if(verBelow()){verGate();return true}return false}
 function sub(){var s=0;cart.forEach(function(l){s+=l.q*l.price});return s}
-function total(){var d=Math.max(0,parseFloat($("#disc").value)||0),t=sub()-d;return t<0?0:t}
+function total(){var s0=sub(),d=Math.max(0,parseFloat($("#disc").value)||0);if(!(d>0))d=0;if(d>s0)d=0;var t=s0-d;return t<0?0:t}
 function renderCart(){var h="",n=0;cart.forEach(function(l,i){n+=l.q;var im=img(byId[l.id]||{});h+='<div class="ln"><div class="th" style="'+(im?"background-image:url("+im+")":"")+'"></div><div class="m" data-e="'+i+'"><b>'+esc(l.name)+'</b><small>#'+l.id+' · '+fmt(l.price)+' ج'+((byId[l.id]&&byId[l.id].price!==l.price)?'<i>معدّل</i>':'')+'</small></div><div class="qty"><button data-a="m" data-i="'+i+'">−</button><b>'+l.q+'</b><button data-a="p" data-i="'+i+'">+</button></div>'+(function(){var pp=byId[l.id];if(!pp||!pp.un||!pp.un.length)return '';return '<select class="usel" data-ui="'+i+'" style="max-width:78px;font-size:11px;margin:0 4px"><option value="1"'+(l.uf==1?' selected':'')+'>قطعة</option>'+pp.un.map(function(u,k){return '<option value="'+(k+2)+'"'+(l.uf===u.f?' selected':'')+'>'+esc(u.n)+'</option>'}).join('')+'</select>'})()+'<div class="t">'+fmt(l.q*l.price)+'</div></div>'});
 $("#lines").innerHTML=h||'<div class="empty">الفاتورة فاضية. اضغط على أي صنف عشان تضيفه.</div>';
 var t=total();$("#totv").textContent=fmt(t)+" ج";$("#fabN").textContent="السلة ("+n+")";$("#fabT").textContent=fmt(need())+" ج";$("#fab").classList.toggle("z",!n);
@@ -1579,7 +1579,7 @@ function nsPut(st,v){ns=true;try{return tx(st,"readwrite",function(t){t.objectSt
 function nsDel(st,k){ns=true;try{return tx(st,"readwrite",function(t){t.objectStore(st).delete(k)})}finally{ns=false}}
 var _tokP=null;
 
-/* ==== 2026.12.07.215: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
+/* ==== 2026.12.07.216: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
 async function autoLogin(){try{var c=await credGet();if(!c)return null;var e=await fetch(SB+"/rest/v1/rpc/login_email",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+SK,"Content-Type":"application/json"},body:JSON.stringify({p_name:c.n})});if(!e.ok)return null;var em=await e.json();if(!em)return null;var r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:c.p})});if(!r.ok)return null;var j=await r.json();AT=j.access_token;AX=Date.now()+(j.expires_in||3600)*1000;if(j.refresh_token)S.rt=j.refresh_token;delete S.needLogin;S.lastErr="";sSave();try{logIt("مزامنة","دخول تلقائي — رجعت الجلسة")}catch(_){}return AT}catch(e){return null}}
 try{window.credSet=credSet;window.credGet=credGet;window.credClear=credClear;window.autoLogin=autoLogin;window.reauthNow=reauthNow;window.unsentN=unsentN;window.credState=function(){return localStorage.getItem("jp-cred")?"saved":"none"}}catch(_){}
 async function unsentN(){try{var a=await getAll("sales");return a.filter(function(x){return (x.u||0)>(S.pu||0)}).length}catch(e){return -1}}
@@ -2073,7 +2073,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.215";
+var APP_VER="2026.12.07.216";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
