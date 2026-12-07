@@ -1420,9 +1420,9 @@ var fp=function(x){return (x.sales||[]).length+"|"+(x.cpay||[]).length+"|"+(x.cu
 if(newest&&fp(newest.v)===fp(o))return;
 setMeta(snapKey(1),o).then(function(){snapPrune()})})})})}catch(e){}}
 function snapRestore(k){getAll("meta").then(function(m){var row=m.filter(function(x){return x.k===k})[0];if(!row||!row.v){toast("النسخة مش موجودة");return}
-var _at=row.v.at?fdt(row.v.at):"وقت غير معروف";var _ns=(row.v.sales||[]).length;var _np=(row.v.cpay||[]).length;
-if(!confirm("هترجع البيانات لحالة "+_at+" (النسخة فيها "+_ns+" فاتورة و"+_np+" دفعة).\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح."))return;
-var f=new File([JSON.stringify(row.v)],"snap.json",{type:"application/json"});restore(f)})}
+var _at=row.v.at?fdt(row.v.at):"وقت غير معروف";var _ns=(row.v.sales||[]).length;var _np=(row.v.cpay||[]).length;var _npr=(row.v.products||[]).length;
+if(!confirm("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+_ns+" فاتورة و"+_npr+" صنف و"+_np+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح.\nهننزّل نسخة من الوضع الحالي كملف احتفاظ الأول. تكمل؟"))return;
+var f=new File([JSON.stringify(row.v)],"snap.json",{type:"application/json"});restore(f,1)})}
 function snapRender(){var ar=document.getElementById("snapArea");if(!ar)return;
 if(!isOwner()){ar.innerHTML='<div class="empty">للمالك بس</div>';return}
 getAll("meta").then(function(m){var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v&&x.v.sales}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});
@@ -1709,10 +1709,10 @@ function syncInit2(){location.reload()}
 
 function dl(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
 function backup(){Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),products:r[0],sales:r[1],meta:r[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal};dl("jojo-backup-"+dayKey()+".json",new Blob([JSON.stringify(o)],{type:"application/json"}));logIt("نسخة احتياطية","");return setMeta("lastBackup",Date.now())}).then(function(){toast("اتحفظت النسخة");checkBanner();more()})}
-function restore(f){var rd=new FileReader();rd.onload=async function(){
+function restore(f,skipAsk){var rd=new FileReader();rd.onload=async function(){
 var o;try{o=JSON.parse(rd.result);if(o.app!=="jojo-pos-test")throw 0}catch(e){toast("الملف ده مش نسخة صحيحة");return}
 var _at=o.at?fdt(o.at):"وقت غير معروف";
-if(!confirm("هترجع البيانات لحالة "+_at+" (نسخة فيها "+(o.sales||[]).length+" فاتورة و"+(o.products||[]).length+" صنف).\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح.\nهننزّل نسخة من الوضع الحالي كملف احتفاظ الأول. تكمل؟"))return;
+if(!skipAsk&&!confirm("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+(o.sales||[]).length+" فاتورة و"+(o.products||[]).length+" صنف و"+((o.cpay||[]).length)+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيروح.\nهننزّل نسخة من الوضع الحالي كملف احتفاظ الأول. تكمل؟"))return;
 var cur=null;
 try{cur=await Promise.all([getAll("products"),getAll("sales"),getAll("meta")])}catch(e){cur=null}
 if(cur){try{dl("jojo-BEFORE-RESTORE-"+dayKey()+"-"+Date.now()+".json",new Blob([JSON.stringify({app:"jojo-pos-test",v:2,at:Date.now(),products:cur[0],sales:cur[1],meta:cur[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:LS.exp,sup:LS.sup,pur:LS.pur,spay:LS.spay,log:LS.log,adj:LS.adj,wh:LS.wh,tr:LS.tr,emp:LS.emp,sal:LS.sal})],{type:"application/json"}));await new Promise(function(r){setTimeout(r,900)})}catch(e){}}
@@ -2152,7 +2152,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.275";
+var APP_VER="2026.12.07.276";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
