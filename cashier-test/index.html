@@ -281,7 +281,7 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
 @media print{body.plbl.a4p #lbls{width:210mm;min-height:0;display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-content:flex-start}}
 </style>
 <style id="fix320">
-@media(max-width:360px){header{flex-wrap:wrap;row-gap:4px}#today{max-width:100%;overflow:hidden;text-overflow:ellipsis}#today .sh{display:none}#syn{font-size:10px;padding:3px 7px}}
+@media(max-width:360px){header{flex-wrap:wrap;row-gap:4px}#today{max-width:100%;overflow:hidden;text-overflow:ellipsis}#today .sh{display:inline}#today{font-size:10.5px;padding:3px 6px}#syn{font-size:10px;padding:3px 7px}}
 .dt{display:flex;gap:6px;align-items:center;min-width:0}
 .dt input[type=date]{flex:1;min-width:0;font-size:13px;padding:6px 8px}
 #drw,#drw .sm,#drw .st,#drw div{white-space:normal;overflow-wrap:anywhere}
@@ -296,7 +296,7 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
 <script>/* تسجيل ملف الأوفلاين: لازم يشتغل من أول زيارة، حتى قبل الدخول */
 if("serviceWorker" in navigator){var __swReg=function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}};if(document.readyState==="complete")__swReg();else window.addEventListener("load",__swReg)}</script>
 <script>
-/* ==== 2026.12.07.199: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
+/* ==== 2026.12.07.203: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
 function _kdb(){return new Promise(function(res,rej){var r=indexedDB.open("jojo-key",1);r.onupgradeneeded=function(){try{r.result.createObjectStore("k")}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 var _kp=null;
 function _kkey(){if(_kp)return _kp;_kp=(async function(){try{var d=await _kdb();var got=await new Promise(function(res){try{var t=d.transaction("k","readonly");var g=t.objectStore("k").get("mk");g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)}}catch(e){res(null)}});if(got)return got;var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await new Promise(function(res){try{var t=d.transaction("k","readwrite");t.objectStore("k").put(k,"mk");t.oncomplete=function(){res(1)};t.onerror=function(){res(1)}}catch(e){res(1)}});return k}catch(e){_kp=null;throw e}})();return _kp}
@@ -377,7 +377,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <div class="stats">
         <div class="st hl"><small>صافي مبيعات اليوم</small><b id="rTot">0</b></div>
         <div class="st"><small>عدد البيعات</small><b id="rCnt">0</b></div>
-        <div class="st"><small>مبيعات الشهر</small><b id="rMon">0</b></div>
+        <div class="st"><small>صافي مبيعات الشهر</small><b id="rMon">0</b></div>
         <div class="st"><small>مرتجع اليوم</small><b id="rVoid">0</b></div><div class="st"><small>مصروفات اليوم</small><b id="rExp">0</b></div>
       </div>
       <h4>تقرير الأرباح</h4>
@@ -605,7 +605,7 @@ function need(){var t=total();return Math.max(0,t-Math.min(xcr,t))}
 function pad(n){return n<10?"0"+n:""+n}
 function dayKey(d){d=d||new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
 function fmt(n){var v=Math.round((+n||0)*100)/100;if(v===0)v=0;return v.toLocaleString("en",{maximumFractionDigits:2})}
-function f2(n){var v=Math.round((+n||0)*100)/100;if(v===0)v=0;return v.toFixed(2)}
+function f2(n){var v=Math.round((+n||0)*100)/100;if(v===0)v=0;return v.toLocaleString("en",{minimumFractionDigits:2,maximumFractionDigits:2})}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function img(p){return p.photo||(window.PHOTOS&&p.img&&window.PHOTOS[p.img])||""}
 function vib(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
@@ -824,7 +824,7 @@ function receipt(s){var hd='<div class="c"><img src="'+LOGO+'" alt=""><h2>'+esc(
 if(s.ret){var rows0=s.items.map(function(l){return '<tr><td>'+esc(l.name)+'<br><small>'+(-l.q)+' × '+f2(l.price)+'</small></td><td class="n">'+f2(-l.q*l.price)+'</td></tr>'}).join(""),ex=s.mode==="exchange";
 return '<div id="rcpt" style="font-size:'+rcFont()+'px">'+hd+'<hr><div class="sm"><span>إيصال '+(ex?"استبدال":"مرتجع")+' رقم '+dn(s)+'</span><span>'+fdt(s.ts)+'</span></div><div class="sm"><span>للفاتورة رقم</span><span>\u2066'+esc(s.of)+'\u2069</span></div>'+(s.bn?'<div class="sm"><span>الكاشير</span><span>'+esc(s.bn)+'</span></div>':'')+'<hr><div class="vd">'+(ex?"استبدال":"مرتجع")+'</div><table>'+rows0+'</table><hr><div class="tt"><span>'+(ex?"رصيد الاستبدال":"المبلغ المرتجع للعميل")+'</span><span>'+f2(-s.total-(s.dbr||0))+' ج</span></div>'+(s.dbr?'<div class="sm"><span>اتخصم من حساب '+esc(s.cn||"")+'</span><span>'+f2(s.dbr)+' ج</span></div>':'')+'<hr><div class="c">'+esc(lg(s.foot||SET.foot))+'</div>'+(SET.mgr?'<div style="text-align:center;font-size:10px;margin-top:2px">المدير: '+esc(SET.mgr)+'</div>':'')+'</div>'}
 var rows=s.items.map(function(l){return '<tr><td>'+esc(l.name)+'<br><small>'+l.q+(l.un?' '+esc(l.un):'')+' × '+f2(l.price)+'</small></td><td class="n">'+f2(l.q*l.price)+'</td></tr>'}).join(""),nd=s.total-(s.cr||0);
-return '<div id="rcpt" style="font-size:'+rcFont()+'px">'+hd+'<hr><div class="sm"><span>فاتورة رقم '+dn(s)+'</span><span>'+fdt(s.ts)+'</span></div>'+(s.bn?'<div class="sm"><span>الكاشير</span><span>'+esc(s.bn)+'</span></div>':'')+'<hr>'+(s.void?'<div class="vd">مرتجع</div>':'')+'<table>'+rows+'</table><hr>'+(s.disc?'<div class="sm"><span>خصم</span><span>'+f2(s.disc)+'</span></div>':'')+'<div class="tt"><span>الإجمالي</span><span>'+f2(s.total)+' ج</span></div>'+(s.pm&&s.pm!=="cash"?'<div class="sm"><span>طريقة الدفع</span><span>'+(PMN[s.pm]||"")+'</span></div>'+(s.wn?'<div class="sm"><span>رقم التحويل</span><span dir="ltr">'+esc(s.wn)+'</span></div>':''):'')+(s.cr?'<div class="sm"><span>رصيد مرتجع</span><span>-'+f2(s.cr)+'</span></div><div class="sm"><b>المطلوب</b><b>'+f2(nd)+'</b></div>':'')+(s.dbt?(s.paid?'<div class="sm"><span>المدفوع</span><span>'+f2(s.paid)+'</span></div>':'')+'<div class="sm"><b>على حساب '+esc(s.cn||"")+'</b><b>'+f2(s.dbt)+'</b></div>':s.paid?'<div class="sm"><span>المدفوع</span><span>'+f2(s.paid)+'</span></div>'+(s.paid-nd>=0?'<div class="sm"><span>الباقي</span><span>'+f2(s.paid-nd)+'</span></div>':'<div class="sm"><b>ناقص</b><b>'+f2(nd-s.paid)+' ج</b></div>')+'':'')+'<hr><div class="c">'+esc(lg(s.foot||SET.foot))+'</div>'+(SET.mgr?'<div style="text-align:center;font-size:10px;margin-top:2px">المدير: '+esc(SET.mgr)+'</div>':'')+'</div>'}
+return '<div id="rcpt" style="font-size:'+rcFont()+'px">'+hd+'<hr><div class="sm"><span>فاتورة رقم '+dn(s)+'</span><span>'+fdt(s.ts)+'</span></div>'+(s.bn?'<div class="sm"><span>الكاشير</span><span>'+esc(s.bn)+'</span></div>':'')+'<hr>'+(s.void?'<div class="vd">مرتجع</div>':'')+'<table>'+rows+'</table><hr>'+(s.disc?'<div class="sm"><span>خصم</span><span>'+f2(s.disc)+'</span></div>':'')+'<div class="tt"><span>الإجمالي</span><span>'+f2(s.total)+' ج</span></div>'+(s.pm&&s.pm!=="cash"?'<div class="sm"><span>طريقة الدفع</span><span>'+(PMN[s.pm]||"")+'</span></div>'+(s.wn?'<div class="sm"><span>رقم التحويل</span><span dir="ltr">'+esc(s.wn)+'</span></div>':''):'')+(s.cr?'<div class="sm"><span>رصيد مرتجع</span><span>-'+f2(s.cr)+'</span></div><div class="sm"><b>المطلوب</b><b>'+f2(nd)+'</b></div>':'')+(s.dbt?(s.paid?'<div class="sm"><span>المدفوع</span><span>'+f2(s.paid)+'</span></div>':'')+'<div class="sm"><b>على حساب '+esc(s.cn||"")+'</b><b>'+f2(s.dbt)+'</b></div>':s.paid?'<div class="sm"><span>المدفوع</span><span>'+f2(s.paid)+'</span></div>'+((s.paid-nd)>0?'<div class="sm"><span>الباقي</span><span>'+f2(s.paid-nd)+'</span></div>':((s.paid-nd)===0?'<div class="sm"><span>تم الدفع بالكامل</span><span>'+f2(0)+'</span></div>':'<div class="sm"><b>ناقص</b><b>'+f2(nd-s.paid)+' ج</b></div>')):'')+'<hr><div class="c">'+esc(lg(s.foot||SET.foot))+'</div>'+(SET.mgr?'<div style="text-align:center;font-size:10px;margin-top:2px">المدير: '+esc(SET.mgr)+'</div>':'')+'</div>'}
 function modal(title,body,wide){$("#box").innerHTML='<div class="hd"><span>'+title+'</span><button id="mx">×</button></div><div class="bd">'+body+'</div>';$("#mask").classList.add("on");$("#mx").onclick=closeM}
 var __closeM=closeM;closeM=function(){try{var mx=document.getElementById("mx");if(mx){localStorage.removeItem("jp-pform");var _bx=document.getElementById("box");var k=(_bx&&_bx.getAttribute("data-fdk"))||mx.getAttribute("data-fdk");if(k)fdClear(k)}}catch(e){}return __closeM.apply(null,arguments)};
 function closeM(){$("#mask").classList.remove("on")}
@@ -847,12 +847,12 @@ function invRender(){
     var asc=(document.getElementById("ivSort")||{dataset:{}}).dataset.asc==="1";
     rows.sort(asc?function(a,b){return a.ts-b.ts}:function(a,b){return b.ts-a.ts});
     var cnt=0,tot=0;
-    rows.forEach(function(s){if(!s.void&&!s.ret){cnt++;tot+=s.total}});
+    rows.forEach(function(s){if(!s.void&&!s.ret){cnt++}});tot=dayNums(rows).net;
     var c=document.getElementById("ivCnt"),m=document.getElementById("ivSum");
     if(c)c.textContent=cnt; if(m)m.textContent=fmt(tot)+" \u062c";
     var box=document.getElementById("ivList"); if(!box)return;
     if(!rows.length){var _pe=String((S&&(S.perr||S.err))||"");var _extra=_pe?('<div class="empty" style="margin-top:6px;background:#fdecee;color:#7d3b46;border-radius:10px;padding:10px;font-size:13px;line-height:1.8"><b>مش عارف أنزّل فواتير السيرفر</b><br>آخر محاولة سحب فشلت: <span style="direction:ltr;display:inline-block;word-break:break-word">'+esc(_pe.slice(0,80))+'</span><br>الفواتير اللي على السيرفر مش نازلة على الجهاز دلوقتي. اضغط «جرّب المزامنة دلوقتي» من شريط الحالة.</div>'):'';box.innerHTML='<div class="empty">'+(q?'\u0645\u0641\u064a\u0634 \u0641\u0627\u062a\u0648\u0631\u0629 \u0628\u0627\u0644\u0631\u0642\u0645 \u062f\u0647.':(cSel?'\u0645\u0641\u064a\u0634 \u0641\u0648\u0627\u062a\u064a\u0631 \u0641\u064a \u0627\u0644\u0642\u0633\u0645 \u062f\u0647 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647.':'\u0645\u0641\u064a\u0634 \u0641\u0648\u0627\u062a\u064a\u0631 \u0641\u064a \u0627\u0644\u064a\u0648\u0645 \u062f\u0647.'))+'</div>'+_extra;return}
-    box.innerHTML=rows.map(function(s){
+    var IVP=window.__ivPage||80;if(window.__ivKey!==d+q+cSel){window.__ivKey=d+q+cSel;IVP=80}var shown=rows.slice(0,IVP);window.__ivPage=IVP;box.innerHTML=shown.map(function(s){
       var dd=new Date(s.ts);
       var meta=[pad(dd.getHours())+":"+pad(dd.getMinutes())];
       if(s.bn)meta.push(esc(s.bn));
@@ -862,7 +862,8 @@ function invRender(){
       if(s.void)meta.push("\u0645\u0644\u063a\u0627\u0629");
       var n=0;(s.items||[]).forEach(function(l){n+=Math.abs(l.q||0)});
       return '<div class="ivr'+(s.void?" void":"")+'" data-s="'+s.id+'"><div class="m"><b>\u0641\u0627\u062a\u0648\u0631\u0629 '+dn(s)+'</b><small>'+meta.join(" \u00b7 ")+' \u00b7 '+n+' \u0642\u0637\u0639\u0629</small></div><div class="pr">'+fmt(s.total)+' \u062c</div></div>'
-    }).join("");
+    }).join("")+(rows.length>shown.length?'<div class="acts" style="margin-top:8px"><button id="ivMore" class="gold">شوف باقي الفواتير ('+(rows.length-shown.length)+')</button></div>':"");
+    var _mb=document.getElementById("ivMore");if(_mb)_mb.onclick=function(){window.__ivPage=(window.__ivPage||80)+80;invRender()};
   }).catch(function(e){var box=document.getElementById("ivList");if(box)box.innerHTML='<div class="empty">'+esc(String((e&&e.message)||e))+'</div>'});
 }
 function invOpen(id){
@@ -1486,9 +1487,9 @@ if($("#dCloseBtn"))$("#dCloseBtn").onclick=function(){var c=parseFloat($("#dCash
 if($("#dReopen"))$("#dReopen").onclick=function(){if(!isOwner()){toast("للمالك بس");return}var rr=drwRec(day);if(!rr)return;rr.close=null;drwSet(rr);drawerRender(d)}};
 function report(){var k=repDay;$("#dIn").value=k;
 Promise.all([salesByDay(k,k),salesByDay(monthRange(k)[0],monthRange(k)[1]),salesByDay(shift(dayKey(),-45),dayKey())]).then(function(r){r[0]=(function(a2){var m2={};(a2||[]).forEach(function(x){var k=x.no||x.id;if(k==null)return;if(!m2[k]||(x.u||0)>(m2[k].u||0))m2[k]=x});return Object.keys(m2).map(function(k){return m2[k]}).filter(function(x){return !x.rev})})(r[0]);var d=r[0].sort(function(a,b){return b.ts-a.ts}),a=sums(d),m=sums(r[1]);
-$("#rTot").textContent=fmt(dayNums(d).net)+" ج";$("#rCnt").textContent=a.c;$("#rVoid").textContent=fmt(a.r)+" ج";if($("#rExp"))$("#rExp").textContent=fmt(expSum(k,"all"))+" ج";$("#rMon").textContent=fmt(m.t)+" ج";sV.set(d);pmRender(d,r[1]);drawerRender(d);
+$("#rTot").textContent=fmt(dayNums(d).net)+" ج";$("#rCnt").textContent=a.c;$("#rVoid").textContent=fmt(a.r)+" ج";if($("#rExp"))$("#rExp").textContent=fmt(expSum(k,"all"))+" ج";$("#rMon").textContent=fmt(dayNums(r[1]).net)+" ج";sV.set(d);pmRender(d,r[1]);drawerRender(d);
 var g={};r[2].forEach(function(s){(g[s.day]=g[s.day]||[]).push(s)});var ks=Object.keys(g).sort().reverse().slice(0,30);
-$("#days").innerHTML=ks.map(function(x){var z=sums(g[x]);return '<div class="dy'+(x===k?" on":"")+'" data-d="'+x+'"><span>'+dname(x)+'<br><small>'+z.c+' فاتورة</small></span><b>'+fmt(z.t)+' ج</b></div>'}).join("")||'<div class="empty">مفيش أيام سابقة لسه</div>'});rpBuild()}
+$("#days").innerHTML=ks.map(function(x){var z=sums(g[x]),zn=dayNums(g[x]);return '<div class="dy'+(x===k?" on":"")+'" data-d="'+x+'"><span>'+dname(x)+'<br><small>'+z.c+' فاتورة</small></span><b>'+fmt(zn.net)+' ج</b></div>'}).join("")||'<div class="empty">مفيش أيام سابقة لسه</div>'});rpBuild()}
 function shift(k,n){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+n);return dayKey(d)}
 function dname(k){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString("ar-EG",{weekday:"long"})+" "+p[2]+"/"+p[1]+"/"+p[0]}
 function drawSale(s,pos){var n=0;s.items.forEach(function(l){n+=Math.abs(l.q)});var d=new Date(s.ts);return '<div class="row'+(s.void?" void":"")+(s.ret?" ret":"")+'" data-id="'+s.id+'" style="'+pos+'"><div class="m"><b>'+(s.ret?(s.mode==="exchange"?"استبدال ":"مرتجع "):"فاتورة ")+dn(s)+(s.void?" (مرتجع)":"")+'</b><small>'+(s.bn?esc(s.bn)+' · ':'')+pad(d.getHours())+":"+pad(d.getMinutes())+" · "+n+' قطعة'+(s.pm&&s.pm!=="cash"?" · "+PMN[s.pm]:"")+(s.cr?" · رصيد":"")+(s.dbt?" · آجل "+esc(s.cn||""):"")+'</small></div><div class="pr">'+fmt(s.total)+' ج</div></div>'}
@@ -1569,7 +1570,7 @@ function nsPut(st,v){ns=true;try{return tx(st,"readwrite",function(t){t.objectSt
 function nsDel(st,k){ns=true;try{return tx(st,"readwrite",function(t){t.objectStore(st).delete(k)})}finally{ns=false}}
 var _tokP=null;
 
-/* ==== 2026.12.07.199: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
+/* ==== 2026.12.07.203: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
 async function autoLogin(){try{var c=await credGet();if(!c)return null;var e=await fetch(SB+"/rest/v1/rpc/login_email",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+SK,"Content-Type":"application/json"},body:JSON.stringify({p_name:c.n})});if(!e.ok)return null;var em=await e.json();if(!em)return null;var r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:c.p})});if(!r.ok)return null;var j=await r.json();AT=j.access_token;AX=Date.now()+(j.expires_in||3600)*1000;if(j.refresh_token)S.rt=j.refresh_token;delete S.needLogin;S.lastErr="";sSave();try{logIt("مزامنة","دخول تلقائي — رجعت الجلسة")}catch(_){}return AT}catch(e){return null}}
 try{window.credSet=credSet;window.credGet=credGet;window.credClear=credClear;window.autoLogin=autoLogin;window.reauthNow=reauthNow;window.unsentN=unsentN;window.credState=function(){return localStorage.getItem("jp-cred")?"saved":"none"}}catch(_){}
 async function unsentN(){try{var a=await getAll("sales");return a.filter(function(x){return (x.u||0)>(S.pu||0)}).length}catch(e){return -1}}
@@ -2062,7 +2063,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.199";
+var APP_VER="2026.12.07.203";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
