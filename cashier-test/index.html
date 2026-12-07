@@ -1905,6 +1905,7 @@ _printed=Math.round(_printed*100)/100;
 var _gap=Math.round((b-_printed)*100)/100;
 var _foot='<div class="st" style="margin-top:6px"><small>مجموع الحركة (مجموع الصفوف اللي فوق)</small><b>'+fmt(_printed)+' ج</b></div>';
 if(Math.abs(_gap)>=0.01){_foot+='<div class="empty">فرق '+fmt(_gap)+' ج بين مجموع الصفوف والمتبقي على العميل — الدفعات والأرصدة في البلوكات اللي تحت</div>'}
+var _paySum=0;py.forEach(function(p){_paySum+=(+p.amt||0)});_paySum=Math.round(_paySum*100)/100;
 var _xcBlk=_xco.length?('<h4>أرصدة مرتجعة له</h4><div class="lkl">'+_xco.map(function(x){return '<div class="mv vd"><span>رصيد مرتجع · فاتورة '+esc(x.of||"")+'</span><span>'+fdt(x.ts)+'</span><span></span><b>−'+fmt(x.amt)+' ج</b></div>'}).join("")+'</div><div class="empty">فلوس للمحل عنده — منفصلة عن المتبقي اللي فوق، ومش داخلة في مجموع الحركة.</div>'):'';
 var _payBlk='<h4>الدفعات المسجلة</h4><div class="lkl" id="cPay">'+(py.map(function(p){return '<div class="mv vd" data-p="'+esc(p.key)+'"><span>دفعة · '+(PMN[p.pm]||"")+'</span><span>'+fdt(p.ts)+'</span><span>'+(isOwner()?'<button class="ghost pdel" data-pk="'+esc(p.key)+'" style="padding:2px 8px;font-size:12px">حذف</button>':"")+'</span><b>−'+fmt(p.amt)+'</b></div>'}).join("")||'<div class="empty">مفيش دفعات.</div>')+'</div><div class="empty">مجموع الدفعات '+fmt(_paySum)+' ج — مخصومة جوه آجل الفواتير فوق، مش بتتحسب تاني في المجموع.</div>';
 if(_xco.length){ev=ev.concat(_xco.map(function(x){return {ts:x.ts||0,h:'<div class="mv vd"><span>رصيد مرتجع له · فاتورة '+esc(x.of||'')+'</span><span>'+fdt(x.ts)+'</span><span></span><b>−'+fmt(x.amt)+' ج</b></div>'}})).sort(function(x,y){return (y.ts||0)-(x.ts||0)})}
@@ -2136,7 +2137,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.267";
+var APP_VER="2026.12.07.268";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
