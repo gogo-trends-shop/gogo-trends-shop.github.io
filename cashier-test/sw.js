@@ -1,8 +1,58 @@
-var V="jojo-pos-v29",A=["./","index.html","ph1.js","ph2.js","ph3.js","ph4.js","ph5.js","ph6.js","ph7.js","ph8.js","icon.svg","manifest.webmanifest"];
-self.addEventListener("install",function(e){e.waitUntil(caches.open(V).then(function(c){return Promise.all(A.map(function(u){return fetch(new Request(u,{cache:"reload"})).then(function(r){if(r.ok)return c.put(u,r)})}))}).then(function(){return self.skipWaiting()}))});
-self.addEventListener("activate",function(e){e.waitUntil(caches.keys().then(function(k){var old=k.some(function(x){return x!==V});return Promise.all(k.filter(function(x){return x!==V}).map(function(x){return caches.delete(x)})).then(function(){return self.clients.claim()}).then(function(){if(old)return self.clients.matchAll({type:"window"}).then(function(cs){cs.forEach(function(c){try{c.navigate(c.url)}catch(x){}})})})}))});
-function net(r){return Promise.race([fetch(r,{cache:"no-store"}),new Promise(function(_,j){setTimeout(j,3000)})])}
-self.addEventListener("fetch",function(e){var q=e.request;if(q.method!=="GET")return;var u=new URL(q.url);if(u.origin!==location.origin)return;
-if(/ver\.json$/.test(u.pathname)){e.respondWith(net(q));return}
-if(q.mode==="navigate"||/\/(index\.html)?$/.test(u.pathname)){e.respondWith(net(q).then(function(r){if(r&&r.ok){var c=r.clone();caches.open(V).then(function(x){x.put("index.html",c)})}return r}).catch(function(){return caches.match("index.html").then(function(m){return m||caches.match("./")})}));return}
-e.respondWith(caches.match(q,{ignoreSearch:true}).then(function(m){var n=fetch(q).then(function(r){if(r&&r.ok){var c=r.clone();caches.open(V).then(function(x){x.put(q,c)})}return r}).catch(function(){return m});return m||n}))});
+/* GOGO Cashier — offline app shell.
+   Rules: the shell is cached under a cache name tied to the app version; a new
+   version is picked up on the next open when online (navigation is network-first,
+   the cache is only a fallback); a new worker never takes over a page that is
+   already open (no skipWaiting, no forced reload), so a sale in progress is never
+   interrupted; any cache failure is swallowed so the network path still works. */
+var VER="2026.12.07.198";
+var C="gogo-"+VER;
+var SHELL=["./","index.html","manifest.webmanifest","icon.svg"];
+self.addEventListener("install",function(e){
+  e.waitUntil(caches.open(C).then(function(c){
+    return Promise.all(SHELL.map(function(u){
+      return fetch(new Request(u,{cache:"reload"})).then(function(r){if(r&&r.ok)return c.put(u,r)}).catch(function(){});
+    }));
+  }).catch(function(){}));
+});
+self.addEventListener("activate",function(e){
+  e.waitUntil(caches.keys().then(function(ks){
+    return Promise.all(ks.filter(function(k){return (k.indexOf("gogo-")===0||k==="jojo-pos-v28")&&k!==C}).map(function(k){return caches.delete(k)}));
+  }).catch(function(){}).then(function(){try{return self.clients.claim()}catch(x){}}).catch(function(){}));
+});
+self.addEventListener("fetch",function(e){
+  var q=e.request;
+  if(q.method!=="GET")return;
+  var u;
+  try{u=new URL(q.url)}catch(x){return}
+  if(u.origin!==location.origin)return;
+  var nav=(q.mode==="navigate")||/\/(index\.html)?$/.test(u.pathname);
+  if(nav){
+    e.respondWith((function(){
+      var net=Promise.race([fetch(q,{cache:"no-store"}),new Promise(function(_,j){setTimeout(j,3500)})]);
+      return net.then(function(r){
+        if(r&&r.ok){try{caches.open(C).then(function(c){c.put("index.html",r.clone())}).catch(function(){})}catch(x){}}
+        return r;
+      }).catch(function(){
+        return caches.match("index.html",{ignoreSearch:true}).then(function(m){
+          if(m)return m;
+          return caches.match("./").then(function(m2){
+            if(m2)return m2;
+            return new Response("<!doctype html><meta charset=utf-8><div style=\"font:700 18px Tahoma;padding:24px;direction:rtl\">البرنامج مش محمّل على الجهاز ده. اتصل بالنت وافتحه مرة واحدة.</div>",{status:503,headers:{"Content-Type":"text/html;charset=utf-8"}});
+          });
+        }).catch(function(){
+          return new Response("offline",{status:503,headers:{"Content-Type":"text/plain;charset=utf-8"}});
+        });
+      });
+    })());
+    return;
+  }
+  e.respondWith((function(){
+    return caches.match(q,{ignoreSearch:true}).then(function(m){
+      if(m)return m;
+      return fetch(q).then(function(r){
+        if(r&&r.ok){try{caches.open(C).then(function(c){c.put(q,r.clone())}).catch(function(){})}catch(x){}}
+        return r;
+      });
+    }).catch(function(){return fetch(q)});
+  })());
+});
