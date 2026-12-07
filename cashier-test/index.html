@@ -296,7 +296,7 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
 <script>/* تسجيل ملف الأوفلاين: لازم يشتغل من أول زيارة، حتى قبل الدخول */
 if("serviceWorker" in navigator){var __swReg=function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}};if(document.readyState==="complete")__swReg();else window.addEventListener("load",__swReg)}</script>
 <script>
-/* ==== 2026.12.07.241: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
+/* ==== 2026.12.07.242: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
 function _kdb(){return new Promise(function(res,rej){var r=indexedDB.open("jojo-key",1);r.onupgradeneeded=function(){try{r.result.createObjectStore("k")}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 var _kp=null;
 function _kkey(){if(_kp)return _kp;_kp=(async function(){try{var d=await _kdb();var got=await new Promise(function(res){try{var t=d.transaction("k","readonly");var g=t.objectStore("k").get("mk");g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)}}catch(e){res(null)}});if(got)return got;var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await new Promise(function(res){try{var t=d.transaction("k","readwrite");t.objectStore("k").put(k,"mk");t.oncomplete=function(){res(1)};t.onerror=function(){res(1)}}catch(e){res(1)}});return k}catch(e){_kp=null;throw e}})();return _kp}
@@ -1518,7 +1518,7 @@ function shift(k,n){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+n);return 
 function dname(k){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString("ar-EG",{weekday:"long"})+" "+p[2]+"/"+p[1]+"/"+p[0]}
 function drawSale(s,pos){var n=0;s.items.forEach(function(l){n+=Math.abs(l.q)});var d=new Date(s.ts);return '<div class="row'+(s.void?" void":"")+(s.ret?" ret":"")+'" data-id="'+s.id+'" style="'+pos+'"><div class="m"><b>'+(s.ret?(s.mode==="exchange"?"استبدال ":"مرتجع "):"فاتورة ")+dn(s)+(s.void?" (مرتجع)":"")+'</b><small>'+(s.bn?esc(s.bn)+' · ':'')+pad(d.getHours())+":"+pad(d.getMinutes())+" · "+n+' قطعة'+(s.pm&&s.pm!=="cash"?" · "+PMN[s.pm]:"")+(s.cr?" · رصيد":"")+(s.dbt?" · آجل "+esc(s.cn||""):"")+'</small></div><div class="pr">'+fmt(s.total)+' ج</div></div>'}
 function dayNums(rows){rows=countedRows(rows);var gross=0,ret=0,short=0,dbt=0,paidc=0;(rows||[]).forEach(function(s){if(s.void)return;if(s.ret){ret+=Math.abs(s.total||0);short-=(s.dbr||0);return}gross+=(s.total||0);short+=(s.short||0);dbt+=(s.dbt||0);var _n2=(s.total||0)-(s.dbt||0);paidc+=(s.paid!=null&&s.paid>0&&s.paid<_n2)?s.paid:_n2});gross=Math.round(gross*100)/100;ret=Math.round(ret*100)/100;short=Math.round(Math.max(0,short)*100)/100;dbt=Math.round(dbt*100)/100;var net=Math.round((gross-ret)*100)/100;return{gross:gross,ret:ret,net:net,short:short,dbt:dbt,collected:Math.round((paidc-ret)*100)/100}}
-function todayTotal(){var k=dayKey();return salesByDay(k,k).then(function(a){var q=dayNums(a);var el=$("#today");el.innerHTML='<span class="tv">اليوم: '+fmt(q.net)+' ج</span>'+(q.short>0?'<span class="sh"> · ناقص '+fmt(q.short)+' ج</span>':'');el.title="صافي المبيعات "+fmt(q.net)+" ج · المفوتر "+fmt(q.gross)+" ج · مرتجع "+fmt(q.ret)+" ج · آجل "+fmt(q.dbt)+" ج · ناقص كاش "+fmt(q.short)+" ج · المحصّل "+fmt(q.collected)+" ج"})}
+function todayTotal(){var k=dayKey();return salesByDay(k,k).then(function(a){var q=dayNums(a);var el=$("#today");el.innerHTML='<span class="tv">اليوم: '+fmt(q.net)+' ج</span>'+(q.short>0?'<span class="sh"> · ناقص صافي '+fmt(q.short)+' ج</span>':'');el.title="صافي المبيعات "+fmt(q.net)+" ج · المفوتر "+fmt(q.gross)+" ج · مرتجع "+fmt(q.ret)+" ج · آجل "+fmt(q.dbt)+" ج · ناقص صافي "+fmt(q.short)+" ج · المحصّل "+fmt(q.collected)+" ج"})}
 function refreshAll(){todayTotal();if($("#rep").classList.contains("on"))report();else if($("#more").classList.contains("on"))more()}
 /* ---------- products ---------- */
 /* ---------- barcode labels ---------- */
@@ -1594,7 +1594,7 @@ function nsPut(st,v){ns=true;try{return tx(st,"readwrite",function(t){t.objectSt
 function nsDel(st,k){ns=true;try{return tx(st,"readwrite",function(t){t.objectStore(st).delete(k)})}finally{ns=false}}
 var _tokP=null;
 
-/* ==== 2026.12.07.241: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
+/* ==== 2026.12.07.242: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
 async function autoLogin(){try{var c=await credGet();if(!c)return null;var e=await fetch(SB+"/rest/v1/rpc/login_email",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+SK,"Content-Type":"application/json"},body:JSON.stringify({p_name:c.n})});if(!e.ok)return null;var em=await e.json();if(!em)return null;var r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:c.p})});if(!r.ok)return null;var j=await r.json();AT=j.access_token;AX=Date.now()+(j.expires_in||3600)*1000;if(j.refresh_token)S.rt=j.refresh_token;delete S.needLogin;S.lastErr="";sSave();try{logIt("مزامنة","دخول تلقائي — رجعت الجلسة")}catch(_){}return AT}catch(e){return null}}
 try{window.credSet=credSet;window.credGet=credGet;window.credClear=credClear;window.autoLogin=autoLogin;window.reauthNow=reauthNow;window.unsentN=unsentN;window.credState=function(){return localStorage.getItem("jp-cred")?"saved":"none"}}catch(_){}
 async function unsentN(){try{var a=await getAll("sales");return a.filter(function(x){return (x.u||0)>(S.pu||0)}).length}catch(e){return -1}}
@@ -1729,7 +1729,7 @@ sd=Math.round(sd*100)/100;sm=Math.round(sm*100)/100;
 h+='</tbody><tfoot><tr style="border-top:1px solid #e2c9ce;font-weight:800"><td style="text-align:right;padding:6px 2px">مبيعات (قبل المرتجع)</td><td style="text-align:left;padding:6px 2px;direction:ltr">'+fmt(sd)+' ج</td><td style="text-align:left;padding:6px 2px;direction:ltr">'+fmt(sm)+' ج</td></tr></tfoot></table>';
 var netd=Math.round((sd+(a.ret||0))*100)/100,netm=Math.round((sm+(b.ret||0))*100)/100;
 var tail='<div class="sm" style="margin-top:6px;line-height:1.9;white-space:normal">مرتجع: اليوم '+fmt(Math.abs(a.ret||0))+' ج · الشهر '+fmt(Math.abs(b.ret||0))+' ج<br>صافي المبيعات: اليوم <b>'+fmt(netd)+' ج</b> · الشهر <b>'+fmt(netm)+' ج</b><br>المحصّل من البيع (من غير الافتتاحي والمصروفات): اليوم <b>'+fmt(Math.round((netd-(a.dbt||0)-(a.short||0))*100)/100)+' ج</b> · الشهر <b>'+fmt(Math.round((netm-(b.dbt||0)-(b.short||0))*100)/100)+' ج</b>';
-if(a.short||b.short)tail+='<br>ناقص كاش: اليوم <b style="color:#b3261e">'+fmt(a.short||0)+' ج</b> · الشهر '+fmt(b.short||0)+' ج';
+if(a.short||b.short)tail+='<br>ناقص كاش قبل خصم المرتجعات: اليوم <b style="color:#b3261e">'+fmt(a.short||0)+' ج</b> · الشهر '+fmt(b.short||0)+' ج';
 tail+='</div>';
 var cy=(LS.cpay||[]).filter(function(p){return p.day===dk}).reduce(function(x,p){return x+(+p.amt||0)},0);
 var cm=(LS.cpay||[]).filter(function(p){return p.day&&p.day.slice(0,7)===dk.slice(0,7)}).reduce(function(x,p){return x+(+p.amt||0)},0);
@@ -2089,7 +2089,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.241";
+var APP_VER="2026.12.07.242";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
