@@ -296,7 +296,7 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
 <script>/* تسجيل ملف الأوفلاين: لازم يشتغل من أول زيارة، حتى قبل الدخول */
 if("serviceWorker" in navigator){var __swReg=function(){try{navigator.serviceWorker.register("sw.js").catch(function(){})}catch(e){}};if(document.readyState==="complete")__swReg();else window.addEventListener("load",__swReg)}</script>
 <script>
-/* ==== 2026.12.07.232: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
+/* ==== 2026.12.07.233: مفاتيح استرجاع الجلسة (متاحة قبل الدخول وبعده) ==== */
 function _kdb(){return new Promise(function(res,rej){var r=indexedDB.open("jojo-key",1);r.onupgradeneeded=function(){try{r.result.createObjectStore("k")}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 var _kp=null;
 function _kkey(){if(_kp)return _kp;_kp=(async function(){try{var d=await _kdb();var got=await new Promise(function(res){try{var t=d.transaction("k","readonly");var g=t.objectStore("k").get("mk");g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)}}catch(e){res(null)}});if(got)return got;var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await new Promise(function(res){try{var t=d.transaction("k","readwrite");t.objectStore("k").put(k,"mk");t.oncomplete=function(){res(1)};t.onerror=function(){res(1)}}catch(e){res(1)}});return k}catch(e){_kp=null;throw e}})();return _kp}
@@ -1592,7 +1592,7 @@ function nsPut(st,v){ns=true;try{return tx(st,"readwrite",function(t){t.objectSt
 function nsDel(st,k){ns=true;try{return tx(st,"readwrite",function(t){t.objectStore(st).delete(k)})}finally{ns=false}}
 var _tokP=null;
 
-/* ==== 2026.12.07.232: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
+/* ==== 2026.12.07.233: استرجاع الجلسة تلقائيًا (بيانات الدخول مشفرة على الجهاز) ==== */
 async function autoLogin(){try{var c=await credGet();if(!c)return null;var e=await fetch(SB+"/rest/v1/rpc/login_email",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+SK,"Content-Type":"application/json"},body:JSON.stringify({p_name:c.n})});if(!e.ok)return null;var em=await e.json();if(!em)return null;var r=await fetch(SB+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:SK,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:c.p})});if(!r.ok)return null;var j=await r.json();AT=j.access_token;AX=Date.now()+(j.expires_in||3600)*1000;if(j.refresh_token)S.rt=j.refresh_token;delete S.needLogin;S.lastErr="";sSave();try{logIt("مزامنة","دخول تلقائي — رجعت الجلسة")}catch(_){}return AT}catch(e){return null}}
 try{window.credSet=credSet;window.credGet=credGet;window.credClear=credClear;window.autoLogin=autoLogin;window.reauthNow=reauthNow;window.unsentN=unsentN;window.credState=function(){return localStorage.getItem("jp-cred")?"saved":"none"}}catch(_){}
 async function unsentN(){try{var a=await getAll("sales");return a.filter(function(x){return (x.u||0)>(S.pu||0)}).length}catch(e){return -1}}
@@ -2086,7 +2086,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.232";
+var APP_VER="2026.12.07.233";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
@@ -2139,30 +2139,34 @@ window.gogoCheckUpdate=check;
 /* ---- silent self-update: no prompt, switches only at a safe moment ---- */
 var __pendV="",__updBusy=false,__lastTouch=Date.now();
 function _updPend(){try{return __pendV||localStorage.getItem("jp-pendv")||""}catch(e){return __pendV||""}}
+var __updD={at:0,fetchAt:0,feed:"",pend:"",safe:null,why:"",err:"",applied:""};
+function updTm(t){try{if(!t)return "-";var x=new Date(t);return pad(x.getHours())+":"+pad(x.getMinutes())+":"+pad(x.getSeconds())}catch(e){return "-"}}
+function updDbg(){try{var e=document.getElementById("updDbg");if(!e){e=document.createElement("div");e.id="updDbg";e.style.cssText="position:fixed;bottom:0;left:0;right:0;z-index:99997;background:#101010;color:#7CFF9B;font:11px/1.6 monospace;padding:6px 8px;direction:ltr;text-align:left;white-space:pre-wrap;max-height:42%;overflow:auto";document.body.appendChild(e)}var d=__updD;e.textContent="UPD "+APP_VER+"\nfeed:"+(d.feed||"?")+"  at:"+updTm(d.fetchAt)+"\npend:"+(d.pend||"-")+"  safe:"+(d.safe===null?"?":d.safe)+"\nwhy:"+(d.why||"-")+"\nerr:"+(d.err||"-")+"\napply:"+(d.applied||"-")+"\nlast:"+updTm(d.at)}catch(e){}}
 function updSafe(){
   try{
-    if(document.body.classList.contains("rpp"))return false;
-    if(typeof busy!=="undefined"&&busy)return false;
-    if(typeof pend!=="undefined"&&pend>0)return false;
-    var _mk=document.getElementById("mask");if(_mk&&_mk.classList.contains("on"))return false;
-    if((Date.now()-__lastTouch)<30000)return false;
-    if(typeof cart!=="undefined"&&cart&&cart.length)return false;
-    if(document.getElementById("jpl")&&getComputedStyle(document.getElementById("jpl")).display!=="none")return false;
+    if(document.body.classList.contains("rpp")){__updD.safe=false;__updD.why="receipt open (rpp)";return false}
+    if(typeof busy!=="undefined"&&busy){__updD.safe=false;__updD.why="busy (sync/save)";return false}
+    if(typeof pend!=="undefined"&&pend>0){__updD.safe=false;__updD.why="pending writes "+pend;return false}
+    var _mk=document.getElementById("mask");if(_mk&&_mk.classList.contains("on")){__updD.safe=false;__updD.why="dialog/mask open";return false}
+    if((Date.now()-__lastTouch)<30000){__updD.safe=false;__updD.why="touched "+(Math.round((Date.now()-__lastTouch)/1000))+"s ago (<30s)";return false}
+    if(typeof cart!=="undefined"&&cart&&cart.length){__updD.safe=false;__updD.why="cart has "+cart.length+" line(s)";return false}
+    if(document.getElementById("jpl")&&getComputedStyle(document.getElementById("jpl")).display!=="none"){__updD.safe=false;__updD.why="login screen open";return false}
     var a=document.activeElement;
-    if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName))return false;
+    if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){__updD.safe=false;__updD.why="focus in "+a.tagName;return false}
+    __updD.safe=true;__updD.why="";
     return true;
   }catch(e){return false}
 }
 function updHard(){try{if(!window.caches)return Promise.resolve();return caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}).then(function(){try{return navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations():[]}catch(e){return[]}}).then(function(r){return Promise.all((r||[]).map(function(x){try{return x.unregister()}catch(e){}}))}).catch(function(){})}catch(e){return Promise.resolve()}}
 function updBanner(txt,keep){try{var b=document.getElementById("updBn");if(!b){b=document.createElement("div");b.id="updBn";b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99996;background:#1c7a4a;color:#fff;padding:9px 12px;font-size:13px;font-weight:800;text-align:center;direction:rtl";document.body.appendChild(b)}b.textContent=txt;if(!keep&&!txt){b.parentNode.removeChild(b)}}catch(e){}}
 function updApply(){
-  var v=_updPend();if(!v)return;
-  if(cmp(v,APP_VER)<=0){try{localStorage.removeItem("jp-pendv")}catch(e){}__pendV="";updBanner("");return}
+  var v=_updPend();__updD.pend=v||"";if(!v){__updD.applied="no pending version";updDbg();return}
+  if(cmp(v,APP_VER)<=0){__updD.applied="pending "+v+" <= current "+APP_VER;try{localStorage.removeItem("jp-pendv")}catch(e){}__pendV="";updBanner("");updDbg();return}
   var t=0;try{t=+localStorage.getItem("jp-updts")||0}catch(e){}
-  if(Date.now()-t<90000)return;
-  if(window.__updGo)return;
-  if(!updSafe()){updBanner("نسخة جديدة ("+v+") جاهزة — هيتحدّث أول ما تقفل الفاتورة أو تخلص اللي في إيدك");return}
-  window.__updGo=1;
+  if(Date.now()-t<90000){__updD.applied="cooldown "+Math.round((90000-(Date.now()-t))/1000)+"s left";updDbg();return}
+  if(window.__updGo){__updD.applied="countdown already running";updDbg();return}
+  if(!updSafe()){__updD.applied="blocked by guard: "+__updD.why;updBanner("نسخة جديدة ("+v+") جاهزة — هيتحدّث أول ما تقفل الفاتورة أو تخلص اللي في إيدك");updDbg();return}
+  window.__updGo=1;__updD.applied="countdown started for "+v;
   var n=10;
   updBanner("نسخة جديدة ("+v+") — هيحدّث نفسه خلال "+n+" ثانية");
   var iv=setInterval(function(){
@@ -2219,10 +2223,11 @@ async function updCheck(){
     var tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}},8000);
     var r=await fetch(VER_URL+"?t="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined});
     clearTimeout(tm);
-    if(r&&r.ok){var j=await r.json();if(j&&j.v&&cmp(String(j.v),APP_VER)>0){__pendV=String(j.v);try{localStorage.setItem("jp-pendv",__pendV)}catch(e){}}if(j&&j.min){try{localStorage.setItem("jp-minv",String(j.min))}catch(e){}}try{verGate()}catch(e){}}
-  }catch(e){}
+    if(r&&r.ok){var j=await r.json();__updD.feed=j&&j.v?String(j.v):"(no v)";__updD.fetchAt=Date.now();__updD.err="";if(j&&j.v&&cmp(String(j.v),APP_VER)>0){__pendV=String(j.v);try{localStorage.setItem("jp-pendv",__pendV)}catch(e){}}if(j&&j.min){try{localStorage.setItem("jp-minv",String(j.min))}catch(e){}}try{verGate()}catch(e){}}
+  }catch(e){__updD.err=String((e&&e.message)||e).slice(0,60);__updD.fetchAt=Date.now()}
+  __updD.at=Date.now();__updD.pend=(typeof _updPend==="function"?(_updPend()||""):"");
   __updBusy=false;
-  updApply();
+  updApply();updDbg();
 }
 ["click","keydown","touchstart","input"].forEach(function(ev){document.addEventListener(ev,function(){__lastTouch=Date.now()},{passive:true})});
 setInterval(function(){updCheck()},45000);
@@ -2230,6 +2235,7 @@ setInterval(function(){updApply()},20000);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){__lastTouch=Date.now();updCheck()}});
 
 setTimeout(function(){updCheck()},5000);
+setInterval(function(){try{updDbg()}catch(e){}},5000);
 var ub=document.getElementById("upd");
 if(ub)ub.onclick=function(){
   ub.disabled=true;
