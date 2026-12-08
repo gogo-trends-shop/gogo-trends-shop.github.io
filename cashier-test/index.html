@@ -1248,8 +1248,19 @@ function keyPrompt(then){
    '<input id="kpPw" type="password" inputmode="text" placeholder="كلمة سر المالك" style="width:100%">'+
    '<div id="kpErr" style="color:#b3261e;font-size:13px;margin-top:8px;min-height:16px"></div>'+'<button id="kpGo" class="pri" style="margin-top:12px;width:100%">'+(SET&&SET.ek?'فتح':'إنشاء المفتاح')+'</button>'+
    '<p style="font-size:12.5px;line-height:1.7;opacity:.7;margin:10px 0 0">المفتاح بيفضل في الذاكرة بس، ومش بيتخزن على الجهاز.</p>'+
-   '<p style="margin:8px 0 0"><button id="kpRc" class="ghost" style="width:100%;padding:10px">نسيت كلمة السر — استرجاع بكود الورق</button></p>');
+   '<p style="margin:8px 0 0"><button id="kpRc" class="ghost" style="width:100%;padding:10px">نسيت كلمة السر — استرجاع بكود الورق</button></p>'+
+   (isOwner()?'<p style="margin:8px 0 0"><button id="kpNew" class="ghost" style="width:100%;padding:10px">كود جديد (يلغي الكود القديم)</button></p>':''));
   var _rb=document.getElementById("kpRc");if(_rb)_rb.onclick=function(){rcAsk()};
+  var _nb=document.getElementById("kpNew");if(_nb)_nb.onclick=async function(){
+    var _er=document.getElementById("kpErr");
+    if(!isOwner()){if(_er)_er.textContent="كود جديد للمالك بس";return}
+    var _pw=(document.getElementById("kpPw")||{}).value||"";
+    if(!_pw){if(_er)_er.textContent="اكتب كلمة السر الحالية الأول، وبعدين اضغط كود جديد";return}
+    if(!SET.ek){if(_er)_er.textContent="المفتاح لسه مااتعملش — اعمل المفتاح الأول";return}
+    _nb.disabled=true;
+    try{await openWith(_pw,SET.ek)}catch(_oe){_nb.disabled=false;if(_er)_er.textContent="كلمة السر مش مطابقة للمفتاح — جرّب تاني";return}
+    try{var _rcn=await rcMake();window.__rcPending=_rcn.ekr;rcShow(_rcn.code)}catch(_e2){_nb.disabled=false;if(_er)_er.textContent="مش قادر أولّد كود — جرّب تاني"}
+  };
   var b=document.getElementById("kpGo");if(!b)return;
   b.onclick=async function(){
     function _kp(t){var e=document.getElementById("kpErr");if(e)e.textContent=t;try{toast(t)}catch(_){}}
@@ -2401,7 +2412,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.377";
+var APP_VER="2026.12.07.378";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
