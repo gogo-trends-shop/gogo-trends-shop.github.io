@@ -1281,7 +1281,7 @@ function keyPrompt(then){
         if(!_fp){var _er=document.getElementById("kpErr");if(_er)_er.textContent="كلمة السر مش مطابقة للمفتاح — جرّب تاني";b.disabled=false;return}
         if(!SET.ek.fp)SET.ek.fp=_fp}
       closeM();S.cur="";sSave();
-      if(!SET.ekr)rcAutoOffer();
+      /* auto-offer removed: code shown only on demand */
       try{if(typeof then==="function")then()}catch(_t){}
       (async function(){var _mg=null;try{_mg=await migClean()}catch(e){try{logIt("تأمين","فشل: "+String((e&&e.message)||e))}catch(_){};toast("المفتاح اتفتح — والتأمين هيكمل لوحده لما المزامنة تشتغل");return}try{await sync()}catch(_){}if(_mg)setTimeout(function(){migReport(_mg)},600)})();
     }catch(e){
@@ -2008,7 +2008,7 @@ if(cy||cm)tail+='<div class="sm" style="margin-top:4px;white-space:normal">مد�
 var P=$("#pmx");P.style.display="block";P.style.gridTemplateColumns="none";P.innerHTML=h+tail}
 /* ---------- customer accounts: name, balance owed, payments ---------- */
 var LS={cust:[],cpay:[],xc:[],drawer:[],exp:[],sup:[],pur:[],spay:[],log:[],adj:[],wh:[],tr:[],emp:[],sal:[],ptn:[]};["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal","ptn"].forEach(function(k){try{LS[k]=JSON.parse(localStorage.getItem("jpt-"+k)||"[]")}catch(e){}});
-function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});localStorage.setItem("jpt-"+k,JSON.stringify(LS[k]));try{setMeta("bak-"+k,LS[k])}catch(e){};if(!q)dirty()}
+function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});try{localStorage.setItem("jpt-"+k,JSON.stringify(LS[k]))}catch(e){window.__lsFail=(window.__lsFail||0)+1;window.__lsFailKey=k;if(k!=="log"){try{logIt("تخزين","فشل حفظ "+k+" محليًا")}catch(_){}}return false}try{setMeta("bak-"+k,LS[k])}catch(e){};if(!q)dirty();return true}
 function custRef(c){var x=(c&&c.key)?LS.cust.filter(function(y){return y.key===c.key})[0]:null;return x||c}
 function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,5)}
 
@@ -2431,7 +2431,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.386";
+var APP_VER="2026.12.07.388";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
