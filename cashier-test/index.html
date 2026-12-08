@@ -2433,7 +2433,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.408";
+var APP_VER="2026.12.07.409";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
@@ -2636,8 +2636,16 @@ setTimeout(watch,600);
 <style>
 #lkBtn,#ivGo,#ivGo2,#xrGo2{display:none!important}
 .qbtns button.hdb{display:none!important}
-#chips{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:6px;padding-bottom:4px}
+@media (min-width:700px){
+#chips{display:none!important}
+#catg{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:6px;padding-bottom:4px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent 100%)}
+#catg>*{flex:0 0 auto}
+#catBtn{display:inline-block!important}
+}
+@media (max-width:699px){
+#chips{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:6px;padding-bottom:4px;scrollbar-width:thin;-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent 100%)}
 #chips>*{flex:0 0 auto}
+}
 details.adv{margin:10px 0;border:1px solid rgba(0,0,0,.14);border-radius:10px;padding:6px 10px;background:rgba(0,0,0,.03)}
 details.adv>summary{cursor:pointer;font-weight:700;font-size:14px;padding:4px 0}
 details.adv .acts{margin-top:6px}
