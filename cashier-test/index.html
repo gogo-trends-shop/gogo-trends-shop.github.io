@@ -1303,7 +1303,7 @@ function rcShow(code){
    '<div class="acts"><button id="rcSave" class="pri" disabled>حفظ</button></div>');
   var c=document.getElementById("rcOk"),b=document.getElementById("rcSave");
   if(c)c.onchange=function(){b.disabled=!c.checked};
-  if(b)b.onclick=async function(){b.disabled=true;try{SET.ekr=window.__rcPending;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now());window.__rcPending=null;closeM();toast("اتحفظ كود الاسترجاع")}catch(e){b.disabled=false;toast("مش قادر أحفظ — جرّب تاني")}};
+  if(b)b.onclick=async function(){b.disabled=true;try{SET.ekr=window.__rcPending;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now());window.__rcPending=null;closeM();try{dirty()}catch(_e){};toast("اتحفظ كود الاسترجاع")}catch(e){b.disabled=false;toast("مش قادر أحفظ — جرّب تاني")}};
 }
 function rcAutoOffer(){
   if(window.__rcOffered||SET.ekr)return;
@@ -1332,7 +1332,7 @@ function rcAsk(){
     try{await openWith(v,SET.ekr)}catch(e){b.disabled=false;if(er)er.textContent="الكود مش صح — راجع الورقة وجرب تاني";return}
     var np=await askTxt("اكتب كلمة سر جديدة للمفتاح (6 حروف أو أكتر)");
     if(!np||np.length<6){closeM();toast("المفتاح اتفتح — اكتب كلمة سر جديدة من شاشة فتح البيانات");return}
-    try{var ek=await wrapWith(np);ek.fp=await fpOf(DK);SET.ek=ek;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now())}catch(e){toast("المفتاح اتفتح بس الحفظ فشل");return}
+    try{var ek=await wrapWith(np);ek.fp=await fpOf(DK);SET.ek=ek;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now());try{dirty()}catch(_e){}}catch(e){toast("المفتاح اتفتح بس الحفظ فشل");return}
     closeM();toast("تم — المفتاح اتفتح وكلمة السر اتغيرت");try{logIt("تأمين","استرجاع بمفتاح الورق")}catch(_){}
   };
 }
@@ -2424,7 +2424,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.380";
+var APP_VER="2026.12.07.381";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
