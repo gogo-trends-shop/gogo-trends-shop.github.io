@@ -1806,12 +1806,15 @@ async function srvMissing(bt){
     if(!keys.length)return [];
     var t=await tok();
     var qs=keys.map(function(k){return '"'+k.replace(/"/g,'')+'"'}).join(",");
-    var r=await fetch(SB+"/rest/v1/docs?select=key&key=in.("+qs+")",{headers:{apikey:SK,Authorization:"Bearer "+t}});
+    var r=await fetch(SB+"/rest/v1/docs?select=key,u&key=in.("+qs+")",{headers:{apikey:SK,Authorization:"Bearer "+t}});
     if(!r||!r.ok)return null;
     var j=await r.json();
     if(!Array.isArray(j))return null;
-    var have={};j.forEach(function(x){have[x.key]=1});
-    return keys.filter(function(k){return !have[k]});
+    var have={};j.forEach(function(x){have[x.key]=x.u});
+    var want={};bt.slice(0,12).forEach(function(x){want[String(x.key)]=+x.u||0});
+    var bad=keys.filter(function(k){return have[k]===undefined||have[k]===null||(+have[k]||0)<(want[k]||0)});
+    if(bad.length){try{window.__srvStale=(window.__srvStale||0)+1;window.__srvStaleKeys=bad.slice(0,5).join("، ")}catch(_s){}}
+    return bad;
   }catch(e){return null}
 }
 async function push(){try{if(!localStorage.getItem("jpt-mig23")){localStorage.setItem("jpt-lpu","0");localStorage.setItem("jpt-mig23","1")}}catch(e){}var t0=Date.now(),items=[],mx=S.pu||0,i,s,p,all=await getAll("sales"),pl=await getAll("products"),tb=tombs(),k;
@@ -2425,7 +2428,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.384";
+var APP_VER="2026.12.07.385";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
