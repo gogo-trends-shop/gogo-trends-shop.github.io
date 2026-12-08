@@ -136,6 +136,7 @@ nav button:active{transform:none}nav button{opacity:.62}nav button.on{opacity:1}
 .st{border:3px solid var(--ink);border-radius:var(--r);background:#fff;padding:10px 12px;box-shadow:3px 3px 0 var(--ink)}
 .st small{display:block;color:var(--rose2)}
 .st b{font-size:26px;font-weight:900}
+@media(max-width:400px){.st b{font-size:21px}#rMon,#rTot,#ivSum{font-size:19px;white-space:nowrap}}
 .pmx .st{min-width:0}.pmx .st b{font-size:21px;word-break:break-word}.pmx .st small{font-size:11.5px}
 .st.hl{background:var(--rose);color:#fff}.st.hl small{color:var(--sand)}
 .dt{display:flex;gap:8px;align-items:center}
@@ -291,6 +292,7 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
 .rphint{font-size:11.5px;opacity:.8;margin:2px 0 6px;font-weight:700}
 .dt{flex-wrap:wrap}
 #arl_dIn{flex:1 1 100%;min-width:0;width:100%;white-space:normal;overflow-wrap:anywhere}
+[id^="arl_"]{flex:1 1 100%;min-width:0;width:100%;text-align:right;white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -426,7 +428,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <div class="stats">
         <div class="st hl"><small>صافي مبيعات اليوم</small><b id="rTot">0</b></div>
         <div class="st"><small>عدد البيعات</small><b id="rCnt">0</b></div>
-        <div class="st"><small>صافي مبيعات الشهر</small><b id="rMon">0</b></div>
+        <div class="st"><small>صافي مبيعات الشهر</small><b id="rMon" style="white-space:nowrap">0</b></div>
         <div class="st"><small>مرتجع اليوم</small><b id="rVoid">0</b></div><div class="st"><small>مصروفات اليوم</small><b id="rExp">0</b></div>
       </div>
       <h4>تقرير الأرباح</h4>
@@ -449,7 +451,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <div class="acts" style="margin-bottom:8px"><button id="ivToday" class="gold">النهاردة</button><button id="ivBack">رجوع</button></div>
       <input id="ivQ" type="search" placeholder="رقم الفاتورة" autocomplete="off" style="margin-bottom:8px">
       <div class="acts" style="margin-bottom:8px"><select id="ivCat" style="flex:1"><option value="">كل الأقسام</option></select><button id="ivSort" class="gold" data-asc="0">الأحدث الأول</button></div>
-      <div class="st" id="ivStats"><small>عدد الفواتير</small><b id="ivCnt" style="font-size:18px">0</b> <small style="display:inline">الإجمالي</small> <b id="ivSum" style="font-size:18px">0</b></div>
+      <div class="st" id="ivStats" style="display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px"><small>عدد الفواتير</small><b id="ivCnt" style="font-size:18px">0</b> <small style="display:inline">الإجمالي</small> <b id="ivSum" style="font-size:18px">0</b></div>
       <div id="ivList"></div>
     </div>
   </section>
@@ -2430,7 +2432,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.396";
+var APP_VER="2026.12.07.397";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
