@@ -1293,7 +1293,7 @@ function keyPrompt(then){
 function rcCode(){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",o="",b=crypto.getRandomValues(new Uint8Array(24));for(var i=0;i<24;i++)o+=A[b[i]%32];return o.slice(0,6)+"-"+o.slice(6,12)+"-"+o.slice(12,18)+"-"+o.slice(18,24)}
 function rcNorm(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
 async function wrapWith(pass){var raw=await crypto.subtle.exportKey("raw",DK);var salt=crypto.getRandomValues(new Uint8Array(16));var kek=await _kek(pass,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:await fpRaw(raw)}}
-async function openWith(pass,ek){var kek=await _kek(pass,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek.fp&&fp&&fp!==ek.fp)throw"wrongkey";DK=k;return fp}
+async function openWith(pass,ek){var kek=await _kek(pass,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek.fp&&fp&&fp!==ek.fp)throw"wrongkey";DK=k;return fp}
 async function rcMake(){var code=rcCode();var ekr=await wrapWith(rcNorm(code));return{code:code,ekr:ekr}}
 function rcShow(code){
   modal("كود استرجاع المفتاح",
@@ -2014,7 +2014,7 @@ async function fpRaw(raw){try{var h=await crypto.subtle.digest("SHA-256",raw);va
 async function fpOf(k){try{var raw=await crypto.subtle.exportKey("raw",k);return await fpRaw(raw)}catch(e){return null}}
 async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;var fp=await fpRaw(raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:fp}}
 
-async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;return fp}
+async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;return fp}
 async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
 async function decRec(x){if(!DK||!x||String(x).indexOf(".")<0)return null;try{var p=String(x).split(".");var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(p[0])},DK,_ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
 
@@ -2424,7 +2424,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.379";
+var APP_VER="2026.12.07.380";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
