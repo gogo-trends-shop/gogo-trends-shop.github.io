@@ -2195,7 +2195,7 @@ function copyCart(){return cart.map(function(l){return Object.assign({},l)})}
 function holdCur(){if(!cart.length){toast("الفاتورة فاضية");return}
 held.push(mkH());saveHeld();clearCart();toast("اتعلّقت. فاتورة جديدة جاهزة");vib()}
 function heldTot(h){var s=0,n=0;(h.cart||[]).forEach(function(l){s+=(l.q||0)*(l.price||0);n+=(l.q||0)});var d=parseFloat(h.disc)||0;return{t:Math.max(0,s-d),n:n}}
-function showHeld(){var h=held.slice().reverse().map(function(x){var t=heldTot(x),nm=(x.cart||[]).slice(0,2).map(function(l){return esc(l.name)}).join("، ")+(x.cart.length>2?" ...":"");
+function showHeld(){var h=held.slice().reverse().map(function(x){var t=heldTot(x),nm=(x.cart||[]).slice(0,2).map(function(l){return esc(l.name)}).join("، ")+((x.cart||[]).length>2?" ...":"");
 return '<div class="hrow"><div class="m"><b>'+fmt(t.t)+' ج <small>· '+fmt(t.n)+' قطعة</small></b><small>'+nm+'</small><small>'+fdt(x.ts)+'</small></div><button class="pri" data-r="'+x.k+'">فتح</button><button class="ghost" data-x="'+x.k+'">حذف</button></div>'}).join("");
 modal("الفواتير المعلّقة ("+held.length+")",(h||'<div class="empty">مفيش فواتير معلّقة.</div>')+'<div class="acts"><button id="hNew" class="gold">تعليق الفاتورة الحالية وفتح جديدة</button></div>');
 $("#hNew").onclick=function(){if(!cart.length){toast("الفاتورة الحالية فاضية");return}holdCur();showHeld()};
@@ -2358,7 +2358,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.369";
+var APP_VER="2026.12.07.370";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
