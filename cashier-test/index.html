@@ -1280,7 +1280,7 @@ function keyPrompt(then){
         if(!_fp){var _er=document.getElementById("kpErr");if(_er)_er.textContent="كلمة السر مش مطابقة للمفتاح — جرّب تاني";b.disabled=false;return}
         if(!SET.ek.fp)SET.ek.fp=_fp}
       closeM();S.cur="";sSave();
-      if(!SET.ekr){rcMake().then(function(_rc){window.__rcPending=_rc.ekr;rcShow(_rc.code)}).catch(function(){})}
+      if(!SET.ekr)rcAutoOffer();
       try{if(typeof then==="function")then()}catch(_t){}
       (async function(){var _mg=null;try{_mg=await migClean()}catch(e){try{logIt("تأمين","فشل: "+String((e&&e.message)||e))}catch(_){};toast("المفتاح اتفتح — والتأمين هيكمل لوحده لما المزامنة تشتغل");return}try{await sync()}catch(_){}if(_mg)setTimeout(function(){migReport(_mg)},600)})();
     }catch(e){
@@ -1304,6 +1304,18 @@ function rcShow(code){
   var c=document.getElementById("rcOk"),b=document.getElementById("rcSave");
   if(c)c.onchange=function(){b.disabled=!c.checked};
   if(b)b.onclick=async function(){b.disabled=true;try{SET.ekr=window.__rcPending;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now());window.__rcPending=null;closeM();toast("اتحفظ كود الاسترجاع")}catch(e){b.disabled=false;toast("مش قادر أحفظ — جرّب تاني")}};
+}
+function rcAutoOffer(){
+  if(window.__rcOffered||SET.ekr)return;
+  var n=0;
+  var t=setInterval(function(){
+    n++;
+    if(window.__rcOffered||SET.ekr){clearInterval(t);return}
+    var mk=document.getElementById("mask");
+    var busy=mk&&mk.classList.contains("on");
+    if(!busy){clearInterval(t);window.__rcOffered=1;rcMake().then(function(_rc){window.__rcPending=_rc.ekr;rcShow(_rc.code)}).catch(function(){})}
+    else if(n>60){clearInterval(t)}
+  },1200);
 }
 function rcAsk(){
   modal("استرجاع بمفتاح الورق",
@@ -2412,7 +2424,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.378";
+var APP_VER="2026.12.07.379";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
