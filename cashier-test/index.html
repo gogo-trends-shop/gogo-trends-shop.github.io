@@ -1616,7 +1616,7 @@ if($("#drwWhy"))$("#drwWhy").onclick=function(){var nn=drwNums(drwSales,day);var
 if($("#dOpenBtn"))$("#dOpenBtn").onclick=function(){var v=parseFloat($("#dOpen").value);if(isNaN(v)||v<0){toast("اكتب مبلغ صحيح");return}drwSet({day:day,open:v,openAt:Date.now(),openBy:(SESS&&SESS.name)||"",close:null});logIt("فتح الخزنة","الافتتاحي "+fmt(v)+" ج");drawerRender(d);toast("الخزنة اتفتحت")};
 if($("#dCloseBtn"))$("#dCloseBtn").onclick=async function(){var _ce=$("#dCash"),_we=$("#dWal");if(!_ce){toast("خانة النقدي المعدود مش موجودة — اقفل الشاشة وافتحها تاني");return}var c=parseFloat(_ce.value),ww=parseFloat((_we||{}).value);if(isNaN(c)){toast("اكتب النقدي المعدود الأول");try{_ce.focus()}catch(_){}return}var rr=drwRec(day);if(!rr)return;
 var _un=(+S.unsentN||0)+(+S.pend||0)+((typeof pend!=="undefined"&&+pend>0)?+pend:0);if(_un>0&&!(await askUI("فيه "+_un+" صف لسه مش مرفوع (النت واقف) — لو قفلت اليوم هيتقفل بالأرقام اللي على الجهاز، والرفع هيكمل لوحده لما النت يرجع.\nتأكيد؟")))return;
-var _hd=0;try{var _hj=JSON.parse(localStorage.getItem("jpt-held")||"[]")||[];_hd=_hj.filter(function(x){return !x.del}).length}catch(_){}if(_hd>0&&!(await askUI("فيه "+_hd+" فاتورة معلّقة (لسه مكمّلتش) — لو قفلت اليوم هيتقفل بالأرقام اللي على الجهاز.\nتأكيد؟")))return;
+var _hd=0;try{var _hj=JSON.parse(localStorage.getItem("jpt-held")||"[]")||[];_hd=_hj.filter(function(x){return !x.del&&x&&Array.isArray(x.cart)&&x.cart.length>0}).length}catch(_){}if(_hd>0&&!(await askUI("فيه "+_hd+" فاتورة معلّقة (لسه مكمّلتش) — لو قفلت اليوم هيتقفل بالأرقام اللي على الجهاز.\nتأكيد؟")))return;
 var n2=drwNums(drwSales,day),exp2=Math.round((rr.open+n2.cs-n2.crf+n2.cp-(n2.ex||0)-(n2.sal||0)-(n2.pu||0)-(n2.sp||0))*100)/100,dc=Math.round((c-exp2)*100)/100;
 if(Math.abs(dc)>=0.01&&!(await askUI("الفرق في الدرج "+fmt(dc)+" ج (المعدود "+fmt(c)+" والمتوقع "+fmt(exp2)+").\nلو كمّلت، الفرق هيتسجل في السجل. تكمل؟")))return;
 rr.close=1;rr.cashCount=c;rr.walletCount=isNaN(ww)?0:ww;rr.closeAt=Date.now();rr.closeBy=(SESS&&SESS.name)||"";rr.expClose=exp2;rr.diff=dc;drwSet(rr);drawerRender(drwSales);logIt("قفل الخزنة","المعدود "+fmt(c)+" ج · المتوقع "+fmt(exp2)+" ج · الفرق "+fmt(dc)+" ج · "+((SESS&&SESS.name)||""));toast("اتقفل اليوم")};
@@ -1861,7 +1861,7 @@ if(!ok){await putAll(o.products,o.sales,meOut);ok=await chk(o.products,o.sales,m
 if(!ok)throw new Error("الكتابة ما اتأكدتش");
 _replaced=true;
 step="كتابة الأرصدة والدفعات";P("بيكتب الأرصدة والدفعات…");
-if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jpt-held",JSON.stringify(o.held||[]));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal){LS.sal=o.sal;lsSave("sal",1)}
+if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jpt-held",JSON.stringify((o.held||[]).filter(function(x){return x&&Array.isArray(x.cart)&&x.cart.length>0})));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal){LS.sal=o.sal;lsSave("sal",1)}
 try{var _t3=Date.now();["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){(LS[kk]||[]).forEach(function(x){if(x)x.u=_t3});try{lsSave(kk,1)}catch(e){}});localStorage.setItem("jpt-lpu","0")}catch(e){}}
 step="التحقق";P("بيتحقق من الأرقام…");
 var _c2=await Promise.all([getAll("sales"),getAll("products")]);
@@ -2180,7 +2180,7 @@ return tx(["sales","meta"],"readwrite",function(tr){tr.objectStore("sales").put(
 draw()}})}
 $("#rtBtn").onclick=retFind;$("#xcx").onclick=function(){if(xcr>0){xcr=0;xcid=null;renderCart()}else xcPick()};xrow();
 /* held invoices (kept on this device) */
-var held=[];try{held=(JSON.parse(localStorage.getItem("jpt-held")||"[]")||[]).filter(function(x){return x&&x.key&&x.cart&&x.cart.length})}catch(e){held=[]}
+var held=[];try{held=(JSON.parse(localStorage.getItem("jpt-held")||"[]")||[]).filter(function(x){return x&&x.key&&!x.del&&Array.isArray(x.cart)&&x.cart.length>0})}catch(e){held=[]}
 function heldN(){var n=held.length;document.querySelectorAll(".hdb").forEach(function(b){b.textContent="معلّقة"+(n?" ("+n+")":"")});}
 function mkH(){var t=Date.now();return{k:t,ts:t,key:(S.dev||0)+"-"+t+"-"+Math.random().toString(36).slice(2,5),u:t,cart:copyCart(),disc:$("#disc").value,paid:$("#paid").value}}
 function hT(){try{return JSON.parse(localStorage.getItem("jpt-htomb"))||{}}catch(e){return{}}}
@@ -2190,7 +2190,7 @@ if(!q)for(i=0;i<prev.length;i++)if(!cur[prev[i]])ht[prev[i]]=now;
 localStorage.setItem("jpt-htomb",JSON.stringify(ht));localStorage.setItem("jpt-hkeys",JSON.stringify(Object.keys(cur)));localStorage.setItem("jpt-held",JSON.stringify(held));heldN();if(!q)dirty()}
 function applyHeld(row){var d=row.data,key=row.key,ht=hT(),i=-1;held.forEach(function(x,j){if(x.key===key)i=j});
 if(d.deleted){if(i>=0&&held[i].u<=row.u){held.splice(i,1);saveHeld(1)}return}
-if(!Array.isArray(d.cart)||String(key).indexOf("undefined")>=0){try{if(key){var _t=Math.max(ht[key]||0,row.u||Date.now());ht[key]=_t;localStorage.setItem("jpt-htomb",JSON.stringify(ht));try{dirty()}catch(_){}}}catch(_){};return}if(ht[key]&&ht[key]>=row.u)return;if(i>=0){if((held[i].u||0)<row.u){d.pl=1;held[i]=d;saveHeld(1)}return}d.pl=1;held.push(d);saveHeld(1)}
+if(!Array.isArray(d.cart)||!d.cart.length||String(key).indexOf("undefined")>=0){try{if(key){var _t=Math.max(ht[key]||0,row.u||Date.now());ht[key]=_t;localStorage.setItem("jpt-htomb",JSON.stringify(ht));try{dirty()}catch(_){}}}catch(_){};return}if(ht[key]&&ht[key]>=row.u)return;if(i>=0){if((held[i].u||0)<row.u){d.pl=1;held[i]=d;saveHeld(1)}return}d.pl=1;held.push(d);saveHeld(1)}
 function copyCart(){return cart.map(function(l){return Object.assign({},l)})}
 function holdCur(){if(!cart.length){toast("الفاتورة فاضية");return}
 held.push(mkH());saveHeld();clearCart();toast("اتعلّقت. فاتورة جديدة جاهزة");vib()}
@@ -2358,7 +2358,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.374";
+var APP_VER="2026.12.07.375";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
