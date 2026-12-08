@@ -304,7 +304,7 @@ function _kdb(){return new Promise(function(res,rej){var r=indexedDB.open("jojo-
 var _kp=null;
 function _kkey(){if(_kp)return _kp;_kp=(async function(){try{var d=await _kdb();var got=await new Promise(function(res){try{var t=d.transaction("k","readonly");var g=t.objectStore("k").get("mk");g.onsuccess=function(){res(g.result||null)};g.onerror=function(){res(null)}}catch(e){res(null)}});if(got)return got;var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},false,["encrypt","decrypt"]);await new Promise(function(res){try{var t=d.transaction("k","readwrite");t.objectStore("k").put(k,"mk");t.oncomplete=function(){res(1)};t.onerror=function(){res(1)}}catch(e){res(1)}});return k}catch(e){_kp=null;throw e}})();return _kp}
 function _crSalt(){return crypto.getRandomValues(new Uint8Array(16))}
-async function _crPbk(pw,sb,it){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);return hx(await crypto.subtle.deriveBits({name:"PBKDF2",salt:sb,iterations:it,hash:"SHA-256"},k,256))}
+async function _crPbk(pw,sb,it){var k=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveBits"]);var _b=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",salt:sb,iterations:it,hash:"SHA-256"},k,256)),_s="";for(var _i=0;_i<_b.length;_i++)_s+=("0"+_b[_i].toString(16)).slice(-2);return _s}
 var CRED_IT=210000;
 function _crB64(b){var u=new Uint8Array(b),s="";for(var i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return btoa(s)}
 function _crUb64(s){var t=atob(s),u=new Uint8Array(t.length);for(var i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u}
