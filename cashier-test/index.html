@@ -2204,7 +2204,7 @@ if(r){var k=+r.dataset.r,it=held.filter(function(z){return z.k===k})[0];if(!it)r
 if(cart.length)held.push(mkH());
 cart=it.cart;$("#disc").value=it.disc||"";$("#paid").value=it.paid||"";saveHeld();renderCart();closeM();$("#cart").classList.add("on");toast("اتفتحت الفاتورة المعلّقة")}
 else if(x){if(!(await askUI("تحذف الفاتورة المعلّقة دي؟")))return;var k2=+x.dataset.x;held=held.filter(function(z){return z.k!==k2});saveHeld();showHeld()}}}
-document.querySelectorAll(".hdb").forEach(function(b){b.onclick=showHeld});$("#hold").onclick=holdCur;window.__autoHold=function(){try{if(!cart||!cart.length)return null;var n=cart.length,tot=0;cart.forEach(function(l){tot+=(l.q||0)*(l.price||0)});holdCur();return {n:n,t:tot}}catch(e){return null}};window.__dropCart=function(){try{clearCart()}catch(e){}};if(held.some(function(x){return!x.key}))saveHeld();else heldN();
+document.querySelectorAll(".hdb").forEach(function(b){b.onclick=showHeld});$("#hold").onclick=holdCur;window.__autoHold=function(){try{if(!cart||!cart.length)return null;var n=cart.length,tot=0;cart.forEach(function(l){tot+=(l.q||0)*(l.price||0)});try{if(typeof draftClear==="function")draftClear()}catch(_){};holdCur();try{if(typeof draftClear==="function")draftClear()}catch(_){};try{var b=document.getElementById("drfB");if(b&&b.parentNode)b.parentNode.removeChild(b)}catch(_){};return {n:n,t:tot}}catch(e){return null}};window.__dropCart=function(){try{clearCart()}catch(e){}};if(held.some(function(x){return!x.key}))saveHeld();else heldN();
 /* edit a line: quantity and price */
 function editLine(i){var l=cart[i];if(!l)return;var op=byId[l.id]?byId[l.id].price:l.price;
 modal("تعديل السطر",'<b>'+esc(l.name)+'</b><div><label>الكمية</label><input id="elq" type="number" inputmode="decimal" step="any" min="0" value="'+l.q+'"></div><div><label>سعر القطعة (ج)</label><input id="elp" type="number" inputmode="decimal" step="any" min="0" value="'+l.price+'"></div><div class="st"><small>السعر الأصلي للصنف</small><b>'+fmt(op)+' ج</b></div><div class="big2"><span>إجمالي السطر</span><b id="elt"></b></div><div class="acts"><button id="elS" class="pri">حفظ</button><button id="elO" class="ghost">رجّع السعر الأصلي</button><button id="elD" class="ghost">حذف السطر</button></div>');
@@ -2358,7 +2358,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.367";
+var APP_VER="2026.12.07.368";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
