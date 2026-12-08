@@ -2179,7 +2179,7 @@ if(!q)for(i=0;i<prev.length;i++)if(!cur[prev[i]])ht[prev[i]]=now;
 localStorage.setItem("jpt-htomb",JSON.stringify(ht));localStorage.setItem("jpt-hkeys",JSON.stringify(Object.keys(cur)));localStorage.setItem("jpt-held",JSON.stringify(held));heldN();if(!q)dirty()}
 function applyHeld(row){var d=row.data,key=row.key,ht=hT(),i=-1;held.forEach(function(x,j){if(x.key===key)i=j});
 if(d.deleted){if(i>=0&&held[i].u<=row.u){held.splice(i,1);saveHeld(1)}return}
-if(ht[key]&&ht[key]>=row.u)return;if(i>=0)return;d.pl=1;held.push(d);saveHeld(1)}
+if(ht[key]&&ht[key]>=row.u)return;if(i>=0){if((held[i].u||0)<row.u){d.pl=1;held[i]=d;saveHeld(1)}return}d.pl=1;held.push(d);saveHeld(1)}
 function copyCart(){return cart.map(function(l){return Object.assign({},l)})}
 function holdCur(){if(!cart.length){toast("الفاتورة فاضية");return}
 held.push(mkH());saveHeld();clearCart();toast("اتعلّقت. فاتورة جديدة جاهزة");vib()}
@@ -2345,7 +2345,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.349";
+var APP_VER="2026.12.07.351";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
