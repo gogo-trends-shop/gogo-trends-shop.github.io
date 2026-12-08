@@ -1319,11 +1319,14 @@ function rcAutoOffer(){
   },1200);
 }
 function rcAsk(){
+  window.__rcOffered=1;
   modal("استرجاع بمفتاح الورق",
    '<p style="line-height:1.9;margin:0 0 10px">اكتب كود الاسترجاع اللي كتبته على ورق. لو الكود صح هيفتح البيانات المقيدة، وبعدها تكتب كلمة سر جديدة.</p>'+
    '<input id="rcIn" dir="ltr" autocomplete="off" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX" style="width:100%;font-family:monospace;letter-spacing:1px">'+
    '<div id="rcErr" style="color:#b3261e;font-size:13px;margin-top:8px;min-height:16px"></div>'+
    '<div class="acts"><button id="rcGo" class="pri">فتح</button></div>');
+  var _ri=document.getElementById("rcIn");
+  if(_ri){try{if(window.__rcTyped)_ri.value=window.__rcTyped;_ri.addEventListener("input",function(){window.__rcTyped=_ri.value});}catch(_rv){}}
   var b=document.getElementById("rcGo");
   if(b)b.onclick=async function(){
     var v=rcNorm((document.getElementById("rcIn")||{}).value||""),er=document.getElementById("rcErr");
@@ -2428,7 +2431,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.385";
+var APP_VER="2026.12.07.386";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
