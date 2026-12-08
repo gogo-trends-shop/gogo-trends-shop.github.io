@@ -1247,7 +1247,9 @@ function keyPrompt(then){
    '<p style="line-height:1.8;margin:0 0 10px">المرتبات والموظفين والسجل والشركاء متشفّرين. اكتب كلمة سر المالك لفتحهم على الجهاز ده.</p>'+
    '<input id="kpPw" type="password" inputmode="text" placeholder="كلمة سر المالك" style="width:100%">'+
    '<div id="kpErr" style="color:#b3261e;font-size:13px;margin-top:8px;min-height:16px"></div>'+'<button id="kpGo" class="pri" style="margin-top:12px;width:100%">'+(SET&&SET.ek?'فتح':'إنشاء المفتاح')+'</button>'+
-   '<p style="font-size:12.5px;line-height:1.7;opacity:.7;margin:10px 0 0">المفتاح بيفضل في الذاكرة بس، ومش بيتخزن على الجهاز.</p>');
+   '<p style="font-size:12.5px;line-height:1.7;opacity:.7;margin:10px 0 0">المفتاح بيفضل في الذاكرة بس، ومش بيتخزن على الجهاز.</p>'+
+   '<p style="margin:8px 0 0"><button id="kpRc" class="ghost" style="width:100%;padding:10px">نسيت كلمة السر — استرجاع بكود الورق</button></p>');
+  var _rb=document.getElementById("kpRc");if(_rb)_rb.onclick=function(){rcAsk()};
   var b=document.getElementById("kpGo");if(!b)return;
   b.onclick=async function(){
     function _kp(t){var e=document.getElementById("kpErr");if(e)e.textContent=t;try{toast(t)}catch(_){}}
@@ -1267,6 +1269,7 @@ function keyPrompt(then){
         if(!_fp){var _er=document.getElementById("kpErr");if(_er)_er.textContent="كلمة السر مش مطابقة للمفتاح — جرّب تاني";b.disabled=false;return}
         if(!SET.ek.fp)SET.ek.fp=_fp}
       closeM();S.cur="";sSave();
+      if(!SET.ekr){rcMake().then(function(_rc){window.__rcPending=_rc.ekr;rcShow(_rc.code)}).catch(function(){})}
       try{if(typeof then==="function")then()}catch(_t){}
       (async function(){var _mg=null;try{_mg=await migClean()}catch(e){try{logIt("تأمين","فشل: "+String((e&&e.message)||e))}catch(_){};toast("المفتاح اتفتح — والتأمين هيكمل لوحده لما المزامنة تشتغل");return}try{await sync()}catch(_){}if(_mg)setTimeout(function(){migReport(_mg)},600)})();
     }catch(e){
@@ -1274,6 +1277,40 @@ function keyPrompt(then){
       if(String(e)==="wrongkey"){_kp("الجهاز ده شغّال بمفتاح مختلف عن مفتاح المحل — مش هفتح ومش هحفظ أي حاجة. كلم المطور")}
       else if(DK&&migrationPending()){_kp("التأمين لم يكتمل. المزامنة موقوفة، افتح المفتاح للمحاولة من جديد")}else{_kp("كلمة السر مش مطابقة للمفتاح — جرّب تاني")}
     }
+  };
+}
+function rcCode(){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",o="",b=crypto.getRandomValues(new Uint8Array(24));for(var i=0;i<24;i++)o+=A[b[i]%32];return o.slice(0,6)+"-"+o.slice(6,12)+"-"+o.slice(12,18)+"-"+o.slice(18,24)}
+function rcNorm(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+async function wrapWith(pass){var raw=await crypto.subtle.exportKey("raw",DK);var salt=crypto.getRandomValues(new Uint8Array(16));var kek=await _kek(pass,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:await fpRaw(raw)}}
+async function openWith(pass,ek){var kek=await _kek(pass,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek.fp&&fp&&fp!==ek.fp)throw"wrongkey";DK=k;return fp}
+async function rcMake(){var code=rcCode();var ekr=await wrapWith(rcNorm(code));return{code:code,ekr:ekr}}
+function rcShow(code){
+  modal("كود استرجاع المفتاح",
+   '<p style="line-height:1.9;margin:0 0 10px"><b>اكتب الكود ده على ورق واحفظه في مكان آمن.</b><br>ده الكود الوحيد اللي هيفتح المرتبات والموظفين والسجل والشركاء لو كلمة السر ضاعت. مش هيتعرض تاني، ومش متخزن على أي جهاز.</p>'+
+   '<div dir="ltr" style="font:700 20px/1.6 monospace;letter-spacing:2px;text-align:center;background:#fdf6f7;border:1px solid #ecd6d9;border-radius:12px;padding:12px;word-break:break-all">'+esc(code)+'</div>'+
+   '<label style="display:flex;gap:8px;align-items:flex-start;margin:12px 0 0;font-size:13.5px;line-height:1.7"><input type="checkbox" id="rcOk" style="width:20px;height:20px;margin-top:2px"><span>كتبت الكود وحفظته</span></label>'+
+   '<div class="acts"><button id="rcSave" class="pri" disabled>حفظ</button></div>');
+  var c=document.getElementById("rcOk"),b=document.getElementById("rcSave");
+  if(c)c.onchange=function(){b.disabled=!c.checked};
+  if(b)b.onclick=async function(){b.disabled=true;try{SET.ekr=window.__rcPending;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now());window.__rcPending=null;closeM();toast("اتحفظ كود الاسترجاع")}catch(e){b.disabled=false;toast("مش قادر أحفظ — جرّب تاني")}};
+}
+function rcAsk(){
+  modal("استرجاع بمفتاح الورق",
+   '<p style="line-height:1.9;margin:0 0 10px">اكتب كود الاسترجاع اللي كتبته على ورق. لو الكود صح هيفتح البيانات المقيدة، وبعدها تكتب كلمة سر جديدة.</p>'+
+   '<input id="rcIn" dir="ltr" autocomplete="off" placeholder="XXXXXX-XXXXXX-XXXXXX-XXXXXX" style="width:100%;font-family:monospace;letter-spacing:1px">'+
+   '<div id="rcErr" style="color:#b3261e;font-size:13px;margin-top:8px;min-height:16px"></div>'+
+   '<div class="acts"><button id="rcGo" class="pri">فتح</button></div>');
+  var b=document.getElementById("rcGo");
+  if(b)b.onclick=async function(){
+    var v=rcNorm((document.getElementById("rcIn")||{}).value||""),er=document.getElementById("rcErr");
+    if(v.length<20){if(er)er.textContent="الكود ناقص";return}
+    if(!SET.ekr){if(er)er.textContent="مفيش كود استرجاع محفوظ للمحل ده";return}
+    b.disabled=true;
+    try{await openWith(v,SET.ekr)}catch(e){b.disabled=false;if(er)er.textContent="الكود مش صح — راجع الورقة وجرب تاني";return}
+    var np=await askTxt("اكتب كلمة سر جديدة للمفتاح (6 حروف أو أكتر)");
+    if(!np||np.length<6){closeM();toast("المفتاح اتفتح — اكتب كلمة سر جديدة من شاشة فتح البيانات");return}
+    try{var ek=await wrapWith(np);ek.fp=await fpOf(DK);SET.ek=ek;await setMeta("set",SET);localStorage.setItem("jpt-setu",Date.now())}catch(e){toast("المفتاح اتفتح بس الحفظ فشل");return}
+    closeM();toast("تم — المفتاح اتفتح وكلمة السر اتغيرت");try{logIt("تأمين","استرجاع بمفتاح الورق")}catch(_){}
   };
 }
 function needKey(then){if(DK){then();return}keyPrompt(then)}
@@ -2364,7 +2401,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.376";
+var APP_VER="2026.12.07.377";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
