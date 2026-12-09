@@ -679,12 +679,14 @@ function img(p){return p.photo||(window.PHOTOS&&p.img&&window.PHOTOS[p.img])||""
 function vib(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function toast(m){var t=$("#toast");try{t.style.zIndex="60"}catch(_){}var s=String(m==null?"":m),L=s.length;try{t.classList.toggle("long",L>60)}catch(_){}
 try{var _ce=document.getElementById("cart"),_co=!!_ce&&getComputedStyle(_ce).display!=="none"&&_ce.getBoundingClientRect().height>200;t.classList.toggle("top",_co)}catch(_){}t.textContent=s;t.classList.add("on");clearTimeout(toast.t);var ms=L<=40?2000:(L<=120?4500:7500);toast.t=setTimeout(function(){t.classList.remove("on")},ms)}
-function storeWarn(){try{
+function _stShow(){try{
  if(window.__stWarn){var _mk0=document.getElementById("mask");if(_mk0&&_mk0.classList.contains("on"))return;window.__stWarn=0}
  var mk=document.getElementById("mask");
- if(mk&&mk.classList.contains("on")){if(!window.__stWT){window.__stWT=setInterval(function(){try{var m2=document.getElementById("mask");if(document.getElementById("stOk")){clearInterval(window.__stWT);window.__stWT=null;return}if(!m2||!m2.classList.contains("on")){clearInterval(window.__stWT);window.__stWT=null;storeWarn()}}catch(_){}},1500)}return}
- window.__stWarn=1;modal("تحذير التخزين",'<p style="line-height:1.9;font-size:15px;margin:0 0 14px">الجهاز مش قادر يحفظ على التخزين المحلي.<br>التغيير اللي عملته لسه في الذاكرة، وهيروح للسيرفر مع المزامنة.</p><p style="line-height:1.9;font-size:15px;margin:0 0 16px;font-weight:900;color:#b3261e">ما تقفلش البرنامج قبل ما تعمل نسخة احتياطية.</p><button id="stOk" class="gold" style="width:100%;padding:12px;font-size:16px">فهمت</button>');
+ if(mk&&mk.classList.contains("on")){if(!window.__stWT){window.__stWT=setInterval(function(){try{var m2=document.getElementById("mask");if(document.getElementById("stOk")){clearInterval(window.__stWT);window.__stWT=null;return}if(!m2||!m2.classList.contains("on")){clearInterval(window.__stWT);window.__stWT=null;_stShow()}}catch(_){}},1500)}return}
+ window.__stWarn=1;window.__stLast=Date.now();modal("تحذير التخزين",'<p style="line-height:1.9;font-size:15px;margin:0 0 14px">الجهاز مش قادر يحفظ على التخزين المحلي.<br>التغيير اللي عملته لسه في الذاكرة، وهيروح للسيرفر مع المزامنة.</p><p style="line-height:1.9;font-size:15px;margin:0 0 16px;font-weight:900;color:#b3261e">ما تقفلش البرنامج قبل ما تعمل نسخة احتياطية.</p><button id="stOk" class="gold" style="width:100%;padding:12px;font-size:16px">فهمت</button>');
  var ok=document.getElementById("stOk");if(ok)ok.onclick=function(){window.__stWarn=0;try{closeM()}catch(_){}};var _mx0=document.getElementById("mx");if(_mx0){var _pv0=_mx0.onclick;_mx0.onclick=function(){window.__stWarn=0;try{_pv0()}catch(_){}}};
+}catch(_){}}
+function storeWarn(){try{if(window.__stLast&&Date.now()-window.__stLast<60000)return;_stShow()}catch(_){}}
 }catch(_){}}
 var bcMap={};
 function rebuild(){byId={};cats=[];bcMap={};P.forEach(function(p){bcMap[gen(p.id)]=p;byId[p.id]=p;if(p.cat&&cats.indexOf(p.cat)<0)cats.push(p.cat)});var ta=cats.indexOf("توك"),tb=cats.indexOf("باديكير");if(ta>tb&&tb>=0){cats.splice(ta,1);cats.splice(tb,0,"توك")}P.forEach(function(p){(p.codes||[]).forEach(function(k){bcMap[k]=p})});P.forEach(function(p){if(p.barcode)bcMap[p.barcode]=p});if(cat!=="الكل"&&cats.indexOf(cat)<0)cat="الكل";chips()}
@@ -2020,7 +2022,7 @@ if(cy||cm)tail+='<div class="sm" style="margin-top:4px;white-space:normal">مد�
 var P=$("#pmx");P.style.display="block";P.style.gridTemplateColumns="none";P.innerHTML=h+tail}
 /* ---------- customer accounts: name, balance owed, payments ---------- */
 var LS={cust:[],cpay:[],xc:[],drawer:[],exp:[],sup:[],pur:[],spay:[],log:[],adj:[],wh:[],tr:[],emp:[],sal:[],ptn:[]};["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal","ptn"].forEach(function(k){try{LS[k]=JSON.parse(localStorage.getItem("jpt-"+k)||"[]")}catch(e){}});
-function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});try{localStorage.setItem("jpt-"+k,JSON.stringify(LS[k]))}catch(e){window.__lsFail=(window.__lsFail||0)+1;window.__lsFailKey=k;window.__lsFailAt=Date.now();try{dirty()}catch(_d){}if(k!=="log"){try{logIt("تخزين","فشل حفظ "+k+" محليًا")}catch(_){}}try{storeWarn()}catch(_){}return false}try{setMeta("bak-"+k,LS[k])}catch(e){window.__bakFail=(window.__bakFail||0)+1};if(!q)dirty();return true}
+function lsSave(k,q){if(!q)LS[k].forEach(function(x){if(x.pl)delete x.pl});try{localStorage.setItem("jpt-"+k,JSON.stringify(LS[k]))}catch(e){window.__lsFail=(window.__lsFail||0)+1;window.__lsFailKey=k;window.__lsFailAt=Date.now();try{dirty()}catch(_d){}if(k!=="log"){try{logIt("تخزين","فشل حفظ "+k+" محليًا")}catch(_){}}try{if(k!=="log")storeWarn()}catch(_){}return false}try{setMeta("bak-"+k,LS[k])}catch(e){window.__bakFail=(window.__bakFail||0)+1};if(!q)dirty();return true}
 function custRef(c){var x=(c&&c.key)?LS.cust.filter(function(y){return y.key===c.key})[0]:null;return x||c}
 function newKey(){return(S.dev||0)+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,5)}
 
@@ -2443,7 +2445,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.414";
+var APP_VER="2026.12.07.415";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
