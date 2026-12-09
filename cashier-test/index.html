@@ -177,8 +177,9 @@ h4{margin:6px 0 0;font-size:16px}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}@keyframes bump{50%{transform:scale(1.04)}}@keyframes up{from{transform:translateY(24px);opacity:0}}
 .card.pop{animation:pop .22s}#fab.bump{animation:bump .2s}.box{animation:up .22s}
 .ok{display:flex;align-items:center;gap:10px;background:var(--ok);color:#fff;border:3px solid var(--ink);border-radius:var(--r);padding:8px 12px;font-size:18px;font-weight:900}.ok svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:dr .5s .1s forwards}@keyframes dr{to{stroke-dashoffset:0}}
-#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--ink);color:var(--gold);padding:10px 18px;border-radius:999px;z-index:50;display:none;font-weight:900;border:2px solid var(--gold);text-align:center;line-height:1.55;overflow-wrap:break-word;white-space:pre-wrap}
+#toast{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--ink);color:var(--gold);padding:10px 18px;border-radius:999px;z-index:50;display:none;font-weight:900;border:2px solid var(--gold);text-align:center;line-height:1.55;overflow-wrap:break-word;white-space:pre-wrap}
 #toast.long{border-radius:14px;padding:12px 16px;font-size:13.5px}
+#toast.top{top:78px;bottom:auto}
 #toast.on{display:block}
 @media(max-width:820px){
   #sell{flex-direction:column}
@@ -676,7 +677,8 @@ function f2(n){var v=Math.round((+n||0)*100)/100;if(v===0)v=0;return v.toLocaleS
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function img(p){return p.photo||(window.PHOTOS&&p.img&&window.PHOTOS[p.img])||""}
 function vib(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
-function toast(m){var t=$("#toast");try{t.style.zIndex="60"}catch(_){}var s=String(m==null?"":m),L=s.length;try{t.classList.toggle("long",L>60)}catch(_){}t.textContent=s;t.classList.add("on");clearTimeout(toast.t);var ms=L<=40?2000:(L<=120?4500:7500);toast.t=setTimeout(function(){t.classList.remove("on")},ms)}
+function toast(m){var t=$("#toast");try{t.style.zIndex="60"}catch(_){}var s=String(m==null?"":m),L=s.length;try{t.classList.toggle("long",L>60)}catch(_){}
+try{var _ce=document.getElementById("cart"),_co=!!_ce&&getComputedStyle(_ce).display!=="none"&&_ce.getBoundingClientRect().height>200;t.classList.toggle("top",_co)}catch(_){}t.textContent=s;t.classList.add("on");clearTimeout(toast.t);var ms=L<=40?2000:(L<=120?4500:7500);toast.t=setTimeout(function(){t.classList.remove("on")},ms)}
 function storeWarn(){try{
  if(window.__stWarn){var _mk0=document.getElementById("mask");if(_mk0&&_mk0.classList.contains("on"))return;window.__stWarn=0}
  var mk=document.getElementById("mask");
@@ -2441,7 +2443,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.413";
+var APP_VER="2026.12.07.414";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
