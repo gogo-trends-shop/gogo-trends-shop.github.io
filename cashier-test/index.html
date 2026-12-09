@@ -1079,6 +1079,7 @@ return '<tr><td>'+esc(o.name)+' <small style="opacity:.6">#'+o.id+'</small></td>
 if(!rows.length)h+='<tr><td colspan="6" style="text-align:center;padding:12px">مفيش مبيعات في الفترة دي</td></tr>';
 h+='</tbody><tfoot><tr><td>الإجمالي</td><td></td><td>'+fmt(tr)+' ج</td><td>'+fmt(tc)+' ج</td><td>'+fmt(tp)+' ج</td><td>'+(tk?Math.round(tp/tk*1000)/10:0)+'%</td></tr></tfoot></table></div>';
 if(tu>0)h+='<div class="rpbar2"><span style="font-weight:700;font-size:12px">* أصناف اتضاف لها سطر بتكلفة غير محددة. مبيعات بقيمة '+fmt(tu)+' ج مش داخلة في الربح ولا الهامش.</span></div>';
+h+='<div class="rpbar2"><span style="font-size:12px;opacity:.8">ملاحظة: الفواتير القديمة اللي اتسجلت قبل ما سعر الشراء يتحدد بتحسب بسعر الشراء الحالي — لو السعر اتغير، أرباحها القديمة بتتغير معاه.</span></div>';
 return h}
 function xrStale(sa,hist){var sold={},last={};
 sa.forEach(function(s){if(s.void||!s.items)return;s.items.forEach(function(l){sold[l.id]=(sold[l.id]||0)+Math.abs(l.q)})});
@@ -2516,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.435";
+var APP_VER="2026.12.07.436";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
