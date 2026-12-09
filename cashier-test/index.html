@@ -896,7 +896,7 @@ function pfDraft(restore){try{
 function saveCart(){localStorage.setItem("jpt-cart",JSON.stringify(cart))}
 function __payGuard(){if(verBelow()){verGate();return true}return false}
 function sub(){var s=0;cart.forEach(function(l){s+=l.q*l.price});return s}
-function total(){var s0=sub(),d=Math.max(0,parseFloat($("#disc").value)||0);if(!(d>0))d=0;if(d>s0){d=s0;if(!window.__dscW){window.__dscW=1;try{toast("الخصم أكبر من إجمالي الفاتورة — مش هيتحسب")}catch(_){}setTimeout(function(){window.__dscW=0},2500)}}var t=s0-d;return t<0?0:t}
+function total(){var s0=sub(),d=Math.max(0,parseFloat($("#disc").value)||0);if(!(d>0))d=0;if(d>s0){d=0;if(!window.__dscW){window.__dscW=1;try{toast("الخصم أكبر من إجمالي الفاتورة — مش هيتحسب")}catch(_){}setTimeout(function(){window.__dscW=0},2500)}}var t=s0-d;return t<0?0:t}
 function renderCart(){var h="",n=0;cart.forEach(function(l,i){n+=l.q;var im=img(byId[l.id]||{});h+='<div class="ln"><div class="th" style="'+(im?"background-image:url("+im+")":"")+'"></div><div class="m" data-e="'+i+'"><b>'+esc(l.name)+'</b><small>#'+l.id+' · '+fmt(l.price)+' ج'+((byId[l.id]&&byId[l.id].price!==l.price)?'<i>معدّل</i>':'')+'</small></div><div class="qty"><button data-a="m" data-i="'+i+'">−</button><b>'+l.q+'</b><button data-a="p" data-i="'+i+'">+</button></div>'+(function(){var pp=byId[l.id];if(!pp||!pp.un||!pp.un.length)return '';return '<select class="usel" data-ui="'+i+'" style="max-width:78px;font-size:11px;margin:0 4px"><option value="1"'+(l.uf==1?' selected':'')+'>قطعة</option>'+pp.un.map(function(u,k){return '<option value="'+(k+2)+'"'+(l.uf===u.f?' selected':'')+'>'+esc(u.n)+'</option>'}).join('')+'</select>'})()+'<div class="t">'+fmt(l.q*l.price)+'</div></div>'});
 $("#lines").innerHTML=h||'<div class="empty">الفاتورة فاضية. اضغط على أي صنف عشان تضيفه.</div>';
 var t=total();$("#totv").textContent=fmt(t)+" ج";$("#fabN").textContent="السلة ("+n+")";$("#fabT").textContent=fmt(need())+" ج";$("#fab").classList.toggle("z",!n);
@@ -2517,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.457";
+var APP_VER="2026.12.07.458";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
