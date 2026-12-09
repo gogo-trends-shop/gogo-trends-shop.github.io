@@ -981,7 +981,9 @@ if(!s.ret&&_cashRef>0.005){var _r3=await ask3("الفاتورة دي اتقبض 
 if(_r3==="c")return;if(_r3==="a")_vMode="refund"}
 if(!s.ret&&_vMode==="adv"&&!s.cid){var _pcv=await pickCustForVoid();if(!_pcv){toast("لازم تحدد عميل الأول عشان المبلغ يتحول مقدمة على حسابه");return}s.cid=_pcv.key;s.cn=_pcv.name;s.u=Date.now()}
 if(!s.ret&&_vMode==="refund")s.vcash=_cashRef;
-var nv=Date.now();s.void=1;s.voidAt=nv;s.u=nv;s.voidReason=_vr;s.voidBy=(SESS&&SESS.name)||"";tx("sales","readwrite",function(t){t.objectStore("sales").put(s)}).then(function(){logIt(s.ret?"مرتجع":"فاتورة بيع","#"+s.id+" · "+fmt(s.total)+" ج"+(s.void?" · ملغية":"")+(function(){try{var ix=allocIdx();var a=ix[invKey(s)]||0;return a>0.005?" · دفع عليها "+fmt(a)+" ج — اتحوّل دفعة مقدمة على حساب العميل":""}catch(e){return ""}})());stockApply((s.items||[]).map(function(l){return {id:l.id,q:(s.ret?(l.q||0):-(l.q||0)),uf:l.uf||1}}));refreshAll();closeM();toast(s.ret?"اتلغى المرتجع واتشالت كميته من المخزون":"اتلغت الفاتورة ورجعت الكميات للمخزون");try{invRender()}catch(e){}})}}
+var nv=Date.now();s.void=1;s.voidAt=nv;s.u=nv;s.voidReason=_vr;s.voidBy=(SESS&&SESS.name)||"";tx("sales","readwrite",function(t){t.objectStore("sales").put(s)}).then(function(){logIt(s.ret?"مرتجع":"فاتورة بيع","#"+s.id+" · "+fmt(s.total)+" ج"+(s.void?" · ملغية":"")+(function(){try{var ix=allocIdx();var a=ix[invKey(s)]||0;return a>0.005?" · دفع عليها "+fmt(a)+" ج — اتحوّل دفعة مقدمة على حساب العميل":""}catch(e){return ""}})());stockApply((s.items||[]).map(function(l){return {id:l.id,q:-(l.q||0),uf:l.uf||1}}));
+try{ if(s.ret){ var _vx=(LS.xc||[]); var _vk=[]; for(var _vi=_vx.length-1;_vi>=0;_vi--){ var _vo=_vx[_vi]; if(_vo&&String(_vo.id)===String(s.id)&&(+_vo.ts||0)===(+s.ts||0)){ _vk.push(_vo.key); _vx.splice(_vi,1); } } if(_vk.length){ saveX(); try{logIt("إلغاء المرتجع","اتشال رصيد استبدال بقيمة "+fmt(s.xc||0)+" ج")}catch(_){} for(var _vj=0;_vj<_vk.length;_vj++){ try{api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:[{kind:"held",key:"xc|"+_vk[_vj],data:{s:"xc",del:1},u:Date.now()}]})})}catch(_){} } } } }catch(_){}
+refreshAll();closeM();toast(s.ret?"اتلغى المرتجع واتشالت كميته من المخزون":"اتلغت الفاتورة ورجعت الكميات للمخزون");try{invRender()}catch(e){}})}}
 var _svT=null;
 function saveDone(){if(_svT){clearTimeout(_svT);_svT=null}}
 function saveStart(what){saveDone();_svT=setTimeout(function(){_svT=null;try{modal("الحفظ واقف","<div style='color:#b3261e;font-weight:700;font-size:15px;line-height:1.9'>"+what+" لسه ما اتسجلتش.</div><div style='margin-top:8px;font-size:13px;line-height:1.8'>ما تسلّمش العميل على أساس إنها محفوظة. اضغط × وشوف قائمة الفواتير: لو الفاتورة مش موجودة، جرّب تاني.</div>")}catch(_){}},10000)}
@@ -2519,7 +2521,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.467";
+var APP_VER="2026.12.07.468";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
