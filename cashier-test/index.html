@@ -687,7 +687,6 @@ function _stShow(){try{
  var ok=document.getElementById("stOk");if(ok)ok.onclick=function(){window.__stWarn=0;try{closeM()}catch(_){}};var _mx0=document.getElementById("mx");if(_mx0){var _pv0=_mx0.onclick;_mx0.onclick=function(){window.__stWarn=0;try{_pv0()}catch(_){}}};
 }catch(_){}}
 function storeWarn(){try{if(window.__stLast&&Date.now()-window.__stLast<60000)return;_stShow()}catch(_){}}
-}catch(_){}}
 var bcMap={};
 function rebuild(){byId={};cats=[];bcMap={};P.forEach(function(p){bcMap[gen(p.id)]=p;byId[p.id]=p;if(p.cat&&cats.indexOf(p.cat)<0)cats.push(p.cat)});var ta=cats.indexOf("توك"),tb=cats.indexOf("باديكير");if(ta>tb&&tb>=0){cats.splice(ta,1);cats.splice(tb,0,"توك")}P.forEach(function(p){(p.codes||[]).forEach(function(k){bcMap[k]=p})});P.forEach(function(p){if(p.barcode)bcMap[p.barcode]=p});if(cat!=="الكل"&&cats.indexOf(cat)<0)cat="الكل";chips()}
 function chips(){var h=["الكل"].concat(cats).map(function(c){return '<button class="chip'+(c===cat?" on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join("");$("#chips").innerHTML=h;$("#catg")&&($("#catg").innerHTML=catgHtml())}
@@ -2445,7 +2444,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.415";
+var APP_VER="2026.12.07.416";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
