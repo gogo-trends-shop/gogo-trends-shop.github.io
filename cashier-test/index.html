@@ -2093,7 +2093,7 @@ modal("متابعة الأقساط",'<div class="big2" style="margin-bottom:8px"
 $("#ilX").onclick=closeM;var ol=document.getElementById("ilList");if(ol)ol.onclick=function(e){var r=e.target.closest("[data-c]");if(!r)return;var c=LS.cust.filter(function(x){return x.key===r.dataset.c})[0];if(c)custDetail(c)}})}
 function stockApply(items){(items||[]).forEach(function(l){var p=byId[l.id];if(!p||p.st==null)return;p.st=Math.round(p.st-((l.q||0)*(l.uf||1)));whAdd(p,curWh(),-((l.q||0)*(l.uf||1)));p.u=Date.now();tx("products","readwrite",function(t){t.objectStore("products").put(p)})})}
 function stCount(){var n=0,o=0;(P||[]).forEach(function(p){if(p.st==null)return;if(p.st<=0)o++;else if(p.st<=(SET.low||0))n++});return {low:n,out:o}}
-function stAdj(p,d){p.st=Math.round((p.st||0)+d);p.u=Date.now();tx("products","readwrite",function(t){t.objectStore("products").put(p)});movAdj(p.id,d,"تعديل من شاشة المخزون")}
+function stAdj(p,d){p.st=Math.round((p.st||0)+d);p.u=Date.now();try{var _r=tx("products","readwrite",function(t){t.objectStore("products").put(p)});if(_r&&_r.catch)_r.catch(function(){})}catch(_e){}try{movAdj(p.id,d,"تعديل من شاشة المخزون")}catch(_e){}try{renderCart&&renderCart()}catch(_e){}try{if(document.getElementById("stList"))document.querySelectorAll("#stList .lkrow [data-p]").forEach(function(x){})}catch(_e){}}
 function stockList(){var flt="all",q="";
 modal("المخزون والجرد",'<div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts"><button id="stX">إغلاق</button></div>');
 function draw(){var t=q.trim().toLowerCase(),rows=(P||[]).filter(function(p){if(p.st==null)return false;if(flt==="low")return p.st>0&&p.st<=(SET.low||0);if(flt==="out")return p.st<=0;return true}).filter(function(p){return !t||String(p.name).toLowerCase().indexOf(t)>=0||String(p.id).indexOf(t)>=0}).sort(function(a,b){return a.st-b.st});
@@ -2517,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.447";
+var APP_VER="2026.12.07.448";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
