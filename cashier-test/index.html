@@ -678,11 +678,11 @@ function img(p){return p.photo||(window.PHOTOS&&p.img&&window.PHOTOS[p.img])||""
 function vib(){try{navigator.vibrate&&navigator.vibrate(12)}catch(e){}}
 function toast(m){var t=$("#toast");try{t.style.zIndex="60"}catch(_){}var s=String(m==null?"":m),L=s.length;try{t.classList.toggle("long",L>60)}catch(_){}t.textContent=s;t.classList.add("on");clearTimeout(toast.t);var ms=L<=40?2000:(L<=120?4500:7500);toast.t=setTimeout(function(){t.classList.remove("on")},ms)}
 function storeWarn(){try{
- if(document.getElementById("stOk"))return;
+ if(window.__stWarn){var _mk0=document.getElementById("mask");if(_mk0&&_mk0.classList.contains("on"))return;window.__stWarn=0}
  var mk=document.getElementById("mask");
  if(mk&&mk.classList.contains("on")){if(!window.__stWT){window.__stWT=setInterval(function(){try{var m2=document.getElementById("mask");if(document.getElementById("stOk")){clearInterval(window.__stWT);window.__stWT=null;return}if(!m2||!m2.classList.contains("on")){clearInterval(window.__stWT);window.__stWT=null;storeWarn()}}catch(_){}},1500)}return}
- modal("تحذير التخزين",'<p style="line-height:1.9;font-size:15px;margin:0 0 14px">الجهاز مش قادر يحفظ على التخزين المحلي.<br>التغيير اللي عملته لسه في الذاكرة، وهيروح للسيرفر مع المزامنة.</p><p style="line-height:1.9;font-size:15px;margin:0 0 16px;font-weight:900;color:#b3261e">ما تقفلش البرنامج قبل ما تعمل نسخة احتياطية.</p><button id="stOk" class="gold" style="width:100%;padding:12px;font-size:16px">فهمت</button>');
- var ok=document.getElementById("stOk");if(ok)ok.onclick=function(){try{closeM()}catch(_){}};
+ window.__stWarn=1;modal("تحذير التخزين",'<p style="line-height:1.9;font-size:15px;margin:0 0 14px">الجهاز مش قادر يحفظ على التخزين المحلي.<br>التغيير اللي عملته لسه في الذاكرة، وهيروح للسيرفر مع المزامنة.</p><p style="line-height:1.9;font-size:15px;margin:0 0 16px;font-weight:900;color:#b3261e">ما تقفلش البرنامج قبل ما تعمل نسخة احتياطية.</p><button id="stOk" class="gold" style="width:100%;padding:12px;font-size:16px">فهمت</button>');
+ var ok=document.getElementById("stOk");if(ok)ok.onclick=function(){window.__stWarn=0;try{closeM()}catch(_){}};var _mx0=document.getElementById("mx");if(_mx0){var _pv0=_mx0.onclick;_mx0.onclick=function(){window.__stWarn=0;try{_pv0()}catch(_){}}};
 }catch(_){}}
 var bcMap={};
 function rebuild(){byId={};cats=[];bcMap={};P.forEach(function(p){bcMap[gen(p.id)]=p;byId[p.id]=p;if(p.cat&&cats.indexOf(p.cat)<0)cats.push(p.cat)});var ta=cats.indexOf("توك"),tb=cats.indexOf("باديكير");if(ta>tb&&tb>=0){cats.splice(ta,1);cats.splice(tb,0,"توك")}P.forEach(function(p){(p.codes||[]).forEach(function(k){bcMap[k]=p})});P.forEach(function(p){if(p.barcode)bcMap[p.barcode]=p});if(cat!=="الكل"&&cats.indexOf(cat)<0)cat="الكل";chips()}
@@ -2441,7 +2441,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.412";
+var APP_VER="2026.12.07.413";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
