@@ -2348,30 +2348,31 @@ function costRender(){var el=document.getElementById("costList");if(!el)return;
  });
  [].forEach.call(el.querySelectorAll(".cDel"),function(bt){bt.onclick=function(){costDel(+this.dataset.id)}});
 }
-async function costCommit(id,v){var p=byId[id];if(!p)return;var t=String(v==null?"":v).trim();
+async function costCommit(id,v){var p=byId[id],pp=P.filter(function(x){return x.id===id})[0]||null;if(!p&&!pp)return;var ref=pp||p;
+ var t=String(v==null?"":v).trim();
  if(t===""){costMsg[id]={t:"الخانة فاضية — السعر زي ما هو. للمسح اضغط «مسح».",bad:1};costRender();return}
  var n=+t;if(!isFinite(n)||n<0){costMsg[id]={t:"السعر لازم يكون صفر أو أكبر — مااتحفظش.",bad:1};costRender();return}
- var cur=(p.cost==null?null:+p.cost);if(cur===n){delete costMsg[id];costRender();return}
- var old=(p.cost==null?null:p.cost),oldu=p.u,oldcu=p.cu;
- p.cost=n;p.cu=Date.now();p.u=p.cu;
- var ok=false;try{await nsPut("products",p);ok=true}catch(e){ok=false}
- if(!ok){if(old==null)delete p.cost;else p.cost=old;p.u=oldu;p.cu=oldcu;costMsg[id]={t:"السعر مااتحفظش على الجهاز — جرّب تاني.",bad:1};costRender();return}
+ var cur=(ref.cost==null?null:+ref.cost);if(cur===n){delete costMsg[id];costRender();return}
+ var snap=[{o:p,c:p?p.cost:undefined,u:p?p.u:undefined,cu:p?p.cu:undefined},{o:pp,c:pp?pp.cost:undefined,u:pp?pp.u:undefined,cu:pp?pp.cu:undefined}];
+ var t0=Date.now();[p,pp].forEach(function(o){if(!o)return;o.cost=n;o.cu=t0;o.u=t0});
+ var ok=false;try{await nsPut("products",ref);ok=true}catch(e){ok=false}
+ if(!ok){snap.forEach(function(z){if(!z.o)return;if(z.c==null)delete z.o.cost;else z.o.cost=z.c;z.o.u=z.u;z.o.cu=z.cu});
+  costMsg[id]={t:"السعر مااتحفظش على الجهاز — جرّب تاني.",bad:1};costRender();try{toast("السعر مااتحفظش على الجهاز")}catch(e){}return}
  try{var cm=jget("jpt-costs");cm[String(id)]=n;jset("jpt-costs",cm)}catch(e){}
  try{dirty()}catch(e){}
- costMsg[id]={t:"اتحفظ: "+fmt(n)+" ج",bad:0};
- costRender();
- try{toast("اتحفظ سعر الشراء: "+p.name+" · "+fmt(n)+" ج")}catch(e){}
+ costMsg[id]={t:"اتحفظ: "+fmt(n)+" ج",bad:0};costRender();
+ try{toast("اتحفظ سعر الشراء: "+ref.name+" · "+fmt(n)+" ج")}catch(e){}
 }
-async function costDel(id){var p=byId[id];if(!p)return;
- if(!(await askUI("تمسح سعر الشراء لـ «"+p.name+"»؟")))return;
- var old=p.cost,oldu=p.u,oldcu=p.cu;
- delete p.cost;p.cu=Date.now();p.u=p.cu;
- var ok=false;try{await nsPut("products",p);ok=true}catch(e){ok=false}
- if(!ok){p.cost=old;p.u=oldu;p.cu=oldcu;costMsg[id]={t:"المسح مااتحفظش على الجهاز — جرّب تاني.",bad:1};costRender();return}
+async function costDel(id){var p=byId[id],pp=P.filter(function(x){return x.id===id})[0]||null;if(!p&&!pp)return;var ref=pp||p;
+ if(!(await askUI("تمسح سعر الشراء لـ «"+ref.name+"»؟")))return;
+ var snap=[{o:p,c:p?p.cost:undefined,u:p?p.u:undefined,cu:p?p.cu:undefined},{o:pp,c:pp?pp.cost:undefined,u:pp?pp.u:undefined,cu:pp?pp.cu:undefined}];
+ var t0=Date.now();[p,pp].forEach(function(o){if(!o)return;delete o.cost;o.cu=t0;o.u=t0});
+ var ok=false;try{await nsPut("products",ref);ok=true}catch(e){ok=false}
+ if(!ok){snap.forEach(function(z){if(!z.o)return;if(z.c==null)delete z.o.cost;else z.o.cost=z.c;z.o.u=z.u;z.o.cu=z.cu});
+  costMsg[id]={t:"المسح مااتحفظش على الجهاز — جرّب تاني.",bad:1};costRender();try{toast("المسح مااتحفظش على الجهاز")}catch(e){}return}
  try{var cm=jget("jpt-costs");cm[String(id)]=null;jset("jpt-costs",cm)}catch(e){}
  try{dirty()}catch(e){}
- costMsg[id]={t:"اتمسح سعر الشراء",bad:0};
- costRender();
+ costMsg[id]={t:"اتمسح سعر الشراء",bad:0};costRender();
 }
 function costMissVal(rows){var miss={};costSet().forEach(function(p){miss[p.id]=1});var tot=0;
  (rows||[]).forEach(function(s){if(s.void||!s.items)return;var sub=0;s.items.forEach(function(l){sub+=l.q*l.price});var ra=sub?s.total/sub:1;
@@ -2505,7 +2506,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.433";
+var APP_VER="2026.12.07.434";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
