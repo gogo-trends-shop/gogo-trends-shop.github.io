@@ -587,7 +587,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <div id="whArea"></div>
     </div>
   </section>
-  <section class="view" id="costs"><div class="pg"><div class="acts" style="margin-bottom:8px"><button id="costBack" class="gold">رجوع</button></div><h4>أسعار الشراء</h4><div class="st" style="margin-bottom:6px"><small>اللي لسه من غير سعر</small><b id="costCnt" style="font-size:14px">—</b></div><input id="costQ" placeholder="ابحث باسم الصنف أو الباركود" style="width:100%;margin-bottom:6px"><div class="acts" style="margin-bottom:8px"><button id="costSortBtn" class="gold">الأصناف من غير سعر الأول</button></div><div id="costList"></div><small style="display:block;margin-top:8px;opacity:.75">اكتب السعر وبينحفظ لوحده — مفيش زر حفظ.</small></div></section>
+  <section class="view" id="costs"><div class="pg"><div class="acts" style="margin-bottom:8px"><button id="costBack" class="gold">رجوع</button></div><h4>أسعار الشراء</h4><div class="st" style="margin-bottom:6px"><small>اللي لسه من غير سعر</small><b id="costCnt" style="font-size:14px">—</b></div><input id="costQ" placeholder="ابحث باسم الصنف أو الباركود" style="width:100%;margin-bottom:6px"><div class="acts" style="margin-bottom:8px"><button id="costSortBtn" class="gold">الأصناف من غير سعر الأول</button></div><div id="costList"></div><small style="display:block;margin-top:8px;opacity:.75">اكتب السعر واطلع من الخانة أو اضغط Enter — بعدها بيتحفظ. للمسح اضغط «مسح».</small></div></section>
 <section class="view" id="more">
     <div class="pg">
       <div class="st"><small>الأصناف</small><b id="mP">0</b> <small style="display:inline">صنف</small><span id="mPX" style="font-size:12px;font-weight:700;opacity:.75"></span> &nbsp; <small style="display:inline">الفواتير المحفوظة</small> <b id="mS" style="font-size:20px">0</b></div>
@@ -1715,7 +1715,7 @@ if(!_ok){rr.close=null;try{drawerRender(drwSales)}catch(_e){}try{await askUI("ا
 if($("#dReopen"))$("#dReopen").onclick=async function(){if(!isOwner()){toast("للمالك بس");return}var rr=drwRec(day);if(!rr)return;var _pc=rr.close;rr.close=null;var _ok=drwSet(rr);try{var _r2=JSON.parse(localStorage.getItem("jpt-drawer")||"[]").filter(function(x){return x.day===rr.day})[0];if(_r2&&!_r2.close)_ok=true}catch(_e){}if(!_ok){rr.close=_pc;drawerRender(d);try{await askUI("اليوم ما اتفكش على الجهاز — التخزين ممتلي. فضّي مساحة أو صدّر نسخة احتياطية وجرّب تاني.")}catch(_e){}return}drawerRender(d);try{var _it2={kind:"held",key:"S|drawer|"+rr.key,data:{s:"drawer",r:rr},u:rr.u};var _pn2=await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:[_it2]})});if(typeof _pn2!=="number")throw"bad"}catch(_e2){toast("اتفتح — هيتبعت للسيرفر لما النت يرجع")}}};
 function report(){var k=repDay;$("#dIn").value=k;
 Promise.all([salesByDay(k,k),salesByDay(monthRange(k)[0],monthRange(k)[1]),salesByDay(shift(dayKey(),-45),dayKey())]).then(function(r){r[0]=(function(a2){var m2={};(a2||[]).forEach(function(x){var k=x.no||("r"+(x.dev||"")+"-"+x.ts+"-"+x.id);if(k==null)return;if(!m2[k]||(x.u||0)>(m2[k].u||0))m2[k]=x});return Object.keys(m2).map(function(k){return m2[k]}).filter(function(x){return !x.rev})})(r[0]);var d=r[0].sort(function(a,b){return b.ts-a.ts}),a=sums(d),m=sums(r[1]);
-$("#rTot").textContent=fmt(dayNums(d).net)+" ج";$("#rCnt").textContent=a.c;$("#rVoid").textContent=fmt(a.r)+" ج";if($("#rExp"))$("#rExp").textContent=fmt(expSum(k,"all"))+" ج";$("#rMon").textContent=fmt(dayNums(r[1]).net)+" ج";var _cm=costSet(),_cv=costMissVal(r[1]);var _cw=document.getElementById("costWarn");if(_cw){if(isOwner()&&_cm.length){_cw.innerHTML='<div style="border:1px solid #b3261e;border-radius:12px;padding:8px 10px;background:#fdecea;margin:6px 0"><b style="font-size:13.5px">'+_cm.length+' صنف من غير سعر شراء</b><small style="display:block;opacity:.85">مبيعاتهم من أول الشهر '+fmt(_cv)+' ج — الربح مش محسوب صح عليهم</small><button id="costGo" class="pri" style="margin-top:6px;width:100%;padding:8px">ادخل أسعار الشراء</button></div>';var _cg=document.getElementById("costGo");if(_cg)_cg.onclick=function(){view("costs")}}else{_cw.innerHTML=""}}sV.set(d);pmRender(d,r[1]);drawerRender(d);
+$("#rTot").textContent=fmt(dayNums(d).net)+" ج";$("#rCnt").textContent=a.c;$("#rVoid").textContent=fmt(a.r)+" ج";if($("#rExp"))$("#rExp").textContent=fmt(expSum(k,"all"))+" ج";$("#rMon").textContent=fmt(dayNums(r[1]).net)+" ج";var _cm=costSet(),_cv=costMissVal(r[1]);var _cw=document.getElementById("costWarn");if(_cw){if(isOwner()&&_cm.length){_cw.innerHTML='<div style="border:1px solid #b3261e;border-radius:12px;padding:8px 10px;background:#fdecea;margin:6px 0"><b style="font-size:13.5px">'+_cm.length+' صنف من غير سعر شراء</b><small style="display:block;opacity:.85">مبيعاتهم من أول الشهر '+fmt(_cv)+' ج (مبيعات مش صافي) — الربح مش محسوب صح عليهم</small><button id="costGo" class="pri" style="margin-top:6px;width:100%;padding:8px">ادخل أسعار الشراء</button></div>';var _cg=document.getElementById("costGo");if(_cg)_cg.onclick=function(){view("costs")}}else{_cw.innerHTML=""}}sV.set(d);pmRender(d,r[1]);drawerRender(d);
 var g={};r[2].forEach(function(s){(g[s.day]=g[s.day]||[]).push(s)});var ks=Object.keys(g).sort().reverse().slice(0,30);
 $("#days").innerHTML=ks.map(function(x){var z=sums(g[x]),zn=dayNums(g[x]);return '<div class="dy'+(x===k?" on":"")+'" data-d="'+x+'"><span>'+dname(x)+'<br><small>'+z.c+' فاتورة</small></span><b>'+fmt(zn.net)+' ج</b></div>'}).join("")||'<div class="empty">مفيش أيام سابقة لسه</div>'});rpBuild()}
 function shift(k,n){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+n);return dayKey(d)}
@@ -2327,55 +2327,65 @@ $("#lkAdd").onclick=function(){add(p.id);closeM();toast("اتضاف: "+p.name)};
 $("#lkBtn").onclick=function(){lookup()};
 
 /* ---------- cost prices screen ---------- */
-var costSort="miss",costMsg={};
+var costSort="miss",costMsg={},costDirty={};
 function costIsMiss(p){return !(+((p&&p.cost)||0)>0)}
 function costSet(){var o=[];P.forEach(function(p){if(!p.off&&String(p.name||"").trim()&&costIsMiss(p))o.push(p)});return o}
+function costCount(){var a=P.filter(function(p){return !p.off&&String(p.name||"").trim()});var ms=a.filter(costIsMiss).length;var c1=document.getElementById("costCnt");if(c1)c1.textContent=a.length+" صنف · "+ms+" من غير سعر"}
+function costPaint(id){var el=document.getElementById("costList");if(!el)return;var p=byId[id]||P.filter(function(x){return x.id===id})[0];if(!p)return;
+ var inp=el.querySelector('.cIn[data-id="'+id+'"]');if(inp)inp.value=(p.cost==null?"":p.cost);
+ var w=el.querySelector('.cDelW[data-id="'+id+'"]');if(w)w.style.display=(p.cost!=null?"":"none");
+ var m=el.querySelector('.cMsg[data-id="'+id+'"]');var mm=costMsg[id];
+ if(m){if(mm){m.textContent=mm.t;m.style.color=(mm.bad?"#b3261e":"#2e7d32");m.style.display="block"}else{m.textContent="";m.style.display="none"}}
+}
 function costRender(){var el=document.getElementById("costList");if(!el)return;
  if(!isOwner()){el.innerHTML='<div class="empty">أسعار الشراء للمالك بس</div>';var c0=document.getElementById("costCnt");if(c0)c0.textContent="للمالك بس";return}
  var q=String(((document.getElementById("costQ")||{}).value)||"").trim();
  var a=P.filter(function(p){return !p.off&&String(p.name||"").trim()});
  if(q)a=a.filter(function(p){return String(p.name||"").indexOf(q)>=0||String(p.barcode||"").indexOf(q)>=0||String(p.id)===q});
  a.sort(function(x,y){if(costSort==="miss"){var mx=costIsMiss(x)?0:1,my=costIsMiss(y)?0:1;if(mx!==my)return mx-my}return String(x.name||"").localeCompare(String(y.name||""),"ar")});
- var ms=a.filter(costIsMiss).length;var c1=document.getElementById("costCnt");if(c1)c1.textContent=a.length+" صنف · "+ms+" من غير سعر";
  el.innerHTML=a.map(function(p){var m=costMsg[p.id]||"";
-  return '<div style="padding:7px 0;border-bottom:1px solid #eee"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b style="font-size:13.5px">'+esc(p.name)+'</b><small style="display:block;opacity:.7">بيع '+fmt(p.price||0)+' ج · #'+p.id+'</small></div>'
+  return '<div style="padding:7px 0;border-bottom:1px solid #eee" data-row="'+p.id+'"><div style="display:flex;gap:8px;align-items:center"><div style="flex:1;min-width:0"><b style="font-size:13.5px">'+esc(p.name)+'</b><small style="display:block;opacity:.7">بيع '+fmt(p.price||0)+' ج · #'+p.id+'</small></div>'
    +'<input class="cIn" data-id="'+p.id+'" type="number" inputmode="decimal" step="0.01" placeholder="سعر الشراء" value="'+(p.cost==null?"":p.cost)+'" style="width:104px">'
-   +(p.cost!=null?'<button class="cDel" data-id="'+p.id+'" style="padding:6px 8px;font-size:12px">مسح</button>':'')+'</div>'
-   +(m?'<small style="display:block;margin-top:3px;font-size:11.5px;color:'+(m.bad?"#b3261e":"#2e7d32")+'">'+esc(m.t)+'</small>':'')+'</div>'}).join("")||'<div class="empty">مفيش أصناف بالبحث ده</div>';
+   +'<span class="cDelW" data-id="'+p.id+'" style="display:'+(p.cost!=null?"":"none")+'"><button class="cDel" data-id="'+p.id+'" style="padding:6px 8px;font-size:12px">مسح</button></span></div>'
+   +'<small class="cMsg" data-id="'+p.id+'" style="display:'+(m?"block":"none")+';margin-top:3px;font-size:11.5px;color:'+((m&&m.bad)?"#b3261e":"#2e7d32")+'">'+(m?esc(m.t):"")+'</small></div>'}).join("")||'<div class="empty">مفيش أصناف بالبحث ده</div>';
  [].forEach.call(el.querySelectorAll(".cIn"),function(inp){
+   inp.addEventListener("input",function(){costDirty[+this.dataset.id]=this.value});
    inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();costCommit(+this.dataset.id,this.value);this.blur()}});
    inp.addEventListener("blur",function(){costCommit(+this.dataset.id,this.value)});
  });
  [].forEach.call(el.querySelectorAll(".cDel"),function(bt){bt.onclick=function(){costDel(+this.dataset.id)}});
+ costCount();
 }
 async function costCommit(id,v){var p=byId[id],pp=P.filter(function(x){return x.id===id})[0]||null;if(!p&&!pp)return;var ref=pp||p;
  var t=String(v==null?"":v).trim();
- if(t===""){costMsg[id]={t:"الخانة فاضية — السعر زي ما هو. للمسح اضغط «مسح».",bad:1};costRender();return}
- var n=+t;if(!isFinite(n)||n<0){costMsg[id]={t:"السعر لازم يكون صفر أو أكبر — مااتحفظش.",bad:1};costRender();return}
- var cur=(ref.cost==null?null:+ref.cost);if(cur===n){delete costMsg[id];costRender();return}
+ delete costDirty[id];
+ if(t===""){costMsg[id]={t:"الخانة فاضية — السعر زي ما هو. للمسح اضغط «مسح».",bad:1};costPaint(id);return}
+ var n=+t;if(!isFinite(n)||n<0){costMsg[id]={t:"السعر لازم يكون صفر أو أكبر — مااتحفظش.",bad:1};costPaint(id);return}
+ var cur=(ref.cost==null?null:+ref.cost);if(cur===n){delete costMsg[id];costPaint(id);return}
  var snap=[{o:p,c:p?p.cost:undefined,u:p?p.u:undefined,cu:p?p.cu:undefined},{o:pp,c:pp?pp.cost:undefined,u:pp?pp.u:undefined,cu:pp?pp.cu:undefined}];
  var t0=Date.now();[p,pp].forEach(function(o){if(!o)return;o.cost=n;o.cu=t0;o.u=t0});
  var ok=false;try{await nsPut("products",ref);ok=true}catch(e){ok=false}
  if(!ok){snap.forEach(function(z){if(!z.o)return;if(z.c==null)delete z.o.cost;else z.o.cost=z.c;z.o.u=z.u;z.o.cu=z.cu});
-  costMsg[id]={t:"السعر مااتحفظش على الجهاز — جرّب تاني.",bad:1};costRender();try{toast("السعر مااتحفظش على الجهاز")}catch(e){}return}
+  costMsg[id]={t:"السعر مااتحفظش على الجهاز — جرّب تاني.",bad:1};costPaint(id);try{toast("السعر مااتحفظش على الجهاز")}catch(e){}return}
  try{var cm=jget("jpt-costs");cm[String(id)]=n;jset("jpt-costs",cm)}catch(e){}
  try{dirty()}catch(e){}
- costMsg[id]={t:"اتحفظ: "+fmt(n)+" ج",bad:0};costRender();
+ costMsg[id]={t:"اتحفظ: "+fmt(n)+" ج",bad:0};costPaint(id);costCount();
  try{toast("اتحفظ سعر الشراء: "+ref.name+" · "+fmt(n)+" ج")}catch(e){}
 }
 async function costDel(id){var p=byId[id],pp=P.filter(function(x){return x.id===id})[0]||null;if(!p&&!pp)return;var ref=pp||p;
  if(!(await askUI("تمسح سعر الشراء لـ «"+ref.name+"»؟")))return;
+ delete costDirty[id];
  var snap=[{o:p,c:p?p.cost:undefined,u:p?p.u:undefined,cu:p?p.cu:undefined},{o:pp,c:pp?pp.cost:undefined,u:pp?pp.u:undefined,cu:pp?pp.cu:undefined}];
  var t0=Date.now();[p,pp].forEach(function(o){if(!o)return;delete o.cost;o.cu=t0;o.u=t0});
  var ok=false;try{await nsPut("products",ref);ok=true}catch(e){ok=false}
  if(!ok){snap.forEach(function(z){if(!z.o)return;if(z.c==null)delete z.o.cost;else z.o.cost=z.c;z.o.u=z.u;z.o.cu=z.cu});
-  costMsg[id]={t:"المسح مااتحفظش على الجهاز — جرّب تاني.",bad:1};costRender();try{toast("المسح مااتحفظش على الجهاز")}catch(e){}return}
+  costMsg[id]={t:"المسح مااتحفظش على الجهاز — جرّب تاني.",bad:1};costPaint(id);try{toast("المسح مااتحفظش على الجهاز")}catch(e){}return}
  try{var cm=jget("jpt-costs");cm[String(id)]=null;jset("jpt-costs",cm)}catch(e){}
  try{dirty()}catch(e){}
- costMsg[id]={t:"اتمسح سعر الشراء",bad:0};costRender();
+ costMsg[id]={t:"اتمسح سعر الشراء",bad:0};costPaint(id);costCount();
 }
 function costMissVal(rows){var miss={};costSet().forEach(function(p){miss[p.id]=1});var tot=0;
- (rows||[]).forEach(function(s){if(s.void||!s.items)return;var sub=0;s.items.forEach(function(l){sub+=l.q*l.price});var ra=sub?s.total/sub:1;
+ (rows||[]).forEach(function(s){if(s.void||s.ret||!s.items)return;var sub=0;s.items.forEach(function(l){sub+=l.q*l.price});var ra=sub?s.total/sub:1;
   s.items.forEach(function(l){if(miss[l.id])tot+=l.q*l.price*ra})});
  return Math.round(tot*100)/100;
 }
@@ -2383,7 +2393,7 @@ function costMissVal(rows){var miss={};costSet().forEach(function(p){miss[p.id]=
 try{if($("#costBtn"))$("#costBtn").onclick=function(){view("costs")};if($("#costBack"))$("#costBack").onclick=function(){view("more")};if($("#costQ"))$("#costQ").oninput=function(){costRender()};if($("#costSortBtn"))$("#costSortBtn").onclick=function(){costSort=(costSort==="miss"?"name":"miss");this.textContent=(costSort==="miss"?"الأصناف من غير سعر الأول":"ترتيب أبجدي");costRender()};}catch(_e){}
 function view(v){if(!v||v==="scale"||!document.getElementById(v)||document.getElementById(v).className.indexOf("view")<0){v="sell"}document.querySelectorAll(".view").forEach(function(x){x.classList.toggle("on",x.id===v)});document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===v||(v==="xr"&&b.dataset.v==="rep"))});
 if(v==="rep"){repDay=repDay||dayKey();report()}if(v==="xr"){xrBuild()}if(v==="exp"){expRender()}if(v==="pur"){purRender()}if(v==="log"){logRender()}
-if(v==="inv"){invDay=invDay||dayKey();invRender()}if(v==="prd")plist();if(v==="more")more();if(v==="costs")costRender();if(v==="sell")gridV.refresh()}
+if(v==="inv"){invDay=invDay||dayKey();invRender()}if(v==="prd")plist();if(v==="more")more();if(v==="costs"){costRender()}else if(window.__costWas&&Object.keys(costDirty).length){try{toast("فيه سعر لسه ماتحفظش — اطلع من الخانة أو اضغط Enter")}catch(_e){}}window.__costWas=(v==="costs");if(v==="sell")gridV.refresh()}
 (function(){
  function on(id,fn){var el=document.getElementById(id);if(el)el.onclick=fn}
  on("ivGo",function(){view("inv")}); on("ivGo2",function(){view("inv")}); on("expBtn",function(){view("exp")}); on("purBtn",function(){view("pur")}); on("logBtn",function(){needKey(function(){view("log");logRender()})}); on("movBtn",function(){view("mov");movRender()});on("whBtn",function(){view("wh");whRender()});on("whTabs",function(e){var b=e.target.closest("button");if(!b)return;whT=b.dataset.t;[].forEach.call(document.querySelectorAll("#whTabs button"),function(x){x.classList.toggle("on",x===b)});whRender()});on("whBack",function(){view("more")});on("movBack",function(){view("more")});on("movPr",function(){document.body.classList.add("rpp");window.print();setTimeout(function(){document.body.classList.remove("rpp")},1500)});[].forEach.call(document.querySelectorAll("#movP button"),function(b){b.onclick=function(){movP=b.dataset.p;[].forEach.call(document.querySelectorAll("#movP button"),function(x){x.classList.toggle("on",x===b)});var rr=$("#movR");if(rr)rr.style.display=movP==="range"?"":"none";movRender()}});(function(){var mq=$("#movQ");if(mq){mq.oninput=function(){movRender()};mq.onchange=function(){movRender()}}var ma=$("#movA"),mb=$("#movB");if(ma)ma.onchange=function(){movRender()};if(mb)mb.onchange=function(){movRender()}})();
@@ -2506,7 +2516,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.434";
+var APP_VER="2026.12.07.435";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
