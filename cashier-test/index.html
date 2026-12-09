@@ -408,7 +408,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <button id="fab" class="z"><span id="fabN">السلة</span><span id="fabT">0 ج</span></button>
     </div>
     <aside id="cart">
-      <h3><span>الفاتورة</span><span><button id="hold" class="ghost" style="padding:3px 10px;color:var(--ink)">علّق الفاتورة</button> <button class="ghost hdb" style="padding:3px 10px;color:var(--ink)">المعلّقة</button> <button id="cartClr" class="ghost" style="padding:3px 10px;color:var(--ink)">فضّي</button> <button id="cartTop" class="ghost" style="padding:3px 10px;color:var(--ink)">رجوع</button></span></h3>
+      <h3><span>الفاتورة</span><span><button id="hold" class="ghost" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">علّق</button> <button class="ghost hdb" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">المعلّقة</button> <button id="cartClr" class="ghost" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">فضّي</button> <button id="cartTop" class="ghost" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">رجوع</button></span></h3>
       <div id="lines"></div>
       <div id="tot">
         <div class="quick" id="pms"></div><div class="chg" id="pmh" style="display:none;font-size:14px;color:var(--sand)"></div>
@@ -2291,7 +2291,7 @@ held.push(mkH());saveHeld();clearCart();toast("اتعلّقت. فاتورة جد
 function heldTot(h){var s=0,n=0;(h.cart||[]).forEach(function(l){s+=(l.q||0)*(l.price||0);n+=(l.q||0)});var d=parseFloat(h.disc)||0;return{t:Math.max(0,s-d),n:n}}
 function showHeld(){var h=held.slice().reverse().map(function(x){var t=heldTot(x),nm=(x.cart||[]).slice(0,2).map(function(l){return esc(l.name)}).join("، ")+((x.cart||[]).length>2?" ...":"");
 return '<div class="hrow"><div class="m"><b>'+((x.cart||[]).length?fmt(t.t)+' ج <small>· '+fmt(t.n)+' قطعة</small>':'<small>فاتورة فاضية</small>')+'</b><small>'+nm+'</small><small>'+((x.ts)?fdt(x.ts):'—')+'</small></div>'+((x.cart||[]).length?'<button class="pri" data-r="'+x.k+'">فتح</button><button class="ghost" data-x="'+x.k+'" data-xk="'+(x.key||'')+'">حذف</button>':'<button class="pri" data-x="'+x.k+'" data-xk="'+(x.key||'')+'">حذف</button>')+'</div>'}).join("");
-modal("الفواتير المعلّقة ("+held.length+")",(h||'<div class="empty">مفيش فواتير معلّقة.</div>')+'<div class="acts"><button id="hNew" class="gold">تعليق الفاتورة الحالية وفتح جديدة</button></div>');
+modal("المعلّقة ("+held.length+")",(h||'<div class="empty">مفيش فواتير معلّقة.</div>')+'<div class="acts"><button id="hNew" class="gold">علّق الفاتورة الحالية وافتح جديدة</button></div>');
 $("#hNew").onclick=function(){if(!cart.length){toast("الفاتورة الحالية فاضية");return}holdCur();showHeld()};
 $("#box").querySelector(".bd").onclick=async function(e){var r=e.target.closest("[data-r]"),x=e.target.closest("[data-x]");
 if(r){var k=+r.dataset.r,it=held.filter(function(z){return z.k===k})[0];if(!it)return;held=held.filter(function(z){return z.k!==k});
@@ -2322,7 +2322,7 @@ function lkDetail(p){if(!p)return;getAll("sales").then(function(ss){ss=countedRo
 ss.forEach(function(s){if(!s.items)return;s.items.forEach(function(l){if(l.id!==p.id)return;rows.push({s:s,l:l});if(!s.void){q+=l.q;rev+=l.q*l.price;if(s.day===today)qd+=l.q;if(s.day&&s.day.slice(0,7)===mon)qm+=l.q;if(s.ts>last)last=s.ts}})});
 rows.sort(function(a,b){return b.s.ts-a.s.ts});var im=img(p);
 var mv=rows.slice(0,50).map(function(r){return '<div class="mv'+(r.s.void||r.s.ret?" vd":"")+'"><span>'+(r.s.ret?'↩ ':'')+dn(r.s)+'</span><span>'+fdt(r.s.ts)+'</span><span>'+fmt(r.l.q)+' × '+fmt(r.l.price)+'</span><b>'+(r.s.void?"مرتجع":fmt(r.l.q*r.l.price))+'</b></div>'}).join("");
-modal(esc(p.name||"(بدون اسم)"),'<div class="lkh"><div class="th" style="'+(im?"background-image:url("+im+")":"")+'"></div><div><b>'+esc(p.name||"(بدون اسم)")+'</b><small>#'+p.id+' · '+esc(p.cat||"")+'</small></div></div><div class="lkg"><div class="st hl"><small>السعر</small><b>'+fmt(p.price)+' ج</b></div><div class="st"><small>الباركود</small><b style="font-size:15px;direction:ltr">'+esc(bcOf(p))+'</b></div><div class="st"><small>اتباع النهارده</small><b>'+fmt(qd)+'</b></div><div class="st"><small>اتباع الشهر ده</small><b>'+fmt(qm)+'</b></div><div class="st"><small>إجمالي المبيعات</small><b>'+fmt(q)+' قطعة</b></div><div class="st"><small>إجمالي الفلوس</small><b>'+fmt(rev)+' ج</b></div></div><div class="st"><small>المخزون</small><b style="font-size:15px">متتبّع — شوفه في شاشة «المخزون والجرد»</b></div>'+(last?'<div class="st"><small>آخر بيعة</small><b style="font-size:15px">'+fdt(last)+'</b></div>':'')+'<h4 style="margin:6px 0 0">حركة الصنف'+(rows.length>50?" (آخر 50 من "+rows.length+")":"")+'</h4><div class="mvl">'+(mv||'<div class="empty">الصنف ده لسه ما اتباعش.</div>')+'</div><div class="acts"><button id="lkAdd" class="pri">إضافة للفاتورة</button><button id="lkBk" class="ghost">رجوع للبحث</button></div>');
+modal(esc(p.name||"(بدون اسم)"),'<div class="lkh"><div class="th" style="'+(im?"background-image:url("+im+")":"")+'"></div><div><b>'+esc(p.name||"(بدون اسم)")+'</b><small>#'+p.id+' · '+esc(p.cat||"")+'</small></div></div><div class="lkg"><div class="st hl"><small>السعر</small><b>'+fmt(p.price)+' ج</b></div><div class="st"><small>الباركود</small><b style="font-size:15px;direction:ltr">'+esc(bcOf(p))+'</b></div><div class="st"><small>اتباع النهارده</small><b>'+fmt(qd)+'</b></div><div class="st"><small>اتباع الشهر ده</small><b>'+fmt(qm)+'</b></div><div class="st"><small>إجمالي المبيعات</small><b>'+fmt(q)+' قطعة</b></div><div class="st"><small>إجمالي الفلوس</small><b>'+fmt(rev)+' ج</b></div></div><div class="st"><small>المخزون</small><b style="font-size:15px">'+((p&&p.st!=null)?(fmt(p.st)+' قطعة'):'مش متسجل')+'</b></div>'+(last?'<div class="st"><small>آخر بيعة</small><b style="font-size:15px">'+fdt(last)+'</b></div>':'')+'<h4 style="margin:6px 0 0">حركة الصنف'+(rows.length>50?" (آخر 50 من "+rows.length+")":"")+'</h4><div class="mvl">'+(mv||'<div class="empty">الصنف ده لسه ما اتباعش.</div>')+'</div><div class="acts"><button id="lkAdd" class="pri">إضافة للفاتورة</button><button id="lkBk" class="ghost">رجوع للبحث</button></div>');
 $("#lkAdd").onclick=function(){add(p.id);closeM();toast("اتضاف: "+p.name)};$("#lkBk").onclick=function(){lookup()}})}
 $("#lkBtn").onclick=function(){lookup()};
 
@@ -2516,7 +2516,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.439";
+var APP_VER="2026.12.07.440";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
