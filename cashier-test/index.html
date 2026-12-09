@@ -2104,8 +2104,8 @@ draw();
 var f=document.getElementById("stF");if(f)f.onclick=function(e){var b=e.target.closest("button");if(!b)return;flt=b.dataset.f;[].forEach.call(f.children,function(x){x.classList.toggle("on",x===b)});draw()};
 var qi=document.getElementById("stQ");if(qi)qi.oninput=function(){q=this.value;draw()};
 var bx=document.getElementById("stList");if(bx)bx.onclick=function(e){var md=e.target.closest("[data-m]"),pl=e.target.closest("[data-pl]"),r=e.target.closest("[data-p]");
-if(md){var p=byId[+md.getAttribute("data-m")];if(p){stAdj(p,-1);draw()}return}
-if(pl){var p2=byId[+pl.getAttribute("data-pl")];if(p2){stAdj(p2,1);draw()}return}
+if(md){var p=((P||[]).filter(function(z){return z.id===+md.getAttribute("data-m")})[0]||byId[+md.getAttribute("data-m")]);if(p){stAdj(p,-1);draw()}return}
+if(pl){var p2=((P||[]).filter(function(z){return z.id===+pl.getAttribute("data-pl")})[0]||byId[+pl.getAttribute("data-pl")]);if(p2){stAdj(p2,1);draw()}return}
 if(r){var p3=byId[+r.getAttribute("data-p")];if(p3){closeM();editP(p3)}}};
 var xx=document.getElementById("stX");if(xx)xx.onclick=closeM;
 }
@@ -2517,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.448";
+var APP_VER="2026.12.07.449";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
