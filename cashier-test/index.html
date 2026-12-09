@@ -1079,7 +1079,7 @@ return '<tr><td>'+esc(o.name)+' <small style="opacity:.6">#'+o.id+'</small></td>
 if(!rows.length)h+='<tr><td colspan="6" style="text-align:center;padding:12px">مفيش مبيعات في الفترة دي</td></tr>';
 h+='</tbody><tfoot><tr><td>الإجمالي</td><td></td><td>'+fmt(tr)+' ج</td><td>'+fmt(tc)+' ج</td><td>'+fmt(tp)+' ج</td><td>'+(tk?Math.round(tp/tk*1000)/10:0)+'%</td></tr></tfoot></table></div>';
 if(tu>0)h+='<div class="rpbar2"><span style="font-weight:700;font-size:12px">* أصناف اتضاف لها سطر بتكلفة غير محددة. مبيعات بقيمة '+fmt(tu)+' ج مش داخلة في الربح ولا الهامش.</span></div>';
-h+='<div class="rpbar2"><span style="font-size:12px;opacity:.8">ملاحظة: الفواتير القديمة اللي اتسجلت قبل ما سعر الشراء يتحدد بتحسب بسعر الشراء الحالي — لو السعر اتغير، أرباحها القديمة بتتغير معاه.</span></div>';
+if(tu>0)h+='<div class="rpbar2"><span style="font-size:12px;opacity:.8">ملاحظة: الفواتير القديمة اللي اتسجلت قبل ما سعر الشراء يتحدد بتحسب بسعر الشراء الحالي — لو السعر اتغير، أرباحها القديمة بتتغير معاه.</span></div>';
 return h}
 function xrStale(sa,hist){var sold={},last={};
 sa.forEach(function(s){if(s.void||!s.items)return;s.items.forEach(function(l){sold[l.id]=(sold[l.id]||0)+Math.abs(l.q)})});
@@ -1722,7 +1722,7 @@ function shift(k,n){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]+n);return 
 function dname(k){var p=k.split("-"),d=new Date(+p[0],+p[1]-1,+p[2]);return d.toLocaleDateString("ar-EG",{weekday:"long"})+" "+p[2]+"/"+p[1]+"/"+p[0]}
 function drawSale(s,pos){var n=0;s.items.forEach(function(l){n+=Math.abs(l.q)});var d=new Date(s.ts);return '<div class="row'+(s.void?" void":"")+(s.ret?" ret":"")+'" data-id="'+s.id+'" style="'+pos+'"><div class="m"><b>'+(s.ret?(s.mode==="exchange"?"استبدال ":"مرتجع "):"فاتورة ")+dn(s)+(s.void?" (مرتجع)":"")+'</b><small>'+(s.bn?esc(s.bn)+' · ':'')+pad(d.getHours())+":"+pad(d.getMinutes())+" · "+n+' قطعة'+(s.pm&&s.pm!=="cash"?" · "+PMN[s.pm]+(s.dbt?"":" · مدفوع"):"")+(s.cr?" · رصيد":"")+(s.dbt?" · آجل "+esc(s.cn||""):"")+'</small></div><div class="pr">'+fmt(s.total)+' ج</div></div>'}
 function dayNums(rows){var _rawD=(rows||[]).slice();rows=countedRows(rows);var _vpd=0;var _vgd={};_rawD.forEach(function(s){if(!s||!s.void||s.ret)return;if((s.pm||"cash")!=="cash")return;var k=voidKey(s);var pv=_vgd[k];if(!pv||((+s.u||0)-(+pv.u||0))>0)_vgd[k]=s});Object.keys(_vgd).forEach(function(k){var s=_vgd[k];var _vp=Math.round(Math.max(0,((+s.paid||0)-(+s.col||0)-(+s.vcash||0)))*100)/100;if(_vp>0)_vpd+=_vp});var gross=0,ret=0,short=0,dbt=0,paidc=0,rdbr=0,rxc=0;(rows||[]).forEach(function(s){if(s.void){if(!s.ret&&(s.pm||"cash")==="cash"){var _vp2=Math.round(Math.max(0,((+s.paid||0)-(+s.col||0)-(+s.vcash||0)))*100)/100;if(_vp2>0)paidc+=_vp2}return}if(s.ret){ret+=Math.abs(s.total||0);short-=(s.dbr||0);rdbr+=(+s.dbr||0);rxc+=(+s.xc||0);return}gross+=(s.total||0);short+=(s.short||0);dbt+=(s.dbt||0);var _n2=Math.max(0,(s.total||0)-(s.dbt||0)-(+s.cr||0));paidc+=Math.max(0,Math.round((((s.paid!=null&&s.paid>0&&s.paid<_n2)?s.paid:_n2)-(s.col||0))*100)/100)});gross=Math.round(gross*100)/100;ret=Math.round(ret*100)/100;short=Math.round(Math.max(0,short)*100)/100;dbt=Math.round(dbt*100)/100;var net=Math.round((gross-ret)*100)/100;return{gross:gross,ret:ret,net:net,short:short,dbt:dbt,collected:Math.round((paidc+_vpd-(ret-rdbr-rxc))*100)/100}}
-function todayTotal(){var k=dayKey();return salesByDay(k,k).then(function(a){var q=dayNums(a);var el=$("#today");el.innerHTML='<span class="tv">اليوم: '+fmt(q.net)+' ج</span>'+(q.short>0?'<span class="sh"> · ناقص صافي '+fmt(q.short)+' ج</span>':'');el.title="صافي المبيعات "+fmt(q.net)+" ج · إجمالي الفواتير "+fmt(q.gross)+" ج · مرتجع "+fmt(q.ret)+" ج · آجل "+fmt(q.dbt)+" ج · ناقص صافي "+fmt(q.short)+" ج · المحصّل "+fmt(q.collected)+" ج"})}
+function todayTotal(){var k=dayKey();return salesByDay(k,k).then(function(a){var q=dayNums(a);var el=$("#today");el.innerHTML='<span class="tv">اليوم: '+fmt(q.net)+' ج</span>'+(q.short>0?'<span class="sh"> · ناقص صافي '+fmt(q.short)+' ج</span>':'');el.title="صافي المبيعات "+fmt(q.net)+" ج · إجمالي الفواتير "+fmt(q.gross)+" ج · مرتجع "+fmt(q.ret)+" ج · آجل "+fmt(q.dbt)+" ج · ناقص صافي "+fmt(q.short)+" ج · المحصّل النقدي في الدرج "+fmt(q.collected)+" ج"})}
 function refreshAll(){try{dropDel()}catch(e){}try{if(!window.__ipF){window.__ipF=1;ipFill()}}catch(e){}todayTotal();if($("#rep").classList.contains("on"))report();else if($("#more").classList.contains("on"))more()}
 /* ---------- products ---------- */
 /* ---------- barcode labels ---------- */
@@ -2517,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.443";
+var APP_VER="2026.12.07.444";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
