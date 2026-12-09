@@ -454,7 +454,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <div class="acts" style="margin-bottom:8px"><button id="ivToday" class="gold">النهاردة</button><button id="ivBack">رجوع</button></div>
       <input id="ivQ" type="search" placeholder="رقم الفاتورة" autocomplete="off" style="margin-bottom:8px">
       <div class="acts" style="margin-bottom:8px"><select id="ivCat" style="flex:1"><option value="">كل الأقسام</option></select><button id="ivSort" class="gold" data-asc="0">الأحدث الأول</button></div>
-      <div class="st" id="ivStats" style="display:block"><div><small>عدد الفواتير</small> <b id="ivCnt" style="font-size:18px;white-space:nowrap">0</b></div><div style="margin-top:2px"><small>الإجمالي</small> <b id="ivSum" style="font-size:18px;white-space:nowrap">0</b></div></div>
+      <div class="st" id="ivStats" style="display:block"><div><small>عدد الفواتير</small> <b id="ivCnt" style="font-size:18px;white-space:nowrap">0</b></div><div style="margin-top:2px"><small>الإجمالي</small> <b id="ivSum" style="font-size:18px;white-space:nowrap">0</b></div></div><div style="font-size:12px;opacity:.75;margin:2px 0 6px">عدد الفواتير بيعد الفواتير المحسوبة بس — المرتجعات والملغاة مش داخلة في العدد (بتظهر في القايمة لكن مش بتتحسب).</div>
       <div id="ivList"></div>
     </div>
   </section>
@@ -1191,7 +1191,7 @@ var sn=$("#supNew");if(sn)sn.onclick=async function(){var n=(await askTxt("اس�
 var pa=$("#purAdd");if(pa)pa.onclick=function(){var id=+$("#purItem").value,q=parseFloat($("#purQ").value),c=parseFloat($("#purC").value);var p=byId[id];if(!p){toast("اختار الصنف");return}if(!(q>0)){toast("اكتب الكمية");return}if(!(c>=0)){toast("اكتب سعر الشراء");return}purSel=$("#purSup").value;purPaid2=$("#purPaid").value;purNote2=$("#purNote").value;purPm2=$("#purPm").value;purLines.push({id:id,name:p.name,q:q,cost:c});purRender()};
 [].forEach.call(document.querySelectorAll(".purdel"),function(b){b.onclick=function(){purLines.splice(+b.dataset.i,1);purRender()}});
 var ps=$("#purSave");if(ps)ps.onclick=function(){if(dayLocked(dayKey())){dayLockStop(dayKey());return}
-if(!purLines.length){toast("الفاتورة فاضية");return}
+if(!purLines.length||!purLines.some(function(l){return (+l.q||0)>0})){toast("الفاتورة فاضية — ضيف صنف بكمية الأول");return}
 var sk=$("#purSup").value||purSel;if(!sk){toast("اختار المورد");return}
 var tot=purLines.reduce(function(a,l){return a+l.q*l.cost},0),paid=parseFloat($("#purPaid").value||purPaid2)||0;
 if(paid>tot)paid=tot;
@@ -2517,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.445";
+var APP_VER="2026.12.07.446";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
