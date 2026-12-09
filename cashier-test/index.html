@@ -2275,16 +2275,17 @@ draw()}})}
 $("#rtBtn").onclick=retFind;$("#xcx").onclick=function(){if(xcr>0){xcr=0;xcid=null;renderCart()}else xcPick()};xrow();
 /* held invoices (kept on this device) */
 var held=[];try{held=(JSON.parse(localStorage.getItem("jpt-held")||"[]")||[]).filter(function(x){return x&&x.key&&!x.del&&Array.isArray(x.cart)&&x.cart.length>0})}catch(e){held=[]}
+var heldDelKeys=[];
 function heldN(){var n=held.length;document.querySelectorAll(".hdb").forEach(function(b){b.textContent="المعلّقة"+(n?" ("+n+")":"")});}
 function mkH(){var t=Date.now();return{k:t,ts:t,key:(S.dev||0)+"-"+t+"-"+Math.random().toString(36).slice(2,5),u:t,cart:copyCart(),disc:$("#disc").value,paid:$("#paid").value}}
 function hT(){try{return JSON.parse(localStorage.getItem("jpt-htomb"))||{}}catch(e){return{}}}
 function saveHeld(q){var now=Date.now(),ht=hT(),cur={},prev=[],i;try{prev=JSON.parse(localStorage.getItem("jpt-hkeys")||"[]")}catch(e){}
 held.forEach(function(x){if(!x.key)x.key=(S.dev||0)+"-"+x.k+"-"+Math.random().toString(36).slice(2,5);if(!x.u)x.u=now;cur[x.key]=1;delete ht[x.key]});
-if(!q)for(i=0;i<prev.length;i++)if(!cur[prev[i]])ht[prev[i]]=now;
+if(!q){for(i=0;i<heldDelKeys.length;i++){var _dk=heldDelKeys[i];if(_dk&&!cur[_dk])ht[_dk]=now}heldDelKeys=[]}
 localStorage.setItem("jpt-htomb",JSON.stringify(ht));localStorage.setItem("jpt-hkeys",JSON.stringify(Object.keys(cur)));localStorage.setItem("jpt-held",JSON.stringify(held));heldN();if(!q)dirty()}
 function applyHeld(row){var d=row.data,key=row.key,ht=hT(),i=-1;held.forEach(function(x,j){if(x.key===key)i=j});
 if(d.deleted){if(i>=0&&held[i].u<=row.u){held.splice(i,1);saveHeld(1)}return}
-if(!Array.isArray(d.cart)||!d.cart.length||String(key).indexOf("undefined")>=0){try{if(key){var _t=Math.max(ht[key]||0,row.u||Date.now());ht[key]=_t;localStorage.setItem("jpt-htomb",JSON.stringify(ht));try{dirty()}catch(_){}}}catch(_){};return}if(ht[key]&&ht[key]>=row.u)return;if(i>=0){if((held[i].u||0)<row.u){d.pl=1;held[i]=d;saveHeld(1)}return}d.pl=1;held.push(d);saveHeld(1)}
+if(!Array.isArray(d.cart)||!d.cart.length||String(key).indexOf("undefined")>=0){if(i>=0&&Array.isArray(held[i].cart)&&held[i].cart.length&&(held[i].u||0)>=(row.u||0))return;try{if(key){var _t=Math.max(ht[key]||0,row.u||Date.now());ht[key]=_t;localStorage.setItem("jpt-htomb",JSON.stringify(ht));try{dirty()}catch(_){}}}catch(_){};return}if(ht[key]&&ht[key]>=row.u)return;if(i>=0){if((held[i].u||0)<row.u){d.pl=1;held[i]=d;saveHeld(1)}return}d.pl=1;held.push(d);saveHeld(1)}
 function copyCart(){return cart.map(function(l){return Object.assign({},l)})}
 function holdCur(){if(!cart.length){toast("الفاتورة فاضية");return}
 held.push(mkH());saveHeld();clearCart();toast("اتعلّقت. فاتورة جديدة جاهزة");vib()}
@@ -2297,7 +2298,7 @@ $("#box").querySelector(".bd").onclick=async function(e){var r=e.target.closest(
 if(r){var k=+r.dataset.r,it=held.filter(function(z){return z.k===k})[0];if(!it)return;held=held.filter(function(z){return z.k!==k});
 if(cart.length)held.push(mkH());
 cart=it.cart;$("#disc").value=it.disc||"";$("#paid").value=it.paid||"";saveHeld();renderCart();closeM();$("#cart").classList.add("on");toast("اتفتحت الفاتورة المعلّقة")}
-else if(x){if(!(await askUI("تحذف الفاتورة المعلّقة دي؟")))return;var k2=+x.dataset.x,ky=x.getAttribute('data-xk')||'';held=held.filter(function(z){if(ky&&z.key)return z.key!==ky;return z.k!==k2});saveHeld();showHeld()}}}
+else if(x){if(!(await askUI("تحذف الفاتورة المعلّقة دي؟")))return;var k2=+x.dataset.x,ky=x.getAttribute('data-xk')||'';var _di=held.filter(function(z){return (ky&&z.key===ky)||z.k===k2})[0];if(_di&&_di.key)heldDelKeys.push(_di.key);held=held.filter(function(z){if(ky&&z.key)return z.key!==ky;return z.k!==k2});saveHeld();showHeld()}}}
 document.querySelectorAll(".hdb").forEach(function(b){b.onclick=showHeld});$("#hold").onclick=holdCur;window.__autoHold=function(){try{if(!cart||!cart.length)return null;var n=cart.length,tot=0;cart.forEach(function(l){tot+=(l.q||0)*(l.price||0)});try{if(typeof draftClear==="function")draftClear()}catch(_){};holdCur();try{if(typeof draftClear==="function")draftClear()}catch(_){};try{var b=document.getElementById("drfB");if(b&&b.parentNode)b.parentNode.removeChild(b)}catch(_){};return {n:n,t:tot}}catch(e){return null}};if(held.some(function(x){return!x.key}))saveHeld();else heldN();
 /* edit a line: quantity and price */
 function editLine(i){var l=cart[i];if(!l)return;var op=byId[l.id]?byId[l.id].price:l.price;
@@ -2516,7 +2517,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.440";
+var APP_VER="2026.12.07.441";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
