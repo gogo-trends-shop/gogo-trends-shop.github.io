@@ -2690,7 +2690,7 @@ if(ub)ub.onclick=function(){
 var sess=null;try{sess=JSON.parse(localStorage.getItem("jpta-sess")||"null")}catch(e){}
 if(!sess||!sess.q)return;
 var st=document.createElement("style");
-st.textContent="body #grid,body .bar,body #prd,body #more,body #rep,body #ivGo2,body #rtBtn,body #dbtBtn,body #today,body #cart,body #fab,body #sale,body #main{display:none!important}body #mask{position:fixed!important;inset:0!important;background:rgba(42,15,23,.7)!important;display:none!important;align-items:center!important;justify-content:center!important;padding:12px!important;z-index:20!important}body #mask.on{display:flex!important}";
+st.textContent="body #grid,body .bar,body #prd,body #more,body #rep,body #rtBtn,body #dbtBtn,body #today,body #cart,body #fab,body #sale,body #main{display:none!important}body #mask{position:fixed!important;inset:0!important;background:rgba(42,15,23,.7)!important;display:none!important;align-items:center!important;justify-content:center!important;padding:12px!important;z-index:20!important}body #mask.on{display:flex!important}";
 document.head.appendChild(st);
 function out(){try{localStorage.removeItem("jpta-sess")}catch(e){}location.reload()}
 function qpanel(){
