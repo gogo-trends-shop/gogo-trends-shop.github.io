@@ -2343,7 +2343,7 @@ function costRender(){var el=document.getElementById("costList");if(!el)return;
    +(p.cost!=null?'<button class="cDel" data-id="'+p.id+'" style="padding:6px 8px;font-size:12px">مسح</button>':'')+'</div>'
    +(m?'<small style="display:block;margin-top:3px;font-size:11.5px;color:'+(m.bad?"#b3261e":"#2e7d32")+'">'+esc(m.t)+'</small>':'')+'</div>'}).join("")||'<div class="empty">مفيش أصناف بالبحث ده</div>';
  [].forEach.call(el.querySelectorAll(".cIn"),function(inp){
-   inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();this.blur()}});
+   inp.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();costCommit(+this.dataset.id,this.value);this.blur()}});
    inp.addEventListener("blur",function(){costCommit(+this.dataset.id,this.value)});
  });
  [].forEach.call(el.querySelectorAll(".cDel"),function(bt){bt.onclick=function(){costDel(+this.dataset.id)}});
@@ -2505,7 +2505,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.432";
+var APP_VER="2026.12.07.433";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
