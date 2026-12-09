@@ -177,7 +177,7 @@ h4{margin:6px 0 0;font-size:16px}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}@keyframes bump{50%{transform:scale(1.04)}}@keyframes up{from{transform:translateY(24px);opacity:0}}
 .card.pop{animation:pop .22s}#fab.bump{animation:bump .2s}.box{animation:up .22s}
 .ok{display:flex;align-items:center;gap:10px;background:var(--ok);color:#fff;border:3px solid var(--ink);border-radius:var(--r);padding:8px 12px;font-size:18px;font-weight:900}.ok svg{width:34px;height:34px;stroke:#fff;fill:none;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:30;stroke-dashoffset:30;animation:dr .5s .1s forwards}@keyframes dr{to{stroke-dashoffset:0}}
-#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--ink);color:var(--gold);padding:10px 18px;border-radius:999px;z-index:50;display:none;font-weight:900;border:2px solid var(--gold);text-align:center;line-height:1.55;overflow-wrap:break-word;white-space:pre-wrap}
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--ink);color:var(--gold);padding:10px 18px;border-radius:999px;z-index:50;display:none;font-weight:900;border:2px solid var(--gold);text-align:center;line-height:1.55;overflow-wrap:break-word;white-space:pre-wrap}
 #toast.long{border-radius:14px;padding:12px 16px;font-size:13.5px}
 #toast.on{display:block}
 @media(max-width:820px){
@@ -2441,7 +2441,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.411";
+var APP_VER="2026.12.07.412";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
