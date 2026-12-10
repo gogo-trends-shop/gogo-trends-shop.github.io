@@ -1727,7 +1727,7 @@ var h='<div id="drwR"><div class="c"><h2>GOGO TRENDS</h2><div>درج اليوم<
 '<tr><td>تحصيل عملاء كاش</td><td class="n">'+fmt(n.cp)+' ج</td></tr>'+
 '<tr><td>مصروفات كاش</td><td class="n">'+neg(n.ex)+' ج</td></tr>'+(n.sal?'<tr><td>مرتبات كاش</td><td class="n">'+neg(n.sal)+' ج</td></tr>':'')+
 +(n.pu?'<tr><td>مشتريات كاش</td><td class="n">'+neg(n.pu)+' ج</td></tr>':'')
-+(n.sp?'<tr><td>دفعات موردين كاش</td><td class="n">'+neg(n.sp)+' ج</td></tr>':'')
++(n.sp?'<tr><td>دفعات موردين كاش</td><td class="n">'+neg(n.sp)+' ج</td></tr>':'')+
 '</table><hr><div class="big"><span>النقدي المتوقع في الدرج</span><span>'+fmt(exp)+' ج</span></div>'+
 (r&&r.close?'<div class="sm"><span>النقدي المعدود</span><span>'+fmt(r.cashCount)+' ج</span></div><div class="sm"><b>الفرق في الدرج</b><b>'+(Math.round((r.cashCount-exp)*100)/100>0?"+":"")+fmt(Math.round((r.cashCount-exp)*100)/100)+' ج</b></div>':'')+
 '<hr><div class="sm"><span>أورنج كاش اليوم</span><span>'+fmt(w)+' ج</span></div>'+
@@ -2614,7 +2614,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.494";
+var APP_VER="2026.12.07.495";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
