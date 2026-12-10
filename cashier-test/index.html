@@ -2141,7 +2141,7 @@ function cpayLive(){return (LS.cpay||[]).filter(function(p){return p&&!p.del})}
 function allocIdx(){var ix={},seen={};cpayLive().forEach(function(p){var pk=String(p.key||p.id||p.ts);if(seen[pk])return;seen[pk]=1;(p.alloc||[]).forEach(function(a){var k=String((a.no!=null&&a.no!=="")?a.no:String(a.id));ix[k]=r2((ix[k]||0)+(+a.amt||0))})});return ix}
 function invCalc(s,ix){ix=ix||allocIdx();var total=r2(+s.total||0),dbr=r2(+s.dbr||0),alloc=r2(ix[invKey(s)]||0);
 var ipSt=(s.ip!=null);var ip=ipSt?r2(+s.ip||0):Math.max(0,r2(total-(+s.dbt||0)));
-var remain=ipSt?r2(Math.max(0,r2(total-ip-alloc-dbr))):r2(Math.max(0,r2((+s.dbt||0)-dbr)));
+var cr=r2(+s.cr||0); var remain=ipSt?r2(Math.max(0,r2(total-ip-alloc-dbr-cr))):r2(Math.max(0,r2((+s.dbt||0)-dbr)));
 var over=(s.ret)?0:(ipSt?r2(Math.max(0,r2(ip+alloc+dbr-total))):0);
 return {key:invKey(s),total:total,ip:ip,ipStored:ipSt,alloc:alloc,dbr:dbr,remain:remain,over:over}}
 function ipOf(s,ix){return invCalc(s,ix).ip}
@@ -2603,7 +2603,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.485";
+var APP_VER="2026.12.07.486";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
