@@ -216,9 +216,12 @@ h4{margin:6px 0 0;font-size:16px}
 #cart h3 .ghost{white-space:nowrap}
 .hrow{display:flex;gap:8px;align-items:center;padding:8px 4px;border-bottom:2px solid var(--sand)}.hrow .m{flex:1;min-width:0}.hrow .m small{display:block;color:var(--rose2)}.hrow button{padding:8px 12px}
 .big2{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:#fff;border-radius:var(--r);padding:10px 14px;font-size:18px}
-.lkl{max-height:55vh;overflow-y:auto}.lkrow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:2px solid var(--sand);cursor:pointer}.lkrow .th,.lkh .th{width:48px;height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--sand) center/cover;flex:none}.lkrow .m{flex:1;min-width:0}.lkrow .m small,.lkh small{display:block;color:var(--rose2)}.lkrow .pr{font-weight:900}
+.lkl{max-height:55vh;overflow-y:auto;padding-bottom:6px}.lkrow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:2px solid var(--sand);cursor:pointer}.lkrow .th,.lkh .th{width:48px;height:48px;border-radius:10px;border:2px solid var(--ink);background:var(--sand) center/cover;flex:none}.lkrow .m{flex:1;min-width:0}.lkrow .m small,.lkh small{display:block;color:var(--rose2)}.lkrow .pr{font-weight:900}
 .lkh{display:flex;gap:10px;align-items:center}.lkg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .mvl{max-height:32vh;overflow-y:auto;border:3px solid var(--ink);border-radius:var(--r);background:#fff}.mv{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;padding:6px 8px;border-bottom:2px solid var(--sand);font-size:13px;align-items:center}.mv.vd{opacity:.55;text-decoration:line-through}
+.mvn{opacity:1;text-decoration:none}
+.mvn b{direction:ltr;unicode-bidi:isolate;color:#b3261e;font-weight:800}
+.mv b{direction:ltr;unicode-bidi:isolate}
 @media(min-width:821px){.chips{display:none}#catg{display:grid}#catBtn{display:none}}
 input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;border:2px solid #7d3b46;border-radius:6px;accent-color:#7d3b46;flex:none;box-sizing:border-box;vertical-align:middle}
 #box .lp{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;padding:6px 0}#box .lp>span{white-space:nowrap;flex:none;font-size:13px}#box .lp input[type=number],#box .lp input[type=search]{width:auto;min-width:64px;max-width:110px;padding:8px;font-size:14px;border-width:1.5px}#box .lp select{width:auto;max-width:220px;padding:8px;font-size:14px;border-width:1.5px}#box .lp label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;background:#fdf6f7;border:1px solid #ecd6d9;border-radius:10px;padding:7px 10px;white-space:nowrap}#box .lp label input[type=checkbox]{width:20px;height:20px;min-width:20px}
@@ -2278,30 +2281,30 @@ var _xco=LS.xc.filter(function(x){return x.amt>0&&x.cid===c.key}).sort(function(
 var _rets=ss.filter(function(s){return s.cid===c.key&&(s.dbr||0)>0});
 var _dbr=0;_rets.forEach(function(s){_dbr+=(+s.dbr||0)});
 var ev=[];var _dbtSum=0;
-if(c.ob>0){ev.push({ts:1,h:'<div class="mv vd"><span>رصيد افتتاحي · مديونية قديمة</span><span></span><span></span><b><bdi dir="ltr">+'+fmt(c.ob)+'</bdi></b></div>'})}
-LS.cpay.filter(function(p){return p.cid===c.key&&(+p.ob||0)>0}).forEach(function(p){var _o=Math.round((+p.ob||0)*100)/100;ev.push({ts:p.ts||0,h:'<div class="mv vd"><span>دفعة على الرصيد القديم · '+(PMN[p.pm]||"كاش")+'</span><span>'+fdt(p.ts)+'</span><span>'+(isOwner()?'<button class="ghost pdel" data-pk="'+esc(p.key||p.id||p.ts)+'" style="padding:2px 8px;font-size:12px">حذف</button>':"")+'</span><b>−'+fmt(_o)+' ج</b></div>'})});
+if(c.ob>0){ev.push({ts:1,h:'<div class="mv mvn"><span>رصيد افتتاحي · مديونية قديمة</span><span></span><span></span><b><bdi dir="ltr">+'+fmt(c.ob)+'</bdi></b></div>'})}
+LS.cpay.filter(function(p){return p.cid===c.key&&(+p.ob||0)>0}).forEach(function(p){var _o=Math.round((+p.ob||0)*100)/100;ev.push({ts:p.ts||0,h:'<div class="mv mvn"><span>دفعة على الرصيد القديم · '+(PMN[p.pm]||"كاش")+'</span><span>'+fdt(p.ts)+'</span><span>'+(isOwner()?'<button class="ghost pdel" data-pk="'+esc(p.key||p.id||p.ts)+'" style="padding:2px 8px;font-size:12px">حذف</button>':"")+'</span><b>−'+fmt(_o)+' ج</b></div>'})});
 var _acc=0;
 inv.forEach(function(s){var _tot=r2(+s.total||0),_crv=r2(r2(+s.cr||0)-r2(+s.cru||0)),_ipv=r2(ipOf(s,_ix)),_alv=r2(invCollected(s,_ix)),_dv=r2(+s.dbr||0);
 _dbtSum+=r2(invRemain(s,_ix));
 var _rem1=r2(invRemain(s,_ix));ev.push({ts:s.ts,h:'<div class="mv" data-s="'+s.id+'" style="cursor:pointer"><span>فاتورة '+dn(s)+(_rem1>0.005?'<br><small style="opacity:.75">متبقي '+fmt(_rem1)+' ج</small>':'')+'</span><span>'+fdt(s.ts)+'</span><span>'+(isOwner()?'<button class="ghost edt" data-sd="'+s.id+'" style="padding:2px 8px;font-size:12px">تاريخ</button>':"اتأجّل")+'</span><b>+'+fmt(_tot)+'</b></div>'});_acc+=_tot;
-if(_crv>0.005){ev.push({ts:s.ts-0.001,h:'<div class="mv vd"><span>رصيد مرتجع اتصرف · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_crv)+' ج</b></div>'});_acc-=_crv}
-if(_ipv>0.005){ev.push({ts:s.ts-0.002,h:'<div class="mv vd"><span>مدفوع مع الفاتورة · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_ipv)+' ج</b></div>'});_acc-=_ipv}
-if(_alv>0.005){ev.push({ts:s.ts-0.003,h:'<div class="mv vd"><span>تحصيل · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_alv)+' ج</b></div>'});_acc-=_alv}
-if(_dv>0.005){ev.push({ts:s.ts-0.004,h:'<div class="mv vd"><span>مرتجع · دين اتشال · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_dv)+' ج</b></div>'});_acc-=_dv}
+if(_crv>0.005){ev.push({ts:s.ts-0.001,h:'<div class="mv mvn"><span>رصيد مرتجع اتصرف · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_crv)+' ج</b></div>'});_acc-=_crv}
+if(_ipv>0.005){ev.push({ts:s.ts-0.002,h:'<div class="mv mvn"><span>مدفوع مع الفاتورة · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_ipv)+' ج</b></div>'});_acc-=_ipv}
+if(_alv>0.005){ev.push({ts:s.ts-0.003,h:'<div class="mv mvn"><span>تحصيل · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_alv)+' ج</b></div>'});_acc-=_alv}
+if(_dv>0.005){ev.push({ts:s.ts-0.004,h:'<div class="mv mvn"><span>مرتجع · دين اتشال · فاتورة '+dn(s)+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_dv)+' ج</b></div>'});_acc-=_dv}
 });
-_rets.forEach(function(s){var _dv2=r2(+s.dbr||0);if(_dv2<=0.005)return;ev.push({ts:(s.ts||0),h:'<div class="mv vd"><span>مرتجع · دين اتشال · فاتورة '+esc(s.of||s.no||"")+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_dv2)+' ج</b></div>'});_acc-=_dv2});
+_rets.forEach(function(s){var _dv2=r2(+s.dbr||0);if(_dv2<=0.005)return;ev.push({ts:(s.ts||0),h:'<div class="mv mvn"><span>مرتجع · دين اتشال · فاتورة '+esc(s.of||s.no||"")+'</span><span>'+fdt(s.ts)+'</span><span></span><b>−'+fmt(_dv2)+' ج</b></div>'});_acc-=_dv2});
 var _pre=Math.round((((_cr||{})[c.key])||0)*100)/100;
-if(_pre>0.005){ev.push({ts:0.5,h:'<div class="mv vd"><span>دفعة مقدمة · من فاتورة ملغية</span><span></span><span></span><b>−'+fmt(_pre)+' ج</b></div>'});_acc-=_pre}
+if(_pre>0.005){ev.push({ts:0.5,h:'<div class="mv mvn"><span>دفعة مقدمة · من فاتورة ملغية</span><span></span><span></span><b>−'+fmt(_pre)+' ج</b></div>'});_acc-=_pre}
 ev.sort(function(x,y){return (y.ts||0)-(x.ts||0)});
 var _cH='<h4>الحركة</h4><div class="lkl" id="cH">'+(ev.map(function(e){return e.h}).join("")||'<div class="empty">مفيش حركة.</div>')+'</div>';
 var _printed=Math.round(_acc*100)/100;
 var _gap=Math.round((b-_printed)*100)/100;
 try{window.__stmtGap=_gap}catch(_e){}
-var _foot='<div class="st" style="margin-top:6px"><small>مجموع الحركة (مجموع الصفوف اللي فوق)</small><b>'+fmt(_printed)+' ج</b></div>';
+var _foot='<div class="st" style="margin-top:12px;clear:both"><small>مجموع الحركة (مجموع الصفوف اللي فوق)</small><b>'+fmt(_printed)+' ج</b></div>';
 var _paySum=0;py.forEach(function(p){_paySum+=(+p.amt||0)});_paySum=Math.round(_paySum*100)/100;
-var _xcBlk=_xco.length?('<h4>أرصدة مرتجعة له</h4><div class="lkl">'+_xco.map(function(x){return '<div class="mv vd"><span>رصيد مرتجع · فاتورة '+esc(x.of||"")+'</span><span>'+fdt(x.ts)+'</span><span></span><b>−'+fmt(x.amt)+' ج</b></div>'}).join("")+'</div><div class="empty">فلوس للمحل عنده — منفصلة عن المتبقي اللي فوق، ومش داخلة في مجموع الحركة.</div>'):'';
-var _payBlk='<h4>الدفعات المسجلة</h4><div class="lkl" id="cPay">'+(py.map(function(p){return '<div class="mv vd" data-p="'+esc(p.key)+'"><span>دفعة · '+(PMN[p.pm]||"")+'</span><span>'+fdt(p.ts)+'</span><span>'+(isOwner()?'<button class="ghost pdel" data-pk="'+esc(p.key||p.id||p.ts)+'" style="padding:2px 8px;font-size:12px">حذف</button>':"")+'</span><b>−'+fmt(p.amt)+(function(){var a=(+p.ob||0);(p.alloc||[]).forEach(function(x){a+=(+x.amt||0)});a=Math.round(a*100)/100;return a>0?' <small style="opacity:.7">(متخصّصة '+fmt(a)+')</small>':' <small style="opacity:.7">(مش متخصّصة)</small>'})()+'</b></div>'}).join("")||'<div class="empty">مفيش دفعات.</div>')+'</div><div class="empty">مجموع الدفعات '+fmt(_paySum)+' ج — اللي على الرصيد القديم ظاهر كصف في الحركة فوق، والباقي مخصوم جوه آجل الفواتير.</div>';
-if(_xco.length){ev=ev.concat(_xco.map(function(x){return {ts:x.ts||0,h:'<div class="mv vd"><span>رصيد مرتجع له · فاتورة '+esc(x.of||'')+'</span><span>'+fdt(x.ts)+'</span><span></span><b>−'+fmt(x.amt)+' ج</b></div>'}})).sort(function(x,y){return (y.ts||0)-(x.ts||0)})}
+var _xcBlk=_xco.length?('<h4>أرصدة مرتجعة له</h4><div class="lkl">'+_xco.map(function(x){return '<div class="mv mvn"><span>رصيد مرتجع · فاتورة '+esc(x.of||"")+'</span><span>'+fdt(x.ts)+'</span><span></span><b>−'+fmt(x.amt)+' ج</b></div>'}).join("")+'</div><div class="empty">فلوس للمحل عنده — منفصلة عن المتبقي اللي فوق، ومش داخلة في مجموع الحركة.</div>'):'';
+var _payBlk='<h4>الدفعات المسجلة</h4><div class="lkl" id="cPay">'+(py.map(function(p){return '<div class="mv mvn" data-p="'+esc(p.key)+'"><span>دفعة · '+(PMN[p.pm]||"")+'</span><span>'+fdt(p.ts)+'</span><span>'+(isOwner()?'<button class="ghost pdel" data-pk="'+esc(p.key||p.id||p.ts)+'" style="padding:2px 8px;font-size:12px">حذف</button>':"")+'</span><b>−'+fmt(p.amt)+(function(){var a=(+p.ob||0);(p.alloc||[]).forEach(function(x){a+=(+x.amt||0)});a=Math.round(a*100)/100;return a>0?' <small style="opacity:.7">(متخصّصة '+fmt(a)+')</small>':' <small style="opacity:.7">(مش متخصّصة)</small>'})()+'</b></div>'}).join("")||'<div class="empty">مفيش دفعات.</div>')+'</div><div class="empty">مجموع الدفعات '+fmt(_paySum)+' ج — اللي على الرصيد القديم ظاهر كصف في الحركة فوق، والباقي مخصوم جوه آجل الفواتير.</div>';
+if(_xco.length){ev=ev.concat(_xco.map(function(x){return {ts:x.ts||0,h:'<div class="mv mvn"><span>رصيد مرتجع له · فاتورة '+esc(x.of||'')+'</span><span>'+fdt(x.ts)+'</span><span></span><b>−'+fmt(x.amt)+' ج</b></div>'}})).sort(function(x,y){return (y.ts||0)-(x.ts||0)})}
 modal(esc(c.name||"(بدون اسم)"),'<div class="lkh"><div><b>'+esc(c.name||"(بدون اسم)")+'</b><small>'+esc(c.phone||"")+'</small></div></div><div class="big2" style="margin-bottom:8px"><span>المتبقي على العميل</span><b>'+fmt(Math.max(0,b))+' ج</b></div>'+(Math.max(0,(c.ob||0)-(c.obp||0))>0.005?'<div class="empty" style="padding:6px">منهم مديونية قديمة (قبل البرنامج): '+fmt(Math.max(0,(c.ob||0)-(c.obp||0)))+' ج</div>':'')+
 '<div class="g2"><label>تسجيل دفعة'+(b>0?' <small style="opacity:.7">· عليه '+fmt(b)+' ج</small>':'')+'</label><input id="cpa" type="number" inputmode="decimal" min="0" placeholder="اكتب المبلغ"></div><div class="quick" id="cpm" style="margin:6px 0">'+pmsOn().map(function(m,i){return '<button data-m="'+m.k+'" class="'+(i?"":"on")+'">'+m.n+'</button>'}).join("")+'</div><div id="cpErr" style="color:#b3261e;font-size:13px;line-height:1.7;min-height:16px;margin:2px 0"></div><div class="acts"><button id="cpS" class="pri">تسجيل الدفعة</button><button id="cEd">تعديل البيانات</button>'+(isOwner()?'<button id="cOld" class="gold">إضافة فاتورة آجل قديمة</button>':"")+'<button id="cBk">رجوع</button></div>'+ins+_cH+_foot+_payBlk+_xcBlk);
 var m0=(pmsOn()[0]||PMS[0]).k;$("#cpm").onclick=function(e){var x=e.target.closest("button");if(!x)return;m0=x.dataset.m;[].forEach.call($("#cpm").children,function(y){y.classList.toggle("on",y===x)})};
@@ -2614,7 +2617,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.496";
+var APP_VER="2026.12.07.497";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
