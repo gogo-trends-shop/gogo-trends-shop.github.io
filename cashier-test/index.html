@@ -980,7 +980,7 @@ if(!(await askUI(_msg)))return;var _vr="";try{_vr=String((await askReason("سب�
 var _cashRef=Math.round(Math.max(0,_pv-(+s.cru||0))*100)/100,_vMode="adv";var _crB=0;try{_crB=Math.round(((+s.cr||0)-(+s.cru||0))*100)/100}catch(_cb){_crB=0}
 if(!s.ret&&_cashRef>0.005){var _r3=await ask3("الفاتورة دي اتقبض عليها "+fmt(_pv)+" ج كاش.\nرجّعت الكاش للعميل؟","أيوة — رجّعت الكاش للعميل","لأ — حوّلها مقدمة على حساب العميل","رجوع (مش هعمل حاجة)");
 if(_r3==="c")return;if(_r3==="a")_vMode="refund"}
-if(!s.ret&&_vMode==="adv"&&!s.cid){var _pcv=await pickCustForVoid();if(!_pcv){toast("لازم تحدد عميل الأول عشان المبلغ يتحول مقدمة على حسابه");return}s.cid=_pcv.key;s.cn=_pcv.name;s.u=Date.now()}
+if(!s.ret&&_vMode==="adv"&&_pv>0.005&&!s.cid){var _pcv=await pickCustForVoid();if(!_pcv){toast("لازم تحدد عميل الأول عشان المبلغ يتحول مقدمة على حسابه");return}s.cid=_pcv.key;s.cn=_pcv.name;s.u=Date.now()}
 if(!s.ret&&_vMode==="refund")s.vcash=_cashRef;
 var nv=Date.now();s.void=1;s.voidAt=nv;s.u=nv;s.voidReason=_vr;s.voidBy=(SESS&&SESS.name)||"";saveStart("إلغاء الفاتورة");tx("sales","readwrite",function(t){t.objectStore("sales").put(s)}).then(function(){logIt(s.ret?"مرتجع":"فاتورة بيع","#"+s.id+" · "+fmt(s.total)+" ج"+(s.void?" · ملغية":"")+(function(){try{var ix=allocIdx();var a=ix[invKey(s)]||0;return a>0.005?" · دفع عليها "+fmt(a)+" ج — اتحوّل دفعة مقدمة على حساب العميل":""}catch(e){return ""}})());try{stockApply((s.items||[]).map(function(l){return {id:l.id,q:-(l.q||0),uf:l.uf||1}}))}catch(_st){try{logIt("إلغاء فاتورة","المخزون مااتظبطش: "+String((_st&&_st.message)||_st).slice(0,80))}catch(__){}}
 try{ if(s.ret){ var _vx=(LS.xc||[]); var _vk=[]; for(var _vi=_vx.length-1;_vi>=0;_vi--){ var _vo=_vx[_vi]; if(_vo&&String(_vo.id)===String(s.id)&&(+_vo.ts||0)===(+s.ts||0)){ _vk.push(_vo.key); _vx.splice(_vi,1); } } if(_vk.length){ saveX(); try{logIt("إلغاء المرتجع","اتشال رصيد استبدال بقيمة "+fmt(s.xc||0)+" ج")}catch(_){} for(var _vj=0;_vj<_vk.length;_vj++){ try{var _vu=Date.now();try{ktombAdd("xc|"+_vk[_vj],_vu)}catch(_){}api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:[{kind:"held",key:"S|xc|"+_vk[_vj],data:{s:"xc",del:1},u:_vu}]})})}catch(_){} } } } }catch(_){}
@@ -2524,7 +2524,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.475";
+var APP_VER="2026.12.07.476";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
