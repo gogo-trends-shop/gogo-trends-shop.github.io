@@ -284,18 +284,22 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
   nav button{min-height:56px;padding:8px 4px calc(8px + env(safe-area-inset-bottom));touch-action:manipulation}
   nav button svg{pointer-events:none}
   .rpwS{overflow-x:visible}
-  table.rstack{display:block;width:100%}
-  table.rstack thead{display:none}
-  table.rstack tbody,table.rstack tfoot{display:block;width:100%}
-  table.rstack tbody tr{display:flex;flex-direction:column;border-bottom:2px solid #e2c9ce;padding:6px 6px 7px}
-  table.rstack tbody td{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:0;padding:1px 0;white-space:normal;font-size:12.5px;text-align:right}
-  table.rstack tbody td:before{content:attr(data-l);font-weight:800;color:#8a7176;font-size:11.5px;flex:none}
-  table.rstack tbody td[data-l="اسم المادة"],table.rstack tbody td[data-l="الصنف"]{order:-1;border-bottom:1px dashed #e2c9ce;padding-bottom:3px;margin-bottom:2px;font-weight:900;font-size:13.5px}
-  table.rstack tbody td[data-l="اسم المادة"]:before,table.rstack tbody td[data-l="الصنف"]:before{display:none}
-  table.rstack tbody td:empty,table.rstack tfoot td:empty{display:none}
-  table.rstack tfoot tr{display:block;border-top:2px solid #2c1115;padding:5px 6px}
-  table.rstack tfoot td{display:flex;justify-content:space-between;gap:10px;border:0;padding:1px 0;font-size:12.5px}
-  table.rstack tfoot td:before{content:attr(data-l);font-weight:800;color:#8a7176;font-size:11.5px}
+  table.rstack,#rpT.rstack,#xrT.rstack{display:block;width:100%;min-width:0;border-collapse:separate}
+  table.rstack thead,#rpT.rstack thead,#xrT.rstack thead{display:none}
+  #rpT.rstack tbody,#xrT.rstack tbody,#rpT.rstack tfoot,#xrT.rstack tfoot{display:block;width:100%}
+  #rpT.rstack tbody tr,#xrT.rstack tbody tr{display:flex;flex-direction:column;border-bottom:2px solid #e2c9ce;padding:6px 6px 7px}
+  #rpT.rstack tbody td,#xrT.rstack tbody td{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:0;padding:1px 0;white-space:normal;font-size:12.5px;text-align:right}
+  #rpT.rstack tbody td:nth-child(2){display:flex}
+  #rpT.rstack tbody td:before,#xrT.rstack tbody td:before{content:attr(data-l);font-weight:800;color:#8a7176;font-size:11.5px;flex:none}
+  #rpT.rstack tbody td[data-l="اسم المادة"],#xrT.rstack tbody td[data-l="الصنف"]{order:-1;border-bottom:1px dashed #e2c9ce;padding-bottom:3px;margin-bottom:2px;font-weight:900;font-size:13.5px}
+  #rpT.rstack tbody td[data-l="اسم المادة"]:before,#xrT.rstack tbody td[data-l="الصنف"]:before{display:none}
+  #rpT.rstack tbody td:empty,#xrT.rstack tbody td:empty,#rpT.rstack tfoot td:empty,#xrT.rstack tfoot td:empty{display:none}
+  #rpT.rstack tfoot tr,#xrT.rstack tfoot tr{display:block;border-top:2px solid #2c1115;padding:5px 6px}
+  #rpT.rstack tfoot td,#xrT.rstack tfoot td{display:flex;justify-content:space-between;gap:10px;border:0;padding:1px 0;font-size:12.5px}
+  #rpT.rstack tfoot td:before,#xrT.rstack tfoot td:before{content:attr(data-l);font-weight:800;color:#8a7176;font-size:11.5px}
+  #banner button,#banner #bkX{min-height:44px}
+  #banner #bkX{min-width:44px}
+  #xcx{min-height:44px;min-width:44px}
 }
 </style>
 <style>
@@ -2599,7 +2603,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.481";
+var APP_VER="2026.12.07.482";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
