@@ -2343,7 +2343,7 @@ q.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();clearTimeout(lt);
 out.onclick=function(e){var r=e.target.closest("[data-s]");if(!r)return;var s=cur.filter(function(x){return String(x.id)===r.dataset.s})[0];if(s)retFlow(s)}}
 function retFlow(s){if(dayLocked(dayKey())){dayLockStop(dayKey());return}getAll("sales").then(function(all){var done=retQty(all,s),sub=0,mode="refund",saving=false;s.items.forEach(function(l){sub+=l.q*l.price});var ratio=sub>0?s.total/sub:1;
 var _rem={};s.items.forEach(function(l){_rem[l.id]=(_rem[l.id]||0)+(done[l.id]||0)});var rows=s.items.map(function(l){var _av=Math.min(l.q,_rem[l.id]||0);_rem[l.id]=(_rem[l.id]||0)-_av;return{l:l,d:_av,left:Math.max(0,l.q-_av),n:0}});
-function refv(){var t=0;rows.forEach(function(r){t+=r.n*r.l.price*ratio});t=Math.round(t*100)/100;var _ip0=(typeof ipOf==="function"?(+ipOf(s)||0):0),_cl0=(typeof invCollected==="function"?(+invCollected(s)||0):0);var p=(s.paid==null?null:Math.round((Math.max(+s.paid||0,_ip0)+_cl0)*100)/100),tot=(+s.total||0);if(p!=null&&tot>0&&p>tot)p=tot;var cash=t;if(p!=null&&p>=0&&p<tot)cash=Math.round(t*(p/tot)*100)/100;return{goods:t,cash:cash,debt:Math.round((t-cash)*100)/100}}
+function refv(){var t=0;rows.forEach(function(r){t+=r.n*r.l.price*ratio});t=Math.round(t*100)/100;var _ip0=(typeof ipOf==="function"?(+ipOf(s)||0):0);var p=(s.paid==null?null:Math.round(Math.max(+s.paid||0,_ip0)*100)/100),tot=(+s.total||0);if(p!=null&&tot>0&&p>tot)p=tot;var cash=t;if(p!=null&&p>=0&&p<tot)cash=Math.round(t*(p/tot)*100)/100;return{goods:t,cash:cash,debt:Math.round((t-cash)*100)/100}}
 function ref(){return refv().cash}
 function draw(){var any=rows.some(function(r){return r.left>0}),r0=ref(),cnt=0;rows.forEach(function(r){cnt+=r.n});
 $("#rfb").innerHTML=(any?"":'<div class="empty">كل أصناف الفاتورة دي اترجعت قبل كده.</div>')+rows.map(function(r,i){return '<div class="ln"><div class="m"><b>'+esc(r.l.name)+'</b><small>اتباع '+fmt(r.l.q)+' × '+fmt(r.l.price)+' ج'+(r.d?' · اترجع قبل كده '+fmt(r.d):'')+'</small></div>'+(r.left>0?'<div class="qty"><button data-m="'+i+'">−</button><b>'+r.n+'</b><button data-p="'+i+'">+</button></div>':'<div class="t">—</div>')+'</div>'}).join("")+
@@ -2603,7 +2603,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.486";
+var APP_VER="2026.12.07.487";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
