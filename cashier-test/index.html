@@ -266,6 +266,37 @@ input[type=checkbox]{width:22px;height:22px;min-width:22px;padding:0;margin:0;bo
   nav button{padding:2px 0;font-size:11px}
 }
 #stList .pr button{min-width:36px;min-height:34px}
+
+/* ==== mobile pass 481 ==== */
+@media(max-width:430px){
+  header{flex-wrap:wrap;row-gap:6px;gap:8px;padding:6px 10px;padding-top:calc(6px + env(safe-area-inset-top))}
+  header img{width:34px;height:34px}
+  header .nm{font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header .nm small{font-size:10.5px}
+  #today{order:9;flex:1 1 100%;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;font-size:13px;padding:6px 10px}
+  #syn{flex:none;font-size:11.5px;padding:4px 9px}
+  #bye{flex:none;min-height:44px;padding:0 14px;font-size:13.5px}
+  .tb2,#drfX,#bkNow,#bkX,#hold,#cartClr,#cartTop,.hdb,nav button{min-height:44px}
+  #bkX,#drfX{min-width:44px}
+  .chip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px}
+  #rpHint{display:none}
+  nav{padding-bottom:0;padding-top:0}
+  nav button{min-height:56px;padding:8px 4px calc(8px + env(safe-area-inset-bottom));touch-action:manipulation}
+  nav button svg{pointer-events:none}
+  .rpwS{overflow-x:visible}
+  table.rstack{display:block;width:100%}
+  table.rstack thead{display:none}
+  table.rstack tbody,table.rstack tfoot{display:block;width:100%}
+  table.rstack tbody tr{display:flex;flex-direction:column;border-bottom:2px solid #e2c9ce;padding:6px 6px 7px}
+  table.rstack tbody td{display:flex;align-items:baseline;justify-content:space-between;gap:10px;border:0;padding:1px 0;white-space:normal;font-size:12.5px;text-align:right}
+  table.rstack tbody td:before{content:attr(data-l);font-weight:800;color:#8a7176;font-size:11.5px;flex:none}
+  table.rstack tbody td[data-l="اسم المادة"],table.rstack tbody td[data-l="الصنف"]{order:-1;border-bottom:1px dashed #e2c9ce;padding-bottom:3px;margin-bottom:2px;font-weight:900;font-size:13.5px}
+  table.rstack tbody td[data-l="اسم المادة"]:before,table.rstack tbody td[data-l="الصنف"]:before{display:none}
+  table.rstack tbody td:empty,table.rstack tfoot td:empty{display:none}
+  table.rstack tfoot tr{display:block;border-top:2px solid #2c1115;padding:5px 6px}
+  table.rstack tfoot td{display:flex;justify-content:space-between;gap:10px;border:0;padding:1px 0;font-size:12.5px}
+  table.rstack tfoot td:before{content:attr(data-l);font-weight:800;color:#8a7176;font-size:11.5px}
+}
 </style>
 <style>
 .rpbar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
@@ -410,7 +441,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       <button id="fab" class="z"><span id="fabN">السلة</span><span id="fabT">0 ج</span></button>
     </div>
     <aside id="cart">
-      <h3><span>الفاتورة</span><span><button id="hold" class="ghost" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">علّق</button> <button class="ghost hdb" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">المعلّقة</button> <button id="cartClr" class="ghost" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">فضّي</button> <button id="cartTop" class="ghost" style="padding:2px 7px;font-size:12.5px;color:var(--ink)">رجوع</button></span></h3>
+      <h3><span>الفاتورة</span><span><button id="hold" class="ghost" style="padding:0 10px;font-size:13px;color:var(--ink);min-height:44px">علّق</button> <button class="ghost hdb" style="padding:0 10px;font-size:13px;color:var(--ink);min-height:44px">المعلّقة</button> <button id="cartClr" class="ghost" style="padding:0 10px;font-size:13px;color:var(--ink);min-height:44px">فضّي</button> <button id="cartTop" class="ghost" style="padding:0 10px;font-size:13px;color:var(--ink);min-height:44px">رجوع</button></span></h3>
       <div id="lines"></div>
       <div id="tot">
         <div class="quick" id="pms"></div><div class="chg" id="pmh" style="display:none;font-size:14px;color:var(--sand)"></div>
@@ -1878,6 +1909,20 @@ async function rejPrune(localU){
   if(REJ.length!==n){rejSave();try{logIt("مزامنة","اتشال "+(n-REJ.length)+" صف من قايمة الرفض بعد ما اتأكد إنه على السيرفر")}catch(_l){}}
   return n-REJ.length;
 }
+function rpLabelize(){try{
+  var tbs=document.querySelectorAll('.rpw table');
+  for(var ti=0;ti<tbs.length;ti++){
+    var t=tbs[ti];
+    var ths=[].slice.call(t.querySelectorAll('thead th')).map(function(x){return (x.textContent||'').trim()});
+    if(!ths.length)continue;
+    t.classList.add('rstack');
+    if(t.parentNode&&t.parentNode.classList)t.parentNode.classList.add('rpwS');
+    var setL=function(tr,skipFirst){[].slice.call(tr.children).forEach(function(td,i){var l=(skipFirst&&i===0)?'':(ths[i]||'');if(l)td.setAttribute('data-l',l);else td.removeAttribute('data-l')})};
+    [].slice.call(t.querySelectorAll('tbody tr')).forEach(function(tr){setL(tr,false)});
+    [].slice.call(t.querySelectorAll('tfoot tr')).forEach(function(tr){setL(tr,true)});
+  }
+}catch(e){}}
+try{var __rpMO=new MutationObserver(function(){rpLabelize()});['#rpArea','#xr'].forEach(function(sel){var el=document.querySelector(sel);if(el)__rpMO.observe(el,{childList:true,subtree:true})});setTimeout(rpLabelize,1500);}catch(e){}
 async function push(){try{if(!localStorage.getItem("jpt-mig23")){localStorage.setItem("jpt-lpu","0");localStorage.setItem("jpt-mig23","1")}}catch(e){}var t0=Date.now(),items=[],mx=S.pu||0,i,s,p,all=await getAll("sales"),pl=await getAll("products"),tb=tombs(),k;
 var spu={};try{spu=JSON.parse(localStorage.getItem("jpt-spu")||"{}")}catch(e){}var spu2={};
 for(i=0;i<all.length;i++){s=all[i];if(s.dupLocal)continue;var _hn=!!s.no;if(!s.no){s.no=(S.dev||0)+"-"+s.id;await nsPut("sales",s)}spu2[s.no]=spu[s.no]||0;if(!_hn||!spu[s.no]||s.u>(spu[s.no]||0)){var dta=Object.assign({},s);var _au=SESS.au;if(!_au){try{var _tk=await tok();_au=(JSON.parse(atob(String(_tk).split(".")[1]))||{}).sub||""}catch(_e2){}}if(_au)dta.by=_au;else if(!dta.by)dta.by=SESS.uid;if(!dta.bn)dta.bn=SESS.name;if(s.by&&SESS.au&&s.by!==SESS.au)dta.cby=s.by;dta.mig=1;spu2[s.no]=s.u;items.push({kind:"sale",key:s.no,data:dta,u:s.u});mx=Math.max(mx,s.u)}}
@@ -2554,7 +2599,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.480";
+var APP_VER="2026.12.07.481";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
