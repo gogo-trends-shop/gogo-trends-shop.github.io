@@ -1057,8 +1057,8 @@ $("#rpPrint").onclick=function(){document.body.classList.add("rpp");window.print
 var xrP="d",xrT="best";
 function xrRange(){var k=repDay||dayKey();if(xrP==="d")return[k,k];if(xrP==="m")return[k.slice(0,8)+"01",k.slice(0,8)+"31"];return[k.slice(0,4)+"-01-01",k.slice(0,4)+"-12-31"]}
 function xrAgg(sa){var m={};sa.forEach(function(s){if(s.void||!s.items)return;var sub=0;s.items.forEach(function(l){sub+=l.q*l.price});var ra=sub?s.total/sub:1;
-s.items.forEach(function(l){var o=m[l.id]||(m[l.id]={id:l.id,name:l.name,q:0,rev:0,revK:0,revU:0,cost:0});var rev=l.q*l.price*ra,cs=(l.cs!=null?l.cs:(byId[l.id]&&byId[l.id].cost!=null?byId[l.id].cost:null));
-var bq=l.q*(l.uf||1);o.q+=bq;o.rev+=rev;if(cs==null)o.revU+=rev;else{o.revK+=rev;o.cost+=bq*cs}})});return m}
+s.items.forEach(function(l){var o=m[l.id]||(m[l.id]={id:l.id,name:l.name,q:0,rev:0,revK:0,revU:0,cost:0,kq:0,unkN:0});var rev=l.q*l.price*ra,cs=(l.cs!=null?l.cs:(byId[l.id]&&byId[l.id].cost!=null?byId[l.id].cost:null));
+var bq=l.q*(l.uf||1);o.q+=bq;o.rev+=rev;if(cs==null){o.revU+=rev;o.unkN+=bq}else{o.revK+=rev;o.cost+=bq*cs;o.kq+=bq}})});return m}
 function xrHead(t,sub){return '<div class="rpbar2"><span>'+t+'</span><span>'+sub+'</span></div>'}
 function pctAll(rows,tr){var ex=rows.map(function(o){return tr?o.rev/tr*100:0}),fl=ex.map(function(v){return Math.floor(v)}),sum=fl.reduce(function(a,b){return a+b},0),need=Math.max(0,(tr?100:0)-sum),ord=ex.map(function(v,i){return{i:i,f:v-Math.floor(v)}}).sort(function(a,b){return b.f-a.f});for(var k=0;k<need&&ord.length;k++)fl[ord[k%ord.length].i]++;return fl} function xrBest(sa){var m=xrAgg(sa),rows=Object.keys(m).map(function(k){return m[k]}).filter(function(o){return Math.abs(o.q)>0.0001}).sort(function(a,b){return b.q-a.q});
 var tq=0,tr=0;rows.forEach(function(o){tq+=o.q;tr+=o.rev});
@@ -1076,17 +1076,17 @@ h+=rows.map(function(o,i){var p=byId[o.id]||{};return '<tr><td>'+esc(o.name)+'</
 if(!rows.length)h+='<tr><td colspan="5" style="text-align:center;padding:12px">مفيش مبيعات في الفترة دي</td></tr>';
 h+='</tbody></table></div>';return h}
 function xrProfit(sa){var m=xrAgg(sa),rows=Object.keys(m).map(function(k){return m[k]}).filter(function(o){return Math.abs(o.q)>0.0001}).map(function(o){o.pr=o.revK-o.cost;o.mg=o.revK?o.pr/o.revK*100:0;return o}).sort(function(a,b){return b.pr-a.pr});
-var tr=0,tk=0,tp=0,tu=0,tc=0;rows.forEach(function(o){tr+=o.rev;tk+=o.revK;tc+=o.cost;tp+=o.pr;tu+=o.revU});
+var tr=0,tk=0,tp=0,tu=0,tc=0,tn=0;rows.forEach(function(o){tr+=o.rev;tk+=o.revK;tc+=o.cost;tp+=o.pr;tu+=o.revU;tn+=o.unkN});
 var h=xrHead(rows.length+" صنف","الربح المحسوب "+fmt(tp)+" ج");
 h+='<div class="rpw"><table id="xrT"><thead><tr><th>الصنف</th><th>الكمية</th><th>البيع</th><th>التكلفة</th><th>الربح</th><th>الهامش</th></tr></thead><tbody>';
 h+=rows.map(function(o,i){var prTxt,mkTxt;
-if(!o.revK){prTxt='<span class="zero">تكلفة غير محددة</span>';mkTxt='—'}
-else{prTxt=fmt(o.pr)+(o.revU?'<span class="zero"> *</span>':'');mkTxt=(Math.round(o.mg*10)/10)+"%"+(o.revU?'<span class="zero"> *</span>':'')}
+if(!o.kq){prTxt='<span class="zero">تكلفة غير محددة</span>';mkTxt='—'}
+else{prTxt=fmt(o.pr)+(o.unkN?'<span class="zero"> *</span>':'');mkTxt=(o.revK?(Math.round(o.mg*10)/10)+"%":'—')+(o.unkN?'<span class="zero"> *</span>':'')}
 return '<tr><td>'+esc(o.name)+' <small style="opacity:.6">#'+o.id+'</small></td><td>'+fmt(o.q)+'</td><td>'+fmt(o.rev)+'</td><td>'+fmt(o.cost)+'</td><td'+(o.pr<0?' class="neg"':'')+'>'+prTxt+'</td><td>'+mkTxt+'</td></tr>'}).join("");
 if(!rows.length)h+='<tr><td colspan="6" style="text-align:center;padding:12px">مفيش مبيعات في الفترة دي</td></tr>';
 h+='</tbody><tfoot><tr><td>الإجمالي</td><td></td><td>'+fmt(tr)+' ج</td><td>'+fmt(tc)+' ج</td><td>'+fmt(tp)+' ج</td><td>'+(tk?Math.round(tp/tk*1000)/10:0)+'%</td></tr></tfoot></table></div>';
-if(tu>0)h+='<div class="rpbar2"><span style="font-weight:700;font-size:12px">* أصناف اتضاف لها سطر بتكلفة غير محددة. مبيعات بقيمة '+fmt(tu)+' ج مش داخلة في الربح ولا الهامش.</span></div>';
-if(tu>0)h+='<div class="rpbar2"><span style="font-size:12px;opacity:.8">ملاحظة: الفواتير القديمة اللي اتسجلت قبل ما سعر الشراء يتحدد بتحسب بسعر الشراء الحالي — لو السعر اتغير، أرباحها القديمة بتتغير معاه.</span></div>';
+if(tn>0)h+='<div class="rpbar2"><span style="font-weight:700;font-size:12px">* أصناف اتضاف لها سطر بتكلفة غير محددة'+(tu>0?'. مبيعات بقيمة '+fmt(tu)+' ج':'. السطور دي')+' مش داخلة في الربح ولا الهامش.</span></div>';
+if(tn>0)h+='<div class="rpbar2"><span style="font-size:12px;opacity:.8">ملاحظة: الفواتير القديمة اللي اتسجلت قبل ما سعر الشراء يتحدد بتحسب بسعر الشراء الحالي — لو السعر اتغير، أرباحها القديمة بتتغير معاه.</span></div>';
 return h}
 function xrStale(sa,hist){var sold={},last={};
 sa.forEach(function(s){if(s.void||!s.items)return;s.items.forEach(function(l){sold[l.id]=(sold[l.id]||0)+Math.abs(l.q)})});
@@ -2525,7 +2525,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.478";
+var APP_VER="2026.12.07.479";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
