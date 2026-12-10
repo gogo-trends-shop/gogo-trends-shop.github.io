@@ -2341,7 +2341,7 @@ getAll("sales").then(function(a){all=a.filter(function(s){return!s.ret&&!s.void&
 var lt;q.oninput=function(){clearTimeout(lt);lt=setTimeout(res,100)};
 q.onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();clearTimeout(lt);res();if(cur.length===1)retFlow(cur[0]);else if(!cur.length)toast("مفيش فاتورة مطابقة")}};
 out.onclick=function(e){var r=e.target.closest("[data-s]");if(!r)return;var s=cur.filter(function(x){return String(x.id)===r.dataset.s})[0];if(s)retFlow(s)}}
-function retFlow(s){if(dayLocked(saleDay(s))){dayLockStop(saleDay(s));return}getAll("sales").then(function(all){var done=retQty(all,s),sub=0,mode="refund",saving=false;s.items.forEach(function(l){sub+=l.q*l.price});var ratio=sub>0?s.total/sub:1;
+function retFlow(s){if(dayLocked(dayKey())){dayLockStop(dayKey());return}getAll("sales").then(function(all){var done=retQty(all,s),sub=0,mode="refund",saving=false;s.items.forEach(function(l){sub+=l.q*l.price});var ratio=sub>0?s.total/sub:1;
 var _rem={};s.items.forEach(function(l){_rem[l.id]=(_rem[l.id]||0)+(done[l.id]||0)});var rows=s.items.map(function(l){var _av=Math.min(l.q,_rem[l.id]||0);_rem[l.id]=(_rem[l.id]||0)-_av;return{l:l,d:_av,left:Math.max(0,l.q-_av),n:0}});
 function refv(){var t=0;rows.forEach(function(r){t+=r.n*r.l.price*ratio});t=Math.round(t*100)/100;var p=(s.paid==null?null:Math.max(+s.paid||0,+((typeof ipOf==="function"?ipOf(s):0))||0)),tot=(+s.total||0);var cash=t;if(p!=null&&p>=0&&p<tot)cash=Math.round(t*(p/tot)*100)/100;return{goods:t,cash:cash,debt:Math.round((t-cash)*100)/100}}
 function ref(){return refv().cash}
@@ -2603,7 +2603,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.483";
+var APP_VER="2026.12.07.484";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
