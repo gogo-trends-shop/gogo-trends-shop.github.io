@@ -1309,6 +1309,7 @@ if(_askPaid>tot+0.005)_msg+="المدفوع اللي كتبته ("+fmt(_askPaid)
 _msg+="المخزون ورصيد المورد هيتظبطوا على الأرقام الجديدة في نفس اللحظة. تكمل؟";
 if(!(await askUI(_msg)))return;
 var now=Date.now(),rows=[],prods=[],_pc={};
+var oldItems=(x.items||[]).slice();
 oldItems.forEach(function(l){var p2=byId[l.id];if(!p2)return;var d=Math.round(-(+l.q||0)*1000)/1000;
  if(stkOn(p2.id)&&d){rows.push({key:newKey(),id:+p2.id,d:d,why:"تعديل شراء",doc:x.no,day:dayKey(),ts:now,by:(SESS&&SESS.name)||"",u:now});p2.st=Math.round((stkSum(p2.id)+d)*1000)/1000}
  else if(p2.st!=null){p2.st=Math.round(((+p2.st||0)+d)*1000)/1000}
@@ -2925,7 +2926,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.523";
+var APP_VER="2026.12.07.524";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
