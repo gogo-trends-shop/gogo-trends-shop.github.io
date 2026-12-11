@@ -1282,7 +1282,8 @@ if(btn)btn.onclick=function(){view("pur")};
 var logD=null;
 
 /* ---- owner unlock for restricted data (key lives in memory only) ---- */
-async function fetchEk(){
+async function fetchEkOwn(){try{var t=await tok();var r=await fetch(SB+"/rest/v1/docs?select=data,u&kind=eq.setown&key=eq.shop&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});if(!r||!r.ok)return null;var j=await r.json();if(!Array.isArray(j))return null;return (j[0]&&j[0].data&&j[0].data.ek)||null}catch(e){return null}}
+async function fetchEk(){ try{var _eo=await fetchEkOwn();if(_eo)return _eo}catch(_e){}
   try{
     var t=await tok();
     var r=await fetch(SB+"/rest/v1/docs?select=data,u&kind=eq.set&key=eq.shop&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});
@@ -1293,7 +1294,7 @@ async function fetchEk(){
     return ek||null;
   }catch(e){return null}
 }
-async function keyEvidence(){
+async function keyEvidence(){ try{var _eo2=await fetchEkOwn();if(_eo2)return{ok:true,ek:_eo2,hasEnc:await encRowsExist()}}catch(_e){}
   var ek=null;
   try{
     var t=await tok();
@@ -1326,6 +1327,7 @@ async function ekSync(){
 }
 try{setTimeout(function(){try{ekSync()}catch(e){}},3500)}catch(e){}
 /* diag hook removed before live */
+async function ekSplit(){try{if(!isOwner()||!SET||!SET.ek)return 0;var _ek=SET.ek;var _row={kind:"setown",key:"shop",data:{ek:_ek},u:Date.now()};try{await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:[_row]})})}catch(_e){return 0}var _got=await fetchEkOwn();if(!_got||!_got.ct||String(_got.ct)!==String(_ek.ct))return 0;var _c=Object.assign({},SET);delete _c.ek;try{localStorage.setItem("jpt-set",JSON.stringify(_c))}catch(_e){}try{await setMeta("set",_c)}catch(_e){}try{logIt("تأمين","مفتاح التشفير اتفصل في صف المالك")}catch(_e){}try{sync()}catch(_e){}return 1}catch(_e){return 0}}
 function keyPrompt(then){
   modal("فتح البيانات المقيدة",
    '<p style="line-height:1.8;margin:0 0 10px">المرتبات والموظفين والسجل والشركاء متشفّرين. اكتب كلمة سر المالك لفتحهم على الجهاز ده.</p>'+
@@ -1355,7 +1357,7 @@ function keyPrompt(then){
       if(!SET.ek){await ekSync()}
       if(!SET.ek){
         var _ev=await keyEvidence();
-        if(!_ev.ok){b.disabled=false;_kp("مش قادر أتأكد من مفتاح التشفير على السيرفر. مش هعمل مفتاح جديد. اتصل بالنت وجرب تاني");return}
+        if(!_ev.ok){b.disabled=false;_kp("إنشاء المفتاح محتاج نت أول مرة بس — اتصل بالنت وجرب تاني، ومش هعمل مفتاح جديد من غير التأكد من السيرفر");return}
         if(_ev.ek){SET.ek=_ev.ek;try{localStorage.setItem("jpt-set",JSON.stringify(SET))}catch(e){}}
         else if(_ev.hasEnc){b.disabled=false;_kp("البيانات المقيدة على السيرفر متشفّرة ومفتاحها مش موجود على الجهاز ده. المفتاح مش بيتعمل من جديد — كلم المطور");return}
       }
@@ -1366,6 +1368,7 @@ function keyPrompt(then){
       closeM();S.cur="";sSave();
       if(!SET.ekr&&!localStorage.getItem("jpt-rcauto")){try{localStorage.setItem("jpt-rcauto","1")}catch{}rcAutoOffer()}
       try{if(typeof then==="function")then()}catch(_t){}
+       try{if(typeof ekSplit==="function")ekSplit()}catch(_e){}
       (async function(){var _mg=null;try{_mg=await migClean()}catch(e){try{logIt("تأمين","فشل: "+String((e&&e.message)||e))}catch(_){};toast("المفتاح اتفتح — والتأمين هيكمل لوحده لما المزامنة تشتغل");return}try{await sync()}catch(_){}if(_mg)setTimeout(function(){migReport(_mg)},600)})();
     }catch(e){
       b.disabled=false;
@@ -2224,7 +2227,7 @@ return {rows:rows,ups:ups}}
 function stkAfter(plan){if(!plan)return 0;var rows=plan.rows||[],ups=plan.ups||[];rows.forEach(function(r){LS.stk.push(r);var k=String(r.id);STK.idx[k]=Math.round(((STK.idx[k]||0)+(+r.d||0))*1000)/1000});ups.forEach(function(u){var p=u[0];p.st=u[1];p.u=Date.now();try{whAdd(p,curWh(),u[2])}catch(_e){}});if(rows.length){try{dirty()}catch(_e){}}return rows.length}
 function stkBootstrap(){return getMeta("stk:agg",null).then(function(a){if(a&&a.v){stkAggSet(a);STK.ready=1;return {from:"agg",n:Object.keys(a.s||{}).length}}var legacy=[];try{legacy=JSON.parse(localStorage.getItem("jpt-stk")||"[]")||[]}catch(_e){legacy=[]}if(!legacy.length){stkAggSet(null);STK.ready=1;return {from:"empty",n:0}}
 return tx(["stk","meta"],"readwrite",function(tr){legacy.forEach(function(r){if(r&&r.key)tr.objectStore("stk").put(r)});var idx={},op={};legacy.forEach(function(r){var id=String(r.id);idx[id]=Math.round(((idx[id]||0)+(+r.d||0))*1000)/1000;if(String(r.key||"").indexOf("O|")===0)op[id]=1});tr.objectStore("meta").put({k:"stk:agg",v:{v:1,at:Date.now(),s:idx,o:op}})}).then(function(){return Promise.all([req(db.transaction("stk").objectStore("stk").count()),getMeta("stk:agg",null)])}).then(function(r){var cnt=r[0],agg=r[1];if(!agg||!agg.v)throw new Error("المجموع ما اتكتبش");if(cnt!==legacy.length)throw new Error("عدد الصفوف مش مطابق");var idx={};legacy.forEach(function(x){var id=String(x.id);idx[id]=Math.round(((idx[id]||0)+(+x.d||0))*1000)/1000});for(var k in idx){if(Math.round(((agg.s[k]||0))*1000)!==Math.round(idx[k]*1000))throw new Error("رصيد مش مطابق")}try{localStorage.removeItem("jpt-stk")}catch(_e){}LS.stk=legacy.slice();stkAggSet(agg);STK.ready=1;logIt("تخزين","دفتر المخزون اتنقل لـIndexedDB: "+cnt+" صف");return {from:"legacy",n:cnt}})})}
-var STK_VER="2026.12.07.517"; /* نسخة محلية: APP_VER معرّف في بلوك تاني ومش متاح هنا */
+var STK_VER="2026.12.07.518"; /* نسخة محلية: APP_VER معرّف في بلوك تاني ومش متاح هنا */
 function stkLoad(){if(STK.idx)return;var s={},o={};(LS.stk||[]).forEach(function(m){if(!m||m.id==null)return;var id=String(m.id);s[id]=Math.round(((s[id]||0)+(+m.d||0))*1000)/1000;if(String(m.key||"").indexOf("O|")===0)o[id]=1});STK.idx=s;STK.open=o;STK.v++}
 function stkOn(id){stkLoad();return !!STK.open[String(id)]}
 function stkSum(id){stkLoad();return STK.idx[String(id)]||0}
@@ -2718,7 +2721,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.517";
+var APP_VER="2026.12.07.518";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
