@@ -2304,24 +2304,25 @@ window.__stkFolded=(window.__stkFolded||0)+keys.length;return keys.length}catch(
 function stkSumFromRows(ids){var want={};(ids||[]).forEach(function(i){want[String(i)]=1});var sum={};(LS.stk||[]).forEach(function(r){if(!r||r.id==null)return;var k=String(r.id);if(!want[k])return;sum[k]=Math.round(((sum[k]||0)+(+r.d||0))*1000)/1000});return sum}
 function stkAudit(ids){try{stkLoad();var sum=stkSumFromRows(ids),fixed=[];Object.keys(sum).forEach(function(k){var have=Math.round((+STK.idx[k]||0)*1000)/1000,want=sum[k];if(Math.abs(have-want)>0.0005){STK.idx[k]=want;fixed.push([k,have,want])}});if(fixed.length){fixed.forEach(function(f){try{logIt("اختلاف مخزون اتصلح","الصنف "+f[0]+" · كان "+f[1]+" · بقى "+f[2])}catch(_e){}var p=byId[+f[0]];if(p&&Math.round((+p.st||0)*1000)/1000!==f[2])p.st=f[2]});try{tx(["meta","products"],"readwrite",function(tr){tr.objectStore("meta").put(stkAggRow([]));fixed.forEach(function(f){var p=byId[+f[0]];if(p)tr.objectStore("products").put(p)})})}catch(_e){}}return fixed}catch(_e){return[]}}
 function stkAuditToday(){try{var d=dayKey(),ids={};(LS.stk||[]).forEach(function(r){if(r&&r.day===d&&r.id!=null)ids[r.id]=1});return stkAudit(Object.keys(ids))}catch(_e){return[]}}
-function stkFixAll(quiet){try{stkLoad();if(!(LS.stk||[]).length&&!Object.keys(STK.idx||{}).length)return Promise.resolve(null);
-var sum=stkSumFromRows(null);
-return getMeta("stk:agg",null).then(function(a){
- var prev=(a&&a.v&&a.v.s)||{},ids={};
- Object.keys(prev).forEach(function(k){ids[k]=1});Object.keys(sum).forEach(function(k){ids[k]=1});Object.keys(STK.idx||{}).forEach(function(k){ids[k]=1});
- var fixed=[],fin={};
- Object.keys(ids).forEach(function(id){
-  var want;if(Object.prototype.hasOwnProperty.call(sum,id))want=sum[id];
-  else{var p0=byId[+id];want=(p0&&p0.st!=null)?Math.round((+p0.st||0)*1000)/1000:Math.round((+prev[id]||0)*1000)/1000}
-  fin[id]=want;var have=Math.round((+prev[id]||0)*1000)/1000;
-  if(Math.abs(have-want)>0.0005)fixed.push([id,have,want]);
-  STK.idx[id]=want;var p=byId[+id];if(p&&p.st!=null&&Math.round((+p.st||0)*1000)/1000!==want)p.st=want});
- var open={};for(var k2 in (STK.open||{}))open[k2]=1;
- return tx(["meta","products"],"readwrite",function(tr){tr.objectStore("meta").put({k:"stk:agg",v:{v:1,at:Date.now(),s:fin,o:open}});fixed.forEach(function(f){var p=byId[+f[0]];if(p)tr.objectStore("products").put(p)})}).then(function(){
-  try{localStorage.setItem("jpt-aggfix","v1")}catch(_e){}
-  try{if(fixed.length)logIt("تصحيح مجمّع المخزون",fixed.length+" صنف كان مختلف: "+fixed.slice(0,60).map(function(f){return "#"+f[0]+" "+f[1]+"→"+f[2]}).join(" · "))}catch(_e){}
-  try{if(!quiet&&fixed.length)toast("اتصلح رصيد "+fixed.length+" صنف")}catch(_e){}
-  return fixed})}).catch(function(e){try{logIt("تصحيح مجمّع المخزون","فشل: "+String((e&&e.message)||e))}catch(_e){}try{toast("تصحيح المخزون ماحصلش — كلم المطور")}catch(_e){}return null})}catch(e){try{logIt("تصحيح مجمّع المخزون","فشل: "+String((e&&e.message)||e))}catch(_e){}return Promise.resolve(null)}}
+function stkFixAll(quiet){try{return getAll("stk").then(function(rows){
+ rows=rows||[];LS.stk=rows.slice();STK.idx={};STK.open={};
+ var sum={};(rows).forEach(function(r){if(!r||r.id==null)return;var id=String(r.id);sum[id]=Math.round(((sum[id]||0)+(+r.d||0))*1000)/1000;if(String(r.key||"").indexOf("O|")===0)STK.open[id]=1});
+ return getMeta("stk:agg",null).then(function(a){
+  var prev=(a&&a.v&&a.v.s)||{},ids={};
+  Object.keys(prev).forEach(function(k){ids[k]=1});Object.keys(sum).forEach(function(k){ids[k]=1});
+  var fixed=[],fin={};
+  Object.keys(ids).forEach(function(id){
+   var want;if(Object.prototype.hasOwnProperty.call(sum,id))want=sum[id];
+   else{var p0=byId[+id];want=(p0&&p0.st!=null)?Math.round((+p0.st||0)*1000)/1000:Math.round((+prev[id]||0)*1000)/1000}
+   fin[id]=want;var have=Math.round((+prev[id]||0)*1000)/1000;
+   if(Math.abs(have-want)>0.0005)fixed.push([id,have,want]);
+   STK.idx[id]=want;var p=byId[+id];if(p&&p.st!=null&&Math.round((+p.st||0)*1000)/1000!==want)p.st=want});
+  var open={};for(var k2 in (STK.open||{}))open[k2]=1;
+  return tx(["meta","products"],"readwrite",function(tr){tr.objectStore("meta").put({k:"stk:agg",v:{v:1,at:Date.now(),s:fin,o:open}});fixed.forEach(function(f){var p=byId[+f[0]];if(p)tr.objectStore("products").put(p)})}).then(function(){
+   try{localStorage.setItem("jpt-aggfix","v1")}catch(_e){}
+   try{if(fixed.length)logIt("تصحيح مجمّع المخزون",fixed.length+" صنف كان مختلف: "+fixed.slice(0,60).map(function(f){return "#"+f[0]+" "+f[1]+"→"+f[2]}).join(" · "))}catch(_e){}
+   try{if(!quiet&&fixed.length)toast("اتصلح رصيد "+fixed.length+" صنف")}catch(_e){}
+   return fixed})})}).catch(function(e){try{logIt("تصحيح مجمّع المخزون","فشل: "+String((e&&e.message)||e))}catch(_e){}try{toast("تصحيح المخزون ماحصلش — كلم المطور")}catch(_e){}return null})}catch(e){return Promise.resolve(null)}}
 function stkFixOnce(){try{if(localStorage.getItem("jpt-aggfix")==="v1")return null;return stkFixAll(false)}catch(_e){return null}}
 try{var _afN=0;var _afT=setInterval(function(){_afN++;try{if(localStorage.getItem("jpt-aggfix")==="v1"){clearInterval(_afT);return}stkFixOnce()}catch(_e){}if(_afN>=8)clearInterval(_afT)},4000);setTimeout(function(){try{stkAuditToday()}catch(_e){}},15000)}catch(_e){}
 function stkResync(id,fresh){try{if(fresh){STK.idx=null;STK.open=null}stkLoad();var p=byId[+id]||byId[id];if(!p||!stkOn(p.id))return;var v=stkSum(p.id);if(Math.round((+p.st||0)*1000)!==Math.round(v*1000)){p.st=v;try{tx("products","readwrite",function(t){t.objectStore("products").put(p)})}catch(_e){}}}catch(_e){}}
