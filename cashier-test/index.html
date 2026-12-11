@@ -2291,7 +2291,7 @@ function stkBootstrap(){return getMeta("stk:agg",null).then(function(a){
   var t0=Date.now();rows=rows||[];LS.stk=rows.slice();
   var s={},o={};
   rows.forEach(function(m){if(!m||m.id==null)return;var id=String(m.id);s[id]=Math.round(((s[id]||0)+(+m.d||0))*1000)/1000;if(String(m.key||"").indexOf("O|")===0)o[id]=1});
-  STK.idx=s;STK.open=o;STK.v++;STK.ready=1;
+  STK.idx=s;STK.open=o;STK.v++;STK.ready=1;window.__stkReadyAt=Date.now();
   window.__stkLoadMs=Date.now()-t0;window.__stkRows=rows.length;
   if(!a||!a.v){
    var legacy=[];try{legacy=JSON.parse(localStorage.getItem("jpt-stk")||"[]")||[]}catch(_e){legacy=[]}
@@ -2321,8 +2321,8 @@ function stkBootstrap(){return getMeta("stk:agg",null).then(function(a){
 function stkLoad(){if(STK.idx)return;var s={},o={};(LS.stk||[]).forEach(function(m){if(!m||m.id==null)return;var id=String(m.id);s[id]=Math.round(((s[id]||0)+(+m.d||0))*1000)/1000;if(String(m.key||"").indexOf("O|")===0)o[id]=1});STK.idx=s;STK.open=o;STK.v++}
 function stkOn(id){stkLoad();return !!STK.open[String(id)]}
 function stkReadyMsg(){return "دفتر المخزون لسه بيفتح — استنى لحظة وجرب تاني"}
-function stkGuardSync(){if(!STK.ready)throw new Error(stkReadyMsg())}
-function stkWait(){if(STK.ready)return Promise.resolve(true);if(STK.p)return STK.p.then(function(){if(STK.ready)return true;throw new Error(stkReadyMsg())});return Promise.reject(new Error(stkReadyMsg()))}
+function stkGuardSync(){if(!STK.ready){try{window.__stkGuardThrows=(window.__stkGuardThrows||0)+1}catch(_e){};throw new Error(stkReadyMsg())}}
+function stkWait(){if(STK.ready)return Promise.resolve(true);try{window.__stkGuardHits=(window.__stkGuardHits||0)+1}catch(_e){};if(STK.p)return STK.p.then(function(){if(STK.ready)return true;throw new Error(stkReadyMsg())});return Promise.reject(new Error(stkReadyMsg()))}
 function stkSum(id){stkLoad();return STK.idx[String(id)]||0}
 function stkVal(p){if(!p)return 0;return stkOn(p.id)?stkSum(p.id):(+p.st||0)}
 function stkAdd(id,d,why,doc,day){d=Math.round((+d||0)*1000)/1000;if(!d)return null;stkGuardSync();stkLoad();var r={key:newKey(),id:+id,d:d,why:why||"",doc:doc||"",day:day||dayKey(),ts:Date.now(),by:(SESS&&SESS.name)||"",u:Date.now()};LS.stk.push(r);var k=String(id);STK.idx[k]=Math.round(((STK.idx[k]||0)+d)*1000)/1000;stkPersist([r]);try{if(LS.stk.length>8400)stkCompact(8000)}catch(_e){}return r}
