@@ -2272,7 +2272,7 @@ $("#ilX").onclick=closeM;var ol=document.getElementById("ilList");if(ol)ol.oncli
 
 /* ===== .514 — المخزون بالحركة: رصيد افتتاحي + حركات، والرقم المخزن (st) بقى مرآة للحركة ===== */
 var STK={idx:null,open:null,v:0,ready:0,q:[],fail:0};
-function stkAggRow(rows,alreadyIn){var o={};var base=(LS.stk||[]).slice();if(!alreadyIn&&rows&&rows.length)base=base.concat(rows);base.forEach(function(r){if(!r||r.id==null)return;var id=String(r.id);o[id]=Math.round(((o[id]||0)+(+r.d||0))*1000)/1000});var op={};for(var k2 in (STK.open||{}))op[k2]=1;if(rows&&rows.length)rows.forEach(function(r){if(String(r.key||"").indexOf("O|")===0)op[String(r.id)]=1});try{var _tr=JSON.parse(localStorage.getItem("jpt-aggtrace")||"[]")||[];_tr.push({at:Date.now(),n:Object.keys(o).length,ls:(LS.stk||[]).length});if(_tr.length>25)_tr=_tr.slice(-25);localStorage.setItem("jpt-aggtrace",JSON.stringify(_tr))}catch(_e){};return {k:"stk:agg",v:{v:1,at:Date.now(),s:o,o:op}}}
+function stkAggRow(rows,alreadyIn){var o={};var base=(LS.stk||[]).slice();if(!alreadyIn&&rows&&rows.length)base=base.concat(rows);base.forEach(function(r){if(!r||r.id==null)return;var id=String(r.id);o[id]=Math.round(((o[id]||0)+(+r.d||0))*1000)/1000});var op={};for(var k2 in (STK.open||{}))op[k2]=1;if(rows&&rows.length)rows.forEach(function(r){if(String(r.key||"").indexOf("O|")===0)op[String(r.id)]=1});return {k:"stk:agg",v:{v:1,at:Date.now(),s:o,o:op}}}
 function stkAggSet(a){STK.idx={};STK.open={};if(a&&a.s){for(var k in a.s)STK.idx[k]=+a.s[k]||0}if(a&&a.o){for(var k2 in a.o)if(a.o[k2])STK.open[k2]=1}STK.v++}
 function stkStorageMsg(){try{logIt("تخزين","حركة المخزون ما اتسجلتش على الجهاز")}catch(_e){}try{toast("مساحة التخزين على الجهاز امتلت — حركة المخزون ماتسجلتش. افرغ مساحة أو نزّل نسخة احتياطية وجرّب تاني")}catch(_e){}try{storeWarn()}catch(_e){}}
 function stkP(v){try{if(typeof Promise!=="undefined"&&Promise&&Promise.resolve)return Promise.resolve(v)}catch(_e){}return{then:function(f){try{f&&f(v)}catch(_e){}return this},catch:function(){return this}}}
@@ -2299,7 +2299,7 @@ function stkBootstrap(){return getMeta("stk:agg",null).then(function(a){
    if(!legacy.length){try{tx(["meta"],"readwrite",function(tr){tr.objectStore("meta").put({k:"stk:agg",v:{v:1,at:Date.now(),s:s,o:o}})})}catch(_e){}return {from:"agg",n:rows.length}}
    return tx(["stk","meta"],"readwrite",function(tr){legacy.forEach(function(r){if(r&&r.key)tr.objectStore("stk").put(r)});var idx={},op={};legacy.forEach(function(r){var id=String(r.id);idx[id]=Math.round(((idx[id]||0)+(+r.d||0))*1000)/1000;if(String(r.key||"").indexOf("O|")===0)op[id]=1});tr.objectStore("meta").put({k:"stk:agg",v:{v:1,at:Date.now(),s:idx,o:op}})}).then(function(){return Promise.all([req(db.transaction("stk").objectStore("stk").count()),getMeta("stk:agg",null)])}).then(function(r){var cnt=r[0],agg=r[1];if(!agg||!agg.v)throw new Error("المجموع ما اتكتبش");if(cnt!==legacy.length)throw new Error("عدد الصفوف مش مطابق");var idx={};legacy.forEach(function(x){var id=String(x.id);idx[id]=Math.round(((idx[id]||0)+(+x.d||0))*1000)/1000});for(var k in idx){if(Math.round(((agg.s[k]||0))*1000)!==Math.round(idx[k]*1000))throw new Error("رصيد مش مطابق")}try{localStorage.removeItem("jpt-stk")}catch(_e){}LS.stk=legacy.slice();stkAggSet(agg);STK.ready=1;logIt("تخزين","دفتر المخزون اتنقل لـIndexedDB: "+cnt+" صف");return {from:"legacy",n:cnt}})
   }
-  var prev=a.v.s||{},ids={};
+  var prev=a.s||{},ids={};
   Object.keys(prev).forEach(function(k){ids[k]=1});Object.keys(s).forEach(function(k){ids[k]=1});
   var fixed=[],fin={};
   Object.keys(ids).forEach(function(id){
@@ -2341,7 +2341,7 @@ function stkFixAll(quiet){try{return getAll("stk").then(function(rows){
  rows=rows||[];LS.stk=rows.slice();STK.idx={};STK.open={};
  var sum={};(rows).forEach(function(r){if(!r||r.id==null)return;var id=String(r.id);sum[id]=Math.round(((sum[id]||0)+(+r.d||0))*1000)/1000;if(String(r.key||"").indexOf("O|")===0)STK.open[id]=1});
  return getMeta("stk:agg",null).then(function(a){
-  var prev=(a&&a.v&&a.v.s)||{},ids={};
+  var prev=(a&&a.s)||{},ids={};
   Object.keys(prev).forEach(function(k){ids[k]=1});Object.keys(sum).forEach(function(k){ids[k]=1});
   var fixed=[],fin={};
   Object.keys(ids).forEach(function(id){
