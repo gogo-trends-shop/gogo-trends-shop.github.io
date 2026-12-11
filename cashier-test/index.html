@@ -1757,16 +1757,23 @@ function _lsF(k,d){try{var v=localStorage.getItem("jpt-"+k);if(v!=null)return JS
 function empSafe(){return (LS.emp||[]).map(function(x){var o={};["key","name","perms","on","u"].forEach(function(k){if(x[k]!==undefined)o[k]=x[k]});return o})} function metaSafe(m){return (m||[]).map(function(x){if(!x)return x;if(String(x.k)!=="set")return x;var c=Object.assign({},x);var v=Object.assign({},x.v||{});delete v.sal;delete v.emp;delete v.ptn;delete v.partners;c.v=v;return c})}
 function snapObj(m){var t0=Date.now();var _o={app:"jojo-pos-test",v:2,at:t0,auto:1,products:P.slice(),sales:[],stk:(LS.stk||[]).slice(),meta:metaSafe((m||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0})),cust:_lsF("cust",LS.cust),cpay:_lsF("cpay",LS.cpay),xc:_lsF("xc",LS.xc),held:_lsF("held",held),drw:_lsF("drawer",LS.drawer),exp:_lsF("exp",LS.exp),sup:_lsF("sup",LS.sup),pur:_lsF("pur",LS.pur),spay:_lsF("spay",LS.spay),log:_lsF("log",LS.log),adj:_lsF("adj",LS.adj),wh:_lsF("wh",LS.wh),tr:_lsF("tr",LS.tr),emp:empSafe(),sal:[],note:"الموظفين وصلاحياتهم داخلين النسخة، لكن مفيش أي مبالغ مرتبات ولا سجل صرف مرتبات"};_o.exp=(_o.exp||[]).filter(function(x){return !(x&&x.sal)});_o.log=(_o.log||[]).filter(function(x){return !/مرتب/.test(JSON.stringify(x||""))});return _o}
 function snapKey(auto){var t=new Date();return "snap:"+dayKey()+":"+(auto?"a":"m")+pad(t.getHours())+pad(t.getMinutes())+pad(t.getSeconds())}
-function snapScrub(){try{if(localStorage.getItem("jpt-snapscrub")==="1")return 0;getAll("meta").then(function(m){var rows=(m||[]).filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v});var fixed=0;
- rows.forEach(function(r){try{var v=r.v;var hit=false;
-  if(Array.isArray(v.meta)){v.meta=v.meta.map(function(x){if(x&&String(x.k)==="set"&&x.v&&((x.v.sal&&x.v.sal.length)||(x.v.emp&&x.v.emp.length))){hit=true;var c=Object.assign({},x);var vv=Object.assign({},x.v);delete vv.sal;delete vv.emp;delete vv.ptn;delete vv.partners;c.v=vv;return c}return x})}
-  if(v.set&&((v.set.sal&&v.set.sal.length)||(v.set.emp&&v.set.emp.length))){hit=true;var s2=Object.assign({},v.set);delete s2.sal;delete s2.emp;delete s2.ptn;delete s2.partners;v.set=s2}
+function _scEnc(x){if(!x)return false;if(x.e)return true;if(Array.isArray(x)&&x.length&&x[0]&&x[0].e)return true;return false}
+function _scSens(v){if(!v)return false;var f=["sal","emp","ptn","partners"];for(var i=0;i<f.length;i++){var x=v[f[i]];if(!x)continue;if(_scEnc(x))continue;if(Array.isArray(x)){if(x.length)return true}else if(typeof x==="object"){if(Object.keys(x).length)return true}}return false}
+function _scStrip(v){var c=Object.assign({},v);["sal","emp","ptn","partners"].forEach(function(k){var x=c[k];if(x&&!_scEnc(x))delete c[k]});return c}
+function snapScrub(){try{if(localStorage.getItem("jpt-snapscrub")==="1")return 0;getAll("meta").then(function(m){var rows=(m||[]).filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v});var jobs=[];
+ rows.forEach(function(r){try{var v=JSON.parse(JSON.stringify(r.v));var hit=false;
+  if(Array.isArray(v.meta)){v.meta=v.meta.map(function(x){if(x&&String(x.k)==="set"&&_scSens(x.v)){hit=true;var c=Object.assign({},x);c.v=_scStrip(x.v);return c}return x})}
+  if(_scSens(v.set)){hit=true;v.set=_scStrip(v.set)}
   if(v.sal&&v.sal.length&&!(v.sal[0]&&v.sal[0].e)){hit=true;v.sal=[]}
-  if(hit){tx("meta","readwrite",function(t){t.objectStore("meta").put({k:r.k,v:v})});fixed++}
+  if(hit)jobs.push({k:r.k,v:v});
  }catch(_e){}});
- try{localStorage.setItem("jpt-snapscrub","1")}catch(_e){}
- if(fixed){try{logIt("تأمين","اتشال المرتبات من "+fixed+" نسخة قديمة على الجهاز")}catch(_e){}}
-}).catch(function(){})}catch(_e){}return 0}
+ if(!jobs.length){try{localStorage.setItem("jpt-snapscrub","1")}catch(_e){}return 0}
+ return tx("meta","readwrite",function(t){jobs.forEach(function(j){t.objectStore("meta").put(j)})}).then(function(){
+   try{localStorage.setItem("jpt-snapscrub","1")}catch(_e){}
+   try{logIt("تأمين","اتشال المرتبات من "+jobs.length+" نسخة قديمة على الجهاز")}catch(_e){}
+ }).catch(function(e){
+   try{logIt("تأمين","تنضيف النسخ القديمة ما كمّلش ("+String((e&&e.message)||e).slice(0,60)+") — هيجرّب تاني في الفتحة الجاية")}catch(_e){}
+ })}).catch(function(){})}catch(_e){}return 0}
 function snapPrune(){try{getAll("meta").then(function(m){var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});var autos=rows.filter(function(x){return x.v.auto}),keep={};autos.slice(0,3).forEach(function(x){keep[x.k]=1});var drop=rows.filter(function(x){return x.v.auto&&!keep[x.k]}).map(function(x){return x.k});if(!drop.length)return;try{tx("meta","readwrite",function(t){drop.forEach(function(k){t.objectStore("meta").delete(k)})})}catch(_e){}}) }catch(e){}}
 function snapAuto(){try{if(RS.on)return;var d=dayKey();getAll("meta").then(function(m){
 var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});
