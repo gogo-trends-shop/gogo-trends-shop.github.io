@@ -1395,7 +1395,7 @@ async function ekSync(){
 try{setTimeout(function(){try{ekSync()}catch(e){}},3500)}catch(e){}
 /* diag hook removed before live */
 async function ekOwnRow(){try{var t=await tok();var r=await fetch(SB+"/rest/v1/docs?select=data,u&kind=eq.setown&key=eq.shop&limit=1",{headers:{apikey:SK,Authorization:"Bearer "+t}});if(!r||!r.ok)return null;var j=await r.json();if(!Array.isArray(j)||!j.length)return null;return{ek:(j[0].data&&j[0].data.ek)||null,u:+j[0].u||0}}catch(_e){return null}}
-async function ekSplit(){try{if(!isOwner()||!SET||!SET.ek)return 0;var _ek=SET.ek;var _cur=await ekOwnRow();if(_cur&&_cur.ek){if(String(_cur.ek.ct||"")===String(_ek.ct||""))return 1;if(_cur.u>=(+_ek.at||0)){try{logIt("تأمين","المفتاح على السيرفر أحدث من اللي على الجهاز — مش هنكتب فوقه")}catch(_e){}return 0}}var _row={kind:"setown",key:"shop",data:{ek:_ek},u:Date.now()};try{await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:[_row]})})}catch(_e){return 0}var _got=await fetchEkOwn();if(!_got||!_got.ct||String(_got.ct)!==String(_ek.ct))return 0;try{logIt("تأمين","مفتاح التشفير اتنسخ في صف المالك")}catch(_e){}return 1}catch(_e){return 0}}
+async function ekSplit(){try{if(!isOwner()||!SET||!SET.ek)return 0;var _ek=SET.ek;var _cur=await ekOwnRow();if(_cur&&_cur.ek){if(String(_cur.ek.ct||"")===String(_ek.ct||""))return 1;if(_cur.u>=(_ek.at?+_ek.at:Infinity)){try{logIt("تأمين","المفتاح على السيرفر أحدث من اللي على الجهاز — مش هنكتب فوقه")}catch(_e){}return 0}}var _row={kind:"setown",key:"shop",data:{ek:_ek},u:Date.now()};try{await api("/rest/v1/rpc/push",{method:"POST",body:JSON.stringify({items:[_row]})})}catch(_e){return 0}var _got=await fetchEkOwn();if(!_got||!_got.ct||String(_got.ct)!==String(_ek.ct))return 0;try{logIt("تأمين","مفتاح التشفير اتنسخ في صف المالك")}catch(_e){}return 1}catch(_e){return 0}}
 function keyPrompt(then){
   modal("فتح البيانات المقيدة",
    '<p style="line-height:1.8;margin:0 0 10px">المرتبات والموظفين والسجل والشركاء متشفّرين. اكتب كلمة سر المالك لفتحهم على الجهاز ده.</p>'+
@@ -1448,7 +1448,7 @@ function keyPrompt(then){
 }
 function rcCode(){var A="ABCDEFGHJKLMNPQRSTUVWXYZ23456789",o="",b=crypto.getRandomValues(new Uint8Array(24));for(var i=0;i<24;i++)o+=A[b[i]%32];return o.slice(0,6)+"-"+o.slice(6,12)+"-"+o.slice(12,18)+"-"+o.slice(18,24)}
 function rcNorm(c){return String(c||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
-async function wrapWith(pass){var raw=await crypto.subtle.exportKey("raw",DK);var salt=crypto.getRandomValues(new Uint8Array(16));var kek=await _kek(pass,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:await fpRaw(raw)}}
+async function wrapWith(pass){var raw=await crypto.subtle.exportKey("raw",DK);var salt=crypto.getRandomValues(new Uint8Array(16));var kek=await _kek(pass,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:await fpRaw(raw),at:Date.now()}}
 async function openWith(pass,ek){var kek=await _kek(pass,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek.fp&&fp&&fp!==ek.fp)throw"wrongkey";DK=k;return fp}
 async function rcMake(){var code=rcCode();var ekr=await wrapWith(rcNorm(code));return{code:code,ekr:ekr}}
 function rcShow(code){
@@ -2277,7 +2277,7 @@ function _ub64(s){var t=atob(s),u=new Uint8Array(t.length);for(var i=0;i<t.lengt
 async function _kek(pw,salt){var base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:_ub64(salt),iterations:250000,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
 async function fpRaw(raw){try{var h=await crypto.subtle.digest("SHA-256",raw);var b=new Uint8Array(h),o="";for(var i=0;i<8;i++)o+=("0"+b[i].toString(16)).slice(-2);return o}catch(e){return null}}
 async function fpOf(k){try{var raw=await crypto.subtle.exportKey("raw",k);return await fpRaw(raw)}catch(e){return null}}
-async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;var fp=await fpRaw(raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:fp}}
+async function newDK(pw){var salt=crypto.getRandomValues(new Uint8Array(16));var k=await crypto.subtle.generateKey({name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var raw=await crypto.subtle.exportKey("raw",k);var kek=await _kek(pw,_b64(salt));var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},kek,raw);DK=k;var fp=await fpRaw(raw);return{v:1,salt:_b64(salt),iv:_b64(iv),ct:_b64(ct),fp:fp,at:Date.now()}}
 
 async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(ek.iv)},kek,_ub64(ek.ct));var k=await crypto.subtle.importKey("raw",raw,{name:"AES-GCM",length:256},true,["encrypt","decrypt"]);var fp=await fpRaw(raw);if(ek&&ek.fp&&fp&&fp!==ek.fp){throw"wrongkey"}DK=k;return fp}
 async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
@@ -2443,7 +2443,7 @@ function stkRestoreFix(prods){try{STK.idx=null;STK.open=null;var _keep={};(prods
 function stkSnapGet(){return getAll("meta").then(function(m){var r=(m||[]).filter(function(x){return x.k==="snap:pre514"})[0];return (r&&r.v)?r.v:null}).catch(function(){return null})}
 function stkBkFromSnap(sv,prods){var nm="jojo-BEFORE-514-"+dayKey()+".json";try{nm=(sv&&sv.nm)||nm}catch(_e){}return {nm:nm,n:(prods||[]).length,obj:sv,reused:1}}
 function stkBackupPre(){return stkSnapGet().then(function(ex){if(ex)return {nm:"jojo-BEFORE-514-"+dayKey()+".json",n:(ex.products||[]).length,obj:ex,reused:1};
- return Promise.all([getAll("products"),getAll("sales")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),pre:1,light:1,products:r[0]||[],sales:r[1]||[],set:(function(){try{return JSON.parse(JSON.stringify(SET))}catch(_e){return {}}})(),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,note:"نسخة قبل ترحيل المخزون — أصناف وفواتير وإعدادات، من غير الدفتر ولا النسخ القديمة"};var nm="jojo-BEFORE-514-"+dayKey()+"-"+Date.now()+".json";
+ return Promise.all([getAll("products"),getAll("sales")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),pre:1,light:1,products:r[0]||[],sales:r[1]||[],set:(function(){try{return metaSafe([{k:"set",v:JSON.parse(JSON.stringify(SET))}])[0].v}catch(_e){return {}}})(),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,note:"نسخة قبل ترحيل المخزون — أصناف وفواتير وإعدادات، من غير الدفتر ولا النسخ القديمة"};var nm="jojo-BEFORE-514-"+dayKey()+"-"+Date.now()+".json";
  return setMeta("snap:pre514",o).then(function(){return getMeta("snap:pre514",null)}).then(function(chk){if(!chk)throw new Error("النسخة ما اتقريتش بعد الكتابة");return {nm:nm,n:(o.products||[]).length,obj:o}})})})}
 function stkSpace(){try{if(navigator.storage&&navigator.storage.estimate)return navigator.storage.estimate();}catch(_e){}return Promise.resolve(null)}
 function stkDlFile(bk){try{dl((bk&&bk.nm)||("jojo-BEFORE-514-"+dayKey()+".json"),new Blob([JSON.stringify((bk&&bk.obj)||{})],{type:"application/json"}))}catch(_e){try{toast("التنزيل مش مسموح من المتصفح ده")}catch(__){}}}
@@ -2960,7 +2960,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.530";
+var APP_VER="2026.12.07.531";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
