@@ -2599,7 +2599,7 @@ var rows=[];LS.cust.forEach(function(c){var b=r2(B[c.key]||0);var m=mvOf(c);var 
 var bad=rows.filter(function(r){return Math.abs(r.g)>=0.005});
 var tot=r2(rows.reduce(function(a,r){return a+Math.max(0,r.b)},0));
 var cred=rows.filter(function(r){return r.b<-0.005});
-var h='<div style="line-height:2;margin-bottom:6px">'+chip("النسخة",APP_VER)+chip("عملاء",rows.length)+chip("مش مطابقين",bad.length)+chip("إجمالي المتبقي",fmt(tot)+" ج")+chip("لهم رصيد",cred.length+" عميل")+'</div>';
+var h='<div style="line-height:2;margin-bottom:6px">'+chip("النسخة",window.APP_VER||"?")+chip("عملاء",rows.length)+chip("مش مطابقين",bad.length)+chip("إجمالي المتبقي",fmt(tot)+" ج")+chip("لهم رصيد",cred.length+" عميل")+'</div>';
 h+=bad.length?'<div class="lkl">'+bad.sort(function(x,y){return Math.abs(y.g)-Math.abs(x.g)}).map(function(r){return '<div style="padding:7px 4px;border-bottom:1px solid #eed7db"><div style="font-weight:800">'+esc(r.n)+'</div><div style="font-size:12px;line-height:1.9"><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">رصيد <b dir="ltr">'+fmt(r.b)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">حركة <b dir="ltr">'+fmt(r.m)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#fdeaea;color:#b3261e">فرق <b dir="ltr">'+fmt(r.g)+'</b></span></div><div style="font-size:11px;color:#8a6d73;margin-top:2px">'+esc(r.w)+'</div><div dir="ltr" style="font:10px/1.4 monospace;color:#8a6d73;text-align:left;word-break:break-all">'+esc(r.k)+'</div></div>'}).join('')+'</div>':'<div class="empty">كل الأرصدة مطابقة للحركة.</div>';
 h+='<h4 style="margin-top:10px">اللي لهم رصيد (دائن)</h4><div class="lkl">'+(cred.length?cred.map(function(r){return '<div class="mv"><span>'+esc(r.n)+'</span><span></span><b style="color:#1b7f3b">له '+fmt(-r.b)+' ج</b></div>'}).join(''):'<div class="empty">مفيش.</div>')+'</div>';
 h+='<div class="acts"><button id="dgx">إغلاق</button></div>';modal("فحص حسابات العملاء",h);$("#dgx").onclick=closeM})})}
@@ -3020,7 +3020,8 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.548";
+var APP_VER="2026.12.07.549"
+try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
