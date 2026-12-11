@@ -1365,6 +1365,8 @@ function keyPrompt(then){
       closeM();S.cur="";sSave();
       if(!SET.ekr&&!localStorage.getItem("jpt-rcauto")){try{localStorage.setItem("jpt-rcauto","1")}catch{}rcAutoOffer()}
       try{if(typeof then==="function")then()}catch(_t){}
+       try{if(typeof salECache==="function")salECache()}catch(_e){}
+       try{if(typeof salTryPending==="function")salTryPending()}catch(_e){}
       (async function(){var _mg=null;try{_mg=await migClean()}catch(e){try{logIt("تأمين","فشل: "+String((e&&e.message)||e))}catch(_){};toast("المفتاح اتفتح — والتأمين هيكمل لوحده لما المزامنة تشتغل");return}try{await sync()}catch(_){}if(_mg)setTimeout(function(){migReport(_mg)},600)})();
     }catch(e){
       b.disabled=false;
@@ -1711,7 +1713,7 @@ function salMerge(){try{
 if(SET.emp&&SET.emp.length){var m={};SET.emp.concat(LS.emp).forEach(function(x){if(!x||!x.key)return;if(!m[x.key]||(x.u||0)>(m[x.key].u||0))m[x.key]=x});LS.emp=Object.keys(m).map(function(k){return m[k]});lsSave("emp",1)}
 if(SET.sal&&SET.sal.length){var m2={};SET.sal.concat(LS.sal).forEach(function(x){if(!x||!x.key)return;if(!m2[x.key]||(x.u||0)>(m2[x.key].u||0))m2[x.key]=x});LS.sal=Object.keys(m2).map(function(k){return m2[k]}).sort(function(a,b){return (a.ts||0)-(b.ts||0)}).slice(-1200);lsSave("sal",1)}
 }catch(e){}}
-function salPush(){try{SET.emp=(LS.emp||[]).slice(-200);SET.sal=(LS.sal||[]).slice(-300);localStorage.setItem("jpt-set",JSON.stringify(SET));setStamp();setMeta("set",SET).then(function(){dirty()})}catch(e){}}
+function salPush(){try{SET.emp=(LS.emp||[]).slice(-200);SET.sal=(LS.sal||[]).slice(-300);localStorage.setItem("jpt-set",JSON.stringify(SET));setStamp();setMeta("set",SET).then(function(){dirty()});try{salECache()}catch(_e){}}catch(e){}}
 function salRender(){var ar=document.getElementById("salArea");if(!ar)return;
 if(!isOwner()){ar.innerHTML='<div class="empty">المرتبات للمالك بس</div>';return}
 var m=salMonth(),emps=LS.emp.filter(function(x){return !x.del});
@@ -2015,7 +2017,7 @@ $("#sSave").addEventListener("click",function(){setStamp();dirty()})}
 function syncInit2(){location.reload()}
 
 function dl(name,blob){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}
-async function migDup(){var n=0;try{var a=await getAll("sales");for(var i=0;i<(a||[]).length;i++){var s=a[i];if(!s||!s.dupLocal)continue;var _oldNo=s.no,_oldTs=s.ts;var _nn=await seqNext();s.no=String(S.dev||0)+"-"+_nn;if(_oldNo!=null)s.dupOf=_oldNo;if(_oldTs!=null)s.dupTs=_oldTs;try{delete s.dupLocal}catch(_e){}s.dupRen=1;s.mig2=1;s.u=Date.now();try{await nsPut("sales",s)}catch(_e){}n++}}catch(e){}return n} function backup(){Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),products:r[0],sales:r[1],meta:(r[2]||[]).map(function(x){try{if(!x||String(x.k).indexOf("snap:")!==0||!x.v)return x;var v=JSON.parse(JSON.stringify(x.v));v.emp=[];v.sal=[];v.exp=(v.exp||[]).filter(function(e){return !(e&&e.sal)});v.log=(v.log||[]).filter(function(e){return !/مرتب/.test(JSON.stringify(e||""))});x.v=v}catch(_e){}return x}),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:(LS.exp||[]).filter(function(x){return !(x&&x.sal)}),emp:empSafe(),sup:LS.sup,pur:LS.pur,spay:LS.spay,log:(LS.log||[]).filter(function(x){return !/مرتب/.test(JSON.stringify(x||""))}),adj:LS.adj,wh:LS.wh,tr:LS.tr,stk:LS.stk,note:"الموظفين وصلاحياتهم داخلين النسخة الاحتياطية، لكن مفيش أي مبالغ مرتبات ولا صفوف مصاريف مربوطة بالمرتبات ولا سجلات صرف مرتبات"};dl("jojo-backup-"+dayKey()+".json",new Blob([JSON.stringify(o)],{type:"application/json"}));logIt("نسخة احتياطية","");return setMeta("lastBackup",Date.now())}).then(function(){toast("اتحفظت النسخة");checkBanner();more()})}
+async function migDup(){var n=0;try{var a=await getAll("sales");for(var i=0;i<(a||[]).length;i++){var s=a[i];if(!s||!s.dupLocal)continue;var _oldNo=s.no,_oldTs=s.ts;var _nn=await seqNext();s.no=String(S.dev||0)+"-"+_nn;if(_oldNo!=null)s.dupOf=_oldNo;if(_oldTs!=null)s.dupTs=_oldTs;try{delete s.dupLocal}catch(_e){}s.dupRen=1;s.mig2=1;s.u=Date.now();try{await nsPut("sales",s)}catch(_e){}n++}}catch(e){}return n} function backup(){Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),products:r[0],sales:r[1],meta:(r[2]||[]).map(function(x){try{if(!x||String(x.k).indexOf("snap:")!==0||!x.v)return x;var v=JSON.parse(JSON.stringify(x.v));v.emp=[];v.sal=[];v.exp=(v.exp||[]).filter(function(e){return !(e&&e.sal)});v.log=(v.log||[]).filter(function(e){return !/مرتب/.test(JSON.stringify(e||""))});x.v=v}catch(_e){}return x}),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:(LS.exp||[]).filter(function(x){return !(x&&x.sal)}),emp:empSafe(),sup:LS.sup,pur:LS.pur,spay:LS.spay,log:(LS.log||[]).filter(function(x){return !/مرتب/.test(JSON.stringify(x||""))}),adj:LS.adj,wh:LS.wh,tr:LS.tr,stk:LS.stk,salE:salEGet(),note:"الموظفين وصلاحياتهم داخلين النسخة الاحتياطية. المرتبات داخلين مشفّرين بمفتاح بيانات المحل (مفيش أي مبلغ مرتب مقروء في الملف)، وبيتفتحوا بكلمة سر المالك بعد الاسترجاع"};dl("jojo-backup-"+dayKey()+".json",new Blob([JSON.stringify(o)],{type:"application/json"}));logIt("نسخة احتياطية","");return setMeta("lastBackup",Date.now())}).then(function(){toast("اتحفظت النسخة");checkBanner();more()})}
 function rbFail(step,detail,replaced){try{RS.on=0}catch(e){}
 var hold;if(!replaced){hold="البيانات اللي على الجهاز زي ما كانت — مفيش حاجة اتغيرت."}else if(step==="الاستبدال"||step==="التحقق"){hold="البيانات اتستبدلت بالنسخة فعلًا، بس عدد الصفوف اللي اتأكد بعد الكتابة مش مطابق. نسخة الوضع اللي كان قبل الاسترجاع موجودة في قايمة النسخ — تقدر ترجعها لو حبيت."}else{hold="البيانات اتستبدلت بالنسخة، والخطوة اللي بعدها وقفت. نسخة الوضع اللي كان قبل الاسترجاع موجودة في قايمة النسخ، والبرنامج هيحاول يزامن تاني لوحده."};
 var h='<div class="su" style="background:#fdecee;color:#7d3b46;line-height:1.9">الاسترجاع وقف في خطوة: <b>'+esc(step)+'</b><br>'+esc(hold)+'</div>';
@@ -2042,7 +2044,7 @@ step="قراءة البيانات الحالية";P("بيقرا البيانات
 var cur=await Promise.all([getAll("products"),getAll("sales"),getAll("meta")]);
 if(!cur||!cur[0]||!cur[1]||!cur[2])throw new Error("القراءة رجعت فاضية");
 step="نسخة الاحتفاظ";P("بياخد نسخة احتفاظ…");
-try{dl("jojo-BEFORE-RESTORE-"+dayKey()+"-"+Date.now()+".json",new Blob([JSON.stringify({app:"jojo-pos-test",v:2,at:Date.now(),products:cur[0],sales:cur[1],meta:cur[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:(LS.exp||[]).filter(function(x){return !(x&&x.sal)}),emp:empSafe(),sup:LS.sup,pur:LS.pur,spay:LS.spay,log:(LS.log||[]).filter(function(x){return !/مرتب/.test(JSON.stringify(x||""))}),adj:LS.adj,wh:LS.wh,tr:LS.tr,stk:LS.stk,note:"الموظفين وصلاحياتهم داخلين النسخة الاحتياطية، لكن مفيش أي مبالغ مرتبات ولا صفوف مصاريف مربوطة بالمرتبات ولا سجلات صرف مرتبات"})],{type:"application/json"}))}catch(e){}
+try{dl("jojo-BEFORE-RESTORE-"+dayKey()+"-"+Date.now()+".json",new Blob([JSON.stringify({app:"jojo-pos-test",v:2,at:Date.now(),products:cur[0],sales:cur[1],meta:cur[2],cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:(LS.exp||[]).filter(function(x){return !(x&&x.sal)}),emp:empSafe(),sup:LS.sup,pur:LS.pur,spay:LS.spay,log:(LS.log||[]).filter(function(x){return !/مرتب/.test(JSON.stringify(x||""))}),adj:LS.adj,wh:LS.wh,tr:LS.tr,stk:LS.stk,salE:salEGet(),note:"الموظفين وصلاحياتهم داخلين النسخة الاحتياطية. المرتبات داخلين مشفّرين بمفتاح بيانات المحل (مفيش أي مبلغ مرتب مقروء في الملف)، وبيتفتحوا بكلمة سر المالك بعد الاسترجاع"})],{type:"application/json"}))}catch(e){}
 var _tt=new Date();var _pk="snap:"+dayKey()+":p"+pad(_tt.getHours())+pad(_tt.getMinutes())+pad(_tt.getSeconds());
 var _pv=snapObj(cur[2]);_pv.sales=cur[1]||[];_pv.products=cur[0]||[];_pv.auto=0;_pv.pre=1;
 await setMeta(_pk,_pv);
@@ -2067,7 +2069,7 @@ if(!ok){await putAll(o.products,o.sales,meOut);ok=await chk(o.products,o.sales,m
 if(!ok)throw new Error("الكتابة ما اتأكدتش");
 _replaced=true;try{stkRestoreFix(o.products||[])}catch(_e){};
 step="كتابة الأرصدة والدفعات";P("بيكتب الأرصدة والدفعات…");
-if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jpt-held",JSON.stringify((o.held||[]).filter(function(x){return x&&Array.isArray(x.cart)&&x.cart.length>0})));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal){LS.sal=o.sal;lsSave("sal",1)}
+if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jpt-held",JSON.stringify((o.held||[]).filter(function(x){return x&&Array.isArray(x.cart)&&x.cart.length>0})));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal){LS.sal=o.sal;lsSave("sal",1)}if(o.salE&&o.salE.length){salRestoreE(o.salE).then(function(_sr){try{if(_sr.locked){toast("النسخة فيها مرتبات مشفّرة — افتح المفتاح (كلمة سر المالك) وهترجع لوحدها")}else if(_sr.n){toast("رجعت "+_sr.n+" صف مرتب من النسخة الاحتياطية")}}catch(_e){}try{salPush()}catch(_e){}})}
 try{var _t3=Date.now();["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){(LS[kk]||[]).forEach(function(x){if(x)x.u=_t3});try{lsSave(kk,1)}catch(e){}});localStorage.setItem("jpt-lpu","0")}catch(e){}}
 step="التحقق";P("بيتحقق من الأرقام…");
 var _c2=await Promise.all([getAll("sales"),getAll("products")]);
@@ -2157,6 +2159,25 @@ async function openKey(pw,ek){var kek=await _kek(pw,ek.salt);var raw=await crypt
 async function encRec(o){if(!DK)return null;var iv=crypto.getRandomValues(new Uint8Array(12));var ct=await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},DK,new TextEncoder().encode(JSON.stringify(o)));return _b64(iv)+"."+_b64(ct)}
 async function decRec(x){if(!DK||!x||String(x).indexOf(".")<0)return null;try{var p=String(x).split(".");var pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:_ub64(p[0])},DK,_ub64(p[1]));return JSON.parse(new TextDecoder().decode(pt))}catch(e){return null}}
 
+
+/* ---- مرتبات مشفّرة في النسخة الاحتياطية (مفتاح بيانات المحل) ---- */
+var SALE_K="jpt-salE",SALP_K="jpt-salEp";
+function salEGet(){try{var o=JSON.parse(localStorage.getItem(SALE_K)||"{}");return (o&&o.rows)||[]}catch(e){return[]}}
+async function salECache(){try{if(!DK||!LS.sal||!LS.sal.length)return 0;var rows=[],i;for(i=0;i<LS.sal.length;i++){var _e=await encRec(LS.sal[i]);if(_e)rows.push(_e)}if(!rows.length)return 0;localStorage.setItem(SALE_K,JSON.stringify({v:1,at:Date.now(),n:rows.length,rows:rows}));return rows.length}catch(e){return 0}}
+async function salRestoreE(rows){
+  if(!rows||!rows.length)return {n:0,locked:0};
+  if(!DK){try{localStorage.setItem(SALP_K,JSON.stringify({v:1,at:Date.now(),rows:rows}))}catch(e){}return {n:0,locked:1}}
+  var ok=0,m={},i;
+  for(i=0;i<rows.length;i++){var r=await decRec(rows[i]);if(r&&r.key){m[r.key]=r;ok++}}
+  if(!ok){try{localStorage.setItem(SALP_K,JSON.stringify({v:1,at:Date.now(),rows:rows}))}catch(e){}return {n:0,locked:1}}
+  LS.sal=LS.sal||[];var idx={};LS.sal.forEach(function(x){if(x&&x.key)idx[x.key]=1});
+  Object.keys(m).forEach(function(k){if(!idx[k])LS.sal.push(m[k])});
+  LS.sal.sort(function(a,b){return (a.ts||0)-(b.ts||0)});
+  try{lsSave("sal",1)}catch(e){}
+  try{localStorage.removeItem(SALP_K)}catch(e){}
+  return {n:ok,locked:0};
+}
+function salTryPending(){try{var o=JSON.parse(localStorage.getItem(SALP_K)||"{}");if(!o.rows||!o.rows.length)return Promise.resolve(0);return salRestoreE(o.rows).then(function(r){if(r.n){try{toast("رجعت "+r.n+" صف مرتب من النسخة الاحتياطية")}catch(e){}try{salPush()}catch(e){}return r.n}return 0})}catch(e){return Promise.resolve(0)}}
 function ktomb(){try{return JSON.parse(localStorage.getItem("jpt-ktomb")||"{}")}catch(e){return{}}}
 function ktombAdd(k,ts){try{var o=ktomb(),t=+ts||Date.now(),cut=t-10368e6,kk;o[String(k)]=t;for(kk in o){if((+o[kk]||0)<cut)delete o[kk]}localStorage.setItem("jpt-ktomb",JSON.stringify(o))}catch(e){}}
 function dropDel(){["cpay","cust","xc"].forEach(function(st){var a=LS[st];if(!a||!a.length)return;var n=a.length;LS[st]=a.filter(function(x){return !x.del});if(LS[st].length!==n)lsSave(st,1)})}
@@ -2222,7 +2243,7 @@ return {rows:rows,ups:ups}}
 function stkAfter(plan){if(!plan)return 0;var rows=plan.rows||[],ups=plan.ups||[];rows.forEach(function(r){LS.stk.push(r);var k=String(r.id);STK.idx[k]=Math.round(((STK.idx[k]||0)+(+r.d||0))*1000)/1000});ups.forEach(function(u){var p=u[0];p.st=u[1];p.u=Date.now();try{whAdd(p,curWh(),u[2])}catch(_e){}});if(rows.length){try{dirty()}catch(_e){}}return rows.length}
 function stkBootstrap(){return getMeta("stk:agg",null).then(function(a){if(a&&a.v){stkAggSet(a);STK.ready=1;return {from:"agg",n:Object.keys(a.s||{}).length}}var legacy=[];try{legacy=JSON.parse(localStorage.getItem("jpt-stk")||"[]")||[]}catch(_e){legacy=[]}if(!legacy.length){stkAggSet(null);STK.ready=1;return {from:"empty",n:0}}
 return tx(["stk","meta"],"readwrite",function(tr){legacy.forEach(function(r){if(r&&r.key)tr.objectStore("stk").put(r)});var idx={},op={};legacy.forEach(function(r){var id=String(r.id);idx[id]=Math.round(((idx[id]||0)+(+r.d||0))*1000)/1000;if(String(r.key||"").indexOf("O|")===0)op[id]=1});tr.objectStore("meta").put({k:"stk:agg",v:{v:1,at:Date.now(),s:idx,o:op}})}).then(function(){return Promise.all([req(db.transaction("stk").objectStore("stk").count()),getMeta("stk:agg",null)])}).then(function(r){var cnt=r[0],agg=r[1];if(!agg||!agg.v)throw new Error("المجموع ما اتكتبش");if(cnt!==legacy.length)throw new Error("عدد الصفوف مش مطابق");var idx={};legacy.forEach(function(x){var id=String(x.id);idx[id]=Math.round(((idx[id]||0)+(+x.d||0))*1000)/1000});for(var k in idx){if(Math.round(((agg.s[k]||0))*1000)!==Math.round(idx[k]*1000))throw new Error("رصيد مش مطابق")}try{localStorage.removeItem("jpt-stk")}catch(_e){}LS.stk=legacy.slice();stkAggSet(agg);STK.ready=1;logIt("تخزين","دفتر المخزون اتنقل لـIndexedDB: "+cnt+" صف");return {from:"legacy",n:cnt}})})}
-var STK_VER="2026.12.07.516"; /* نسخة محلية: APP_VER معرّف في بلوك تاني ومش متاح هنا */
+var STK_VER="2026.12.07.517"; /* نسخة محلية: APP_VER معرّف في بلوك تاني ومش متاح هنا */
 function stkLoad(){if(STK.idx)return;var s={},o={};(LS.stk||[]).forEach(function(m){if(!m||m.id==null)return;var id=String(m.id);s[id]=Math.round(((s[id]||0)+(+m.d||0))*1000)/1000;if(String(m.key||"").indexOf("O|")===0)o[id]=1});STK.idx=s;STK.open=o;STK.v++}
 function stkOn(id){stkLoad();return !!STK.open[String(id)]}
 function stkSum(id){stkLoad();return STK.idx[String(id)]||0}
@@ -2716,7 +2737,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.516";
+var APP_VER="2026.12.07.517";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
