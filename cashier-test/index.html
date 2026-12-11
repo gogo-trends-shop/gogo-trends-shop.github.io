@@ -1296,19 +1296,41 @@ var _px=document.getElementById("peX");if(_px)_px.onclick=function(){purEd=null;
 var _pg=document.getElementById("peGo");if(_pg)_pg.onclick=async function(){purEdSync();var lines=purEd.lines.filter(function(l){return (+l.q||0)>0});if(!lines.length){toast("الفاتورة لازم يكون فيها صنف بكمية");return}
 var oldTotal=Math.round((+x.total||0)*100)/100,oldPaid=Math.round((+x.paid||0)*100)/100;
 var tot=Math.round(lines.reduce(function(a,l){return a+(+l.q||0)*(+l.cost||0)},0)*100)/100;
-var paid=Math.round(Math.min(Math.max(0,+purEd.paid||0),tot)*100)/100;
+var _askPaid=Math.round(Math.max(0,+purEd.paid||0)*100)/100;
+var paid=Math.round(Math.min(_askPaid,tot)*100)/100;
+var refund=Math.round((oldPaid-paid)*100)/100;
 var b0=supBal(x.sup),newLeft=Math.round(((b0.total-oldTotal+tot)-(b0.paid-oldPaid+paid))*100)/100;
 if(newLeft<-0.005){toast("التعديل ده هيخلي رصيد المورد سالب ("+fmt(newLeft)+" ج) — فيه سداد اتعمل بعد الفاتورة. راجع السداد الأول.");return}
 if(tot===oldTotal&&paid===oldPaid&&(x.items||[]).length===lines.length&&lines.every(function(l,i){var o=(x.items||[])[i];return o&&o.id===l.id&&(+o.q||0)===(+l.q||0)&&(+o.cost||0)===(+l.cost||0)})){purEd=null;closeM();toast("مفيش تغيير");return}
-if(!(await askUI("تعديل "+x.no+":\nمن "+fmt(oldTotal)+" ج (مدفوع "+fmt(oldPaid)+") ← لـ "+fmt(tot)+" ج (مدفوع "+fmt(paid)+").\nالمخزون ورصيد المورد والدرج هيتظبطوا على الأرقام الجديدة. تكمل؟")))return;
-var oldItems=(x.items||[]).slice(),now=Date.now();
-oldItems.forEach(function(l){var p2=byId[l.id];if(!p2)return;if(stkOn(p2.id))stkAdd(p2.id,-(+l.q||0),"تعديل شراء",x.no);if(p2.st!=null)p2.st=stkVal(p2);whAdd(p2,curWh(),-(+l.q||0));var later=LS.pur.filter(function(y){return y.key!==x.key&&!y.del&&!y.void&&(y.items||[]).some(function(z){return z.id===l.id})}).sort(function(a,b){return (b.ts||0)-(a.ts||0)})[0];if(later){var ll=(later.items||[]).filter(function(z){return z.id===l.id})[0];if(ll&&ll.cost!=null)p2.cost=ll.cost}else if(x.prevCost&&x.prevCost[l.id]!=null)p2.cost=x.prevCost[l.id];p2.cu=now;p2.u=now});
-var _pc={};lines.forEach(function(l){var p3=byId[l.id];_pc[l.id]=(p3&&p3.cost!=null)?p3.cost:null;if(!p3)return;if(p3.st==null)p3.st=0;if(stkOn(p3.id))stkAdd(p3.id,+l.q||0,"تعديل شراء",x.no);p3.st=stkVal(p3);whAdd(p3,curWh(),+l.q||0);if(l.cost!=null){p3.cost=l.cost;p3.cu=now}p3.u=now});
-x.items=lines.map(function(l){return{id:l.id,name:l.name,q:+l.q||0,cost:+l.cost||0}});
-x.total=tot;x.paid=paid;x.pm=purEd.pm;x.note=purEd.note;x.prevCost=_pc;x.edited=(+x.edited||0)+1;x.u=now;
-logIt("تعديل فاتورة شراء",x.no+" · كان "+fmt(oldTotal)+" ج (مدفوع "+fmt(oldPaid)+") ← بقى "+fmt(tot)+" ج (مدفوع "+fmt(paid)+")");
-lsSave("pur");purEd=null;closeM();
-tx("products","readwrite",function(t){lines.forEach(function(l){var p4=byId[l.id];if(p4)t.objectStore("products").put(p4)})}).then(function(){rebuild();purRender();toast("اتعدلت الفاتورة واتظبط أثرها")})}}
+var _msg="تعديل "+x.no+":\nمن "+fmt(oldTotal)+" ج (مدفوع "+fmt(oldPaid)+") ← لـ "+fmt(tot)+" ج (مدفوع "+fmt(paid)+").\n";
+if(refund>0)_msg+="المدفوع هينزل من "+fmt(oldPaid)+" لـ "+fmt(paid)+" والفرق "+fmt(refund)+" ج هيرجع للدرج.\n";
+else if(refund<0)_msg+="المدفوع هيزيد من "+fmt(oldPaid)+" لـ "+fmt(paid)+" والفرق "+fmt(-refund)+" ج هيتخصم من الدرج.\n";
+if(_askPaid>tot+0.005)_msg+="المدفوع اللي كتبته ("+fmt(_askPaid)+") أكبر من إجمالي الفاتورة، فهيتسجل "+fmt(tot)+" ج بس.\n";
+_msg+="المخزون ورصيد المورد هيتظبطوا على الأرقام الجديدة في نفس اللحظة. تكمل؟";
+if(!(await askUI(_msg)))return;
+var now=Date.now(),rows=[],prods=[],_pc={};
+oldItems.forEach(function(l){var p2=byId[l.id];if(!p2)return;var d=Math.round(-(+l.q||0)*1000)/1000;
+ if(stkOn(p2.id)&&d){rows.push({key:newKey(),id:+p2.id,d:d,why:"تعديل شراء",doc:x.no,day:dayKey(),ts:now,by:(SESS&&SESS.name)||"",u:now});p2.st=Math.round((stkSum(p2.id)+d)*1000)/1000}
+ else if(p2.st!=null){p2.st=Math.round(((+p2.st||0)+d)*1000)/1000}
+ whAdd(p2,curWh(),d);
+ var prev=LS.pur.filter(function(y){return y.key!==x.key&&!y.del&&!y.void&&(+y.ts||0)<(+x.ts||0)&&(y.items||[]).some(function(z){return z.id===l.id})}).sort(function(a,b){return (b.ts||0)-(a.ts||0)})[0];
+ if(prev){var ll=(prev.items||[]).filter(function(z){return z.id===l.id})[0];if(ll&&ll.cost!=null)p2.cost=ll.cost}
+ else if(x.prevCost&&x.prevCost[l.id]!=null)p2.cost=x.prevCost[l.id];
+ p2.cu=now;p2.u=now;if(prods.indexOf(p2)<0)prods.push(p2)});
+lines.forEach(function(l){var p3=byId[l.id];_pc[l.id]=(p3&&p3.cost!=null)?p3.cost:null;if(!p3)return;var d=Math.round((+l.q||0)*1000)/1000;
+ if(p3.st==null)p3.st=0;
+ if(stkOn(p3.id)&&d){rows.push({key:newKey(),id:+p3.id,d:d,why:"تعديل شراء",doc:x.no,day:dayKey(),ts:now,by:(SESS&&SESS.name)||"",u:now});p3.st=Math.round((stkSum(p3.id)+d)*1000)/1000}
+ else{p3.st=Math.round(((+p3.st||0)+d)*1000)/1000}
+ whAdd(p3,curWh(),d);if(l.cost!=null){p3.cost=l.cost;p3.cu=now}p3.u=now;if(prods.indexOf(p3)<0)prods.push(p3)});
+var inv=Object.assign({},x);inv.items=lines.map(function(l){return{id:l.id,name:l.name,q:+l.q||0,cost:+l.cost||0}});inv.total=tot;inv.paid=paid;inv.pm=purEd.pm;inv.note=purEd.note;inv.prevCost=_pc;inv.edited=(+x.edited||0)+1;inv.u=now;
+var _pgb=document.getElementById("peGo");if(_pgb)_pgb.disabled=true;
+try{await tx(["products","stk","meta"],"readwrite",function(t){prods.forEach(function(p){t.objectStore("products").put(p)});rows.forEach(function(r){t.objectStore("stk").put(r)});t.objectStore("meta").put({k:"pur:pend",v:{key:x.key,inv:inv,at:now}});stkAggFromStore(t)})}catch(e){try{if(_pgb)_pgb.disabled=false}catch(_e){}toast("التعديل ما اتحفظش — مفيش حاجة اتغيرت. جرّب تاني");return}
+rows.forEach(function(r){LS.stk.push(r)});STK.idx=null;STK.open=null;stkLoad();
+var _ix=-1;for(var _q=0;_q<LS.pur.length;_q++){if(LS.pur[_q].key===x.key){_ix=_q;break}}if(_ix>=0)LS.pur[_ix]=inv;else LS.pur.push(inv);
+lsSave("pur");try{tx("meta","readwrite",function(t){t.objectStore("meta").delete("pur:pend")})}catch(_e){}
+try{logIt("تعديل فاتورة شراء",x.no+" · كان "+fmt(oldTotal)+" ج (مدفوع "+fmt(oldPaid)+") ← بقى "+fmt(tot)+" ج (مدفوع "+fmt(paid)+")"+(refund>0?" · رجع للدرج "+fmt(refund)+" ج":""))}catch(_e){}
+purEd=null;closeM();rebuild();try{purRender()}catch(_e){}toast("اتعدلت الفاتورة واتظبط أثرها")}}
+function purPendFix(){try{getMeta("pur:pend",null).then(function(p){if(!p||!p.inv)return;var _i=-1;for(var q=0;q<LS.pur.length;q++){if(LS.pur[q].key===p.key){_i=q;break}}if(_i>=0)LS.pur[_i]=p.inv;else LS.pur.push(p.inv);lsSave("pur",1);try{tx("meta","readwrite",function(t){t.objectStore("meta").delete("pur:pend")})}catch(_e){};try{logIt("تعديل فاتورة شراء","اتكمّل بعد إغلاق مفاجئ: "+((p.inv&&p.inv.no)||""))}catch(_e){}}).catch(function(){})}catch(_e){}}
 function purTab(v){purT2=v;purRender()}
 (function(){var b=$("#purBack"),btn=$("#purBtn");
 if(b)b.onclick=function(){view("more")};
@@ -2423,7 +2445,7 @@ prods.forEach(function(p){if(p.st==null)return;var k=String(p.id);if(done[k])ret
 lsSave("stk",1);
 if(rep.skip.length&&rep.skip.length>=need.length){var _stored={};try{var _rr=await getAll("stk");(_rr||[]).forEach(function(r){if(r&&r.id!=null)_stored[String(r.id)]=1})}catch(_e){}
 var _writtenStored=written.filter(function(k){return !!_stored[k]});
-if(!_writtenStored.length){try{written.forEach(function(k){delKey(k)});LS.stk=(LS.stk||[]).filter(function(m){return !written.some(function(k){return String(m.id)===k})});STK.idx=null;STK.open=null;stkLoad();try{tx(["meta"],"readwrite",function(t){stkAggFromStore(t)})}catch(_e){}}catch(_e){}
+if(!_writtenStored.length&&written.length){try{written.forEach(function(k){delKey(k)});LS.stk=(LS.stk||[]).filter(function(m){return !written.some(function(k){return String(m.id)===k})});STK.idx=null;STK.open=null;stkLoad();try{tx(["meta"],"readwrite",function(t){stkAggFromStore(t)})}catch(_e){}}catch(_e){}
  rep.skip=need.map(function(p){return {id:p.id,name:p.name||"",why:"التخزين على الجهاز ما استوعبش الحركة"}});
  try{stkErrSet({v:1,at:Date.now(),skip:rep.skip.slice(0,20),nskip:rep.skip.length,bkFail:rep.bkFail,ok:0,fatal:"التخزين على الجهاز ما استوعبش الحركة — مفيش أي رصيد اتغير"})}catch(_e){};try{stkErrOnce()}catch(_e){};return -1}
 else{var _badN=rep.skip.length;try{stkErrSet({v:1,at:Date.now(),skip:rep.skip.slice(0,20),nskip:_badN,bkFail:rep.bkFail,ok:0,data:1})}catch(_e){}try{logIt("ترحيل مخزون","ما اترحلش "+_badN+" صنف — رصيدهم مش رقم: "+rep.skip.slice(0,20).map(function(x){return (x.name||"")+" #"+x.id+" ("+x.why+")"}).join(" · "))}catch(_e){}return 0}}
@@ -2886,7 +2908,7 @@ P=a.sort(function(x,y){return x.id-y.id});/* whmig */P.forEach(function(p){if(p.
 if(!localStorage.getItem("jpt-m25")){localStorage.setItem("jpt-m25","1");P.forEach(function(p){if(p.id===25&&p.cat==="ميك اب"){p.cat="باديكير";tx("products","readwrite",function(t){t.objectStore("products").put(p)})}})}P.forEach(function(p){if(p.cat==="توك وباديكير"){p.cat=(p.id===5||p.id===6)?"باديكير":"توك";tx("products","readwrite",function(t){t.objectStore("products").put(p)})}});rebuild();filt();renderCart();todayTotal();checkBanner();syncInit();setTimeout(function(){try{snapAuto()}catch(e){}},9000);window.__sp&&window.__sp();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 for(var pi=1;pi<=8;pi++){var sc=document.createElement("script");sc.src="ph"+pi+".js";sc.async=true;document.body.appendChild(sc)}})
-.then(function(){try{setTimeout(function(){try{STK.p=stkBootstrap().then(function(r){return stkBoot().then(function(){return r})});STK.p.catch(function(e){var _m=String((e&&e.message)||e||"سبب غير معروف");try{logIt("تخزين","تهيئة دفتر المخزون فشلت: "+_m.slice(0,140))}catch(_x){};try{stkErrSet({v:1,at:Date.now(),fatal:"تهيئة دفتر المخزون فشلت: "+_m.slice(0,120)})}catch(_x){}})}catch(_e){}},1200)}catch(_e){};return 1}).catch(function(e){var _m='المتصفح ده مش بيسمح بحفظ البيانات. افتح البرنامج من متصفح عادي مش وضع التصفح الخفي.';var _d=null;document.body.innerHTML='<div style="padding:30px;text-align:center;font-size:20px">'+_m+'</div>';if(_d){var _p=document.createElement('pre');_p.id='bootErr';_p.setAttribute('dir','ltr');_p.style.cssText='padding:12px;font-size:11px;white-space:pre-wrap;word-break:break-all;background:#f3e6e8;color:#2c1115;text-align:left';_p.textContent=_d;document.body.appendChild(_p)}});
+.then(function(){try{setTimeout(function(){try{purPendFix()}catch(_e){};try{STK.p=stkBootstrap().then(function(r){return stkBoot().then(function(){return r})});STK.p.catch(function(e){var _m=String((e&&e.message)||e||"سبب غير معروف");try{logIt("تخزين","تهيئة دفتر المخزون فشلت: "+_m.slice(0,140))}catch(_x){};try{stkErrSet({v:1,at:Date.now(),fatal:"تهيئة دفتر المخزون فشلت: "+_m.slice(0,120)})}catch(_x){}})}catch(_e){}},1200)}catch(_e){};return 1}).catch(function(e){var _m='المتصفح ده مش بيسمح بحفظ البيانات. افتح البرنامج من متصفح عادي مش وضع التصفح الخفي.';var _d=null;document.body.innerHTML='<div style="padding:30px;text-align:center;font-size:20px">'+_m+'</div>';if(_d){var _p=document.createElement('pre');_p.id='bootErr';_p.setAttribute('dir','ltr');_p.style.cssText='padding:12px;font-size:11px;white-space:pre-wrap;word-break:break-all;background:#f3e6e8;color:#2c1115;text-align:left';_p.textContent=_d;document.body.appendChild(_p)}});
 })();
 </script>
 <script>(function(){if(window.__NOAPP)return;var d=0;function h(){if(d)return;d=1;var e=document.getElementById("spl");if(!e)return;e.className="h";setTimeout(function(){e.remove()},400)}window.__sp=h;setTimeout(h,2500)})()</script>
@@ -2903,7 +2925,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.522";
+var APP_VER="2026.12.07.523";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
