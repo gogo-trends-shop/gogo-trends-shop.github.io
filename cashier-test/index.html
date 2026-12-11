@@ -2204,6 +2204,7 @@ $("#ilX").onclick=closeM;var ol=document.getElementById("ilList");if(ol)ol.oncli
 
 /* ===== .514 — المخزون بالحركة: رصيد افتتاحي + حركات، والرقم المخزن (st) بقى مرآة للحركة ===== */
 var STK={idx:null,open:null,v:0};
+var STK_VER="2026.12.07.515"; /* نسخة محلية: APP_VER معرّف في بلوك تاني ومش متاح هنا */
 function stkLoad(){if(STK.idx)return;var s={},o={};(LS.stk||[]).forEach(function(m){if(!m||m.id==null)return;var id=String(m.id);s[id]=Math.round(((s[id]||0)+(+m.d||0))*1000)/1000;if(String(m.key||"").indexOf("O|")===0)o[id]=1});STK.idx=s;STK.open=o;STK.v++}
 function stkOn(id){stkLoad();return !!STK.open[String(id)]}
 function stkSum(id){stkLoad();return STK.idx[String(id)]||0}
@@ -2217,23 +2218,34 @@ Object.keys(fold).forEach(function(id){var e=LS.stk.filter(function(m){return St
 keys.forEach(function(k){try{ktombAdd("stk|"+k)}catch(_e){}});STK.idx=null;STK.open=null;lsSave("stk",1);
 window.__stkFolded=(window.__stkFolded||0)+keys.length;return keys.length}catch(_e){return 0}}
 function stkResync(id,fresh){try{if(fresh){STK.idx=null;STK.open=null}stkLoad();var p=byId[+id]||byId[id];if(!p||!stkOn(p.id))return;var v=stkSum(p.id);if(Math.round((+p.st||0)*1000)!==Math.round(v*1000)){p.st=v;try{tx("products","readwrite",function(t){t.objectStore("products").put(p)})}catch(_e){}}}catch(_e){}}
+function stkErrMsg(){try{var e=JSON.parse(localStorage.getItem("jpt-stkerr")||"0")||0;return (e&&e.v)?e:null}catch(_e){return null}}
+function stkErrSet(o){try{var e=stkErrMsg()||{v:1,at:Date.now()};for(var k in (o||{}))e[k]=o[k];localStorage.setItem("jpt-stkerr",JSON.stringify(e));return e}catch(_e){return null}}
+function stkErrClear(){try{localStorage.removeItem("jpt-stkerr")}catch(_e){}}
+function stkErrOnce(){var e=stkErrMsg();if(e&&e.shown)return false;try{askUI("ترحيل المخزون وقف قبل أي تعديل على الأصناف.\nمفيش أي صنف اتغير ولا أي رصيد اتمسح.\nهتفضل شايف تنبيه هادي في شاشة المخزون، والتفاصيل كلها متسجلة عندنا.","تمام")}catch(_e){}stkErrSet({shown:1,shownAt:Date.now()});return true}
+function stkErrDetail(){var e=stkErrMsg()||{};var when="";try{when=e.at?new Date(e.at).toLocaleString("ar-EG",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):""}catch(_e){}
+var h='<div style="font-size:14px;line-height:1.9">الترحيل الجديد للمخزون (اللي بيحوّل رصيد كل صنف لحركة افتتاحية) لسه ما اكتملش على الجهاز ده.<br><b>مفيش أي صنف اتغير ولا أي رصيد اتمسح.</b><br>البرنامج شغال والأرصدة زي ما هي؛ اللي ناقص بس إن الحركة الافتتاحية ما اتكتبتش.'+(when?'<br>آخر محاولة: '+esc(when):'')+'<br><br>لو عايز، جرّب الترحيل تاني دلوقتي — الأرصدة مش هتتغير.'+'</div><div class="acts" style="margin-top:10px"><button id="stkErX">إغلاق</button><button id="stkErGo" class="pri">جرّب الترحيل تاني</button></div>';try{modal("ترحيل المخزون",h)}catch(_e){}
+var x=document.getElementById("stkErX");if(x)x.onclick=function(){try{closeM()}catch(_e){}};
+var g=document.getElementById("stkErGo");if(g)g.onclick=function(){try{stkErrClear();location.reload()}catch(_e){}}}
 function stkRepairAll(){try{stkLoad();var n=0;(P||[]).forEach(function(p){if(!stkOn(p.id))return;var v=stkSum(p.id);if(Math.round((+p.st||0)*1000)!==Math.round(v*1000)){p.st=v;n++;try{tx("products","readwrite",function(t){t.objectStore("products").put(p)})}catch(_e){}}});return n}catch(_e){return 0}}
 function stkRestoreFix(prods){try{STK.idx=null;STK.open=null;var _keep={};(prods||[]).forEach(function(p){if(p&&p.id!=null)_keep[String(p.id)]=1});var _drop=[];LS.stk=(LS.stk||[]).filter(function(m){if(!m||m.id==null)return false;if(_keep[String(m.id)])return true;_drop.push(String(m.key));return false});if(_drop.length){try{var _kt=ktomb();_drop.forEach(function(k){delete _kt["stk|"+k]});localStorage.setItem("jpt-ktomb",JSON.stringify(_kt))}catch(_e){}_drop.forEach(function(k){try{ktombAdd("stk|"+k)}catch(_e){}})}(prods||[]).forEach(function(p){if(!p||p.st==null)return;if(!stkOn(p.id)){stkOpen(p.id,p.st,"رصيد بعد الاسترجاع");return}var d=Math.round(((+p.st||0)-stkSum(p.id))*1000)/1000;if(Math.abs(d)>0.0005)stkAdd(p.id,d,"بعد الاسترجاع","")});lsSave("stk",1);logIt("ترحيل مخزون","بعد الاسترجاع: الحركة اتظبطت على أرصدة النسخة المسترجعة")}catch(_e){}}
+function stkSnapGet(){return getAll("meta").then(function(m){var r=(m||[]).filter(function(x){return x.k==="snap:pre514"})[0];return (r&&r.v)?r.v:null}).catch(function(){return null})}
+function stkBkFromSnap(sv,prods){var nm="jojo-BEFORE-514-"+dayKey()+".json";try{nm=(sv&&sv.nm)||nm}catch(_e){}return {nm:nm,n:(prods||[]).length,obj:sv,reused:1}}
 function stkBackupPre(){return Promise.all([getAll("products"),getAll("sales"),getAll("meta")]).then(function(r){var o={app:"jojo-pos-test",v:2,at:Date.now(),pre:1,products:r[0]||[],sales:r[1]||[],meta:(r[2]||[]).filter(function(x){return String(x.k).indexOf("snap:")!==0}),cust:LS.cust,cpay:LS.cpay,xc:LS.xc,held:held,drw:LS.drawer,exp:(LS.exp||[]).filter(function(x){return !(x&&x.sal)}),emp:empSafe(),sup:LS.sup,pur:LS.pur,spay:LS.spay,log:(LS.log||[]).filter(function(x){return !/مرتب/.test(JSON.stringify(x||""))}),adj:LS.adj,wh:LS.wh,tr:LS.tr,stk:LS.stk,note:"نسخة قبل ترحيل المخزون .514 — أرصدة الأصناف القديمة (st) زي ما هي، والحركات الجديدة فاضية"};var nm="jojo-BEFORE-514-"+dayKey()+"-"+Date.now()+".json";return setMeta("snap:pre514",{app:"jojo-pos-test",v:2,at:Date.now(),pre:1,products:r[0]||[],stk:LS.stk}).then(function(){return getAll("meta")}).then(function(m){if(!(m||[]).some(function(x){return x.k==="snap:pre514"}))throw new Error("نسخة ما قبل الترحيل ما اتكتبتش أو ما اتقريتش");return {nm:nm,n:(r[0]||[]).length,obj:o}})})}
 function stkDlFile(bk){try{dl((bk&&bk.nm)||("jojo-BEFORE-514-"+dayKey()+".json"),new Blob([JSON.stringify((bk&&bk.obj)||{})],{type:"application/json"}))}catch(_e){try{toast("التنزيل مش مسموح من المتصفح ده")}catch(__){}}}
 function stkDoneMsg(bk){try{toast("المخزون بقى بيتحسب بالحركة — والنسخة الاحتياطية قبل الترقية محفوظة")}catch(_e){}try{modal("المخزون بقى بالحركة",'<div style="font-size:14px;line-height:1.7">المخزون بقى بيتحسب بالحركة، والنسخة الاحتياطية قبل الترقية محفوظة جوه البرنامج ('+esc((bk&&bk.nm)||"")+' · '+((bk&&bk.n)||0)+' صنف).<br>الأرصدة زي ما هي بالظبط.</div><div class="acts" style="margin-top:10px"><button id="stkDl" class="ghost">نزّل النسخة</button><button id="stkOk" class="pri">تمام</button></div>');var d=document.getElementById("stkDl");if(d)d.onclick=function(){stkDlFile(bk)};var k=document.getElementById("stkOk");if(k)k.onclick=function(){try{closeM()}catch(_e){}}}catch(_e){}}
 async function stkBoot(){try{stkLoad();var prods=await getAll("products");prods=prods||[];try{var _pmx=0;(prods||[]).forEach(function(p){if(p&&+p.id>_pmx)_pmx=+p.id});var _pw=+(localStorage.getItem("jpt-pmax")||0)||0;if(_pmx>_pw)localStorage.setItem("jpt-pmax",String(_pmx))}catch(_e){}var need=prods.filter(function(p){return p.st!=null&&!stkOn(p.id)});var mig=0;try{mig=JSON.parse(localStorage.getItem("jpt-stkmig")||"0")||0}catch(_e){mig=0}
-if(!need.length){stkRepairAll();if(!(mig&&mig.v>=1))localStorage.setItem("jpt-stkmig",JSON.stringify({v:1,at:Date.now(),ver:APP_VER,n:0}));return 0}
+if(!need.length){stkRepairAll();if(!(mig&&mig.v>=1))localStorage.setItem("jpt-stkmig",JSON.stringify({v:1,at:Date.now(),ver:STK_VER,n:0}));return 0}
 if(!isOwner())return 0;
-var bk=await stkBackupPre();
-var n=0;need.forEach(function(p){stkOpen(p.id,p.st,"رصيد افتتاحي (ترحيل "+APP_VER+")");n++});lsSave("stk",1);
+var _snap=await stkSnapGet();var bk=_snap?stkBkFromSnap(_snap,prods):await stkBackupPre();
+var n=0;need.forEach(function(p){stkOpen(p.id,p.st,"رصيد افتتاحي (ترحيل "+STK_VER+")");n++});lsSave("stk",1);
 var bad=[];(prods||[]).forEach(function(p){if(p.st==null)return;if(!stkOn(p.id))return;if(Math.round(stkSum(p.id)*1000)!==Math.round((+p.st||0)*1000))bad.push(p.id)});
 if(bad.length){need.forEach(function(p){LS.stk=LS.stk.filter(function(m){return String(m.key)!=="O|"+p.id})});STK.idx=null;STK.open=null;lsSave("stk",1);throw new Error("أرصدة "+bad.length+" صنف ما طابقتش بعد الترحيل")}
-localStorage.setItem("jpt-stkmig",JSON.stringify({v:1,at:Date.now(),ver:APP_VER,n:n}));
+localStorage.setItem("jpt-stkmig",JSON.stringify({v:1,at:Date.now(),ver:STK_VER,n:n}));try{stkErrClear()}catch(_e){}
 try{logIt("ترحيل مخزون","اتحول "+n+" صنف لرصيد افتتاحي + حركة · نسخة قبل الترحيل: "+bk.nm)}catch(_e){}
 stkDoneMsg(bk);return n}
-catch(e){try{logIt("ترحيل مخزون","وقف: "+String((e&&e.message)||e).slice(0,120))}catch(_e){}
-try{askUI("الترحيل وقف قبل أي تعديل على الأصناف.\nالسبب: "+String((e&&e.message)||e).slice(0,140)+"\nمفيش أي صنف اتغير. النسخة الاحتياطية اللي اتعملت قبل الترحيل محفوظة جوه البرنامج (snap:pre514).","تمام")}catch(_e){}
+catch(e){try{logIt("ترحيل مخزون","وقف: "+String((e&&e.message)||e).slice(0,160))}catch(_e){}
+try{stkErrSet({v:1,at:Date.now()})}catch(_e){}
+try{stkErrOnce()}catch(_e){}
 return -1}}
 try{window.__stk={sum:stkSum,val:stkVal,on:stkOn,boot:stkBoot,compact:stkCompact,repair:stkRepairAll,fix:stkRestoreFix,count:function(){return (LS.stk||[]).length}}}catch(_e){}
 
@@ -2241,12 +2253,13 @@ function stockApply(items,why,doc){(items||[]).forEach(function(l){var p=byId[l.
 function stCount(){var n=0,o=0;(P||[]).forEach(function(p){if(p.st==null)return;var v=stkVal(p);if(v<=0)o++;else if(v<=(SET.low||0))n++});return {low:n,out:o}}
 function stAdj(p,d){if(!can("edit")){toast("مش مسموح");return}if(stkOn(p.id))stkAdd(p.id,d,"تعديل من شاشة المخزون","");p.st=stkVal(p);p.u=Date.now();try{var _r=tx("products","readwrite",function(t){t.objectStore("products").put(p)});if(_r&&_r.catch)_r.catch(function(){})}catch(_e){}try{movAdj(p.id,d,"تعديل من شاشة المخزون")}catch(_e){}try{renderCart&&renderCart()}catch(_e){}}
 function stockList(){if(!can("edit")){toast("مش مسموح");return}var flt="all",q="";
-modal("المخزون والجرد",'<div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts"><button id="stX">إغلاق</button></div>');
+modal("المخزون والجرد",(stkErrMsg()?'<div id="stkErrBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700;cursor:pointer">ترحيل المخزون محتاج مراجعة — اضغط للتفاصيل</div>':"")+'<div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts"><button id="stX">إغلاق</button></div>');
 function draw(){var t=q.trim().toLowerCase(),_sv=function(p){return p.st==null?null:stkVal(p)},rows=(P||[]).filter(function(p){var v=_sv(p);if(v==null)return false;if(flt==="low")return v>0&&v<=(SET.low||0);if(flt==="out")return v<=0;return true}).filter(function(p){return !t||String(p.name).toLowerCase().indexOf(t)>=0||String(p.id).indexOf(t)>=0}).sort(function(a,b){return _sv(a)-_sv(b)});
 var c=stCount(),lo=document.getElementById("stLow");if(lo)lo.textContent=c.low+" قليل · "+c.out+" خلصان";
 var box=document.getElementById("stList");if(!box)return;
 box.innerHTML=rows.length?rows.map(function(p){var _v=_sv(p),tag=_v<=0?' <span class="itg">خلصان</span>':(_v<=(SET.low||0)?' <span class="itg">قليل</span>':'');return '<div class="lkrow" data-p="'+p.id+'"><div class="m"><b>'+esc(p.name||"(بدون اسم)")+'</b><small>#'+p.id+tag+'</small></div><div class="pr"><button data-m="'+p.id+'" class="ghost" style="padding:2px 10px">-</button> <b>'+_v+'</b> <button data-pl="'+p.id+'" class="ghost" style="padding:2px 10px">+</button></div></div>'}).join(""):'<div class="empty">مفيش أصناف متسجلة في المخزون. حدد الكمية من تعديل الصنف.</div>'}
 draw();
+var _eb=document.getElementById("stkErrBar");if(_eb)_eb.onclick=function(){try{stkErrDetail()}catch(_e){}};
 var f=document.getElementById("stF");if(f)f.onclick=function(e){var b=e.target.closest("button");if(!b)return;flt=b.dataset.f;[].forEach.call(f.children,function(x){x.classList.toggle("on",x===b)});draw()};
 var qi=document.getElementById("stQ");if(qi)qi.oninput=function(){q=this.value;draw()};
 var bx=document.getElementById("stList");if(bx)bx.onclick=function(e){var md=e.target.closest("[data-m]"),pl=e.target.closest("[data-pl]"),r=e.target.closest("[data-p]");
