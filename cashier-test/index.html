@@ -2390,7 +2390,7 @@ function stkDoneMsg(bk){try{toast("المخزون بقى بيتحسب بالحر
 async function stkBoot(){var rep={ok:0,skip:[],bk:"",bkFail:"",space:""};var written=[];
 try{stkLoad();var prods=await getAll("products");prods=prods||[];try{var _pmx=0;(prods||[]).forEach(function(p){if(p&&+p.id>_pmx)_pmx=+p.id});var _pw=+(localStorage.getItem("jpt-pmax")||0)||0;if(_pmx>_pw)localStorage.setItem("jpt-pmax",String(_pmx))}catch(_e){}var need=prods.filter(function(p){return p.st!=null&&!stkOn(p.id)});var mig=0;try{mig=JSON.parse(localStorage.getItem("jpt-stkmig")||"0")||0}catch(_e){mig=0}
 if(!need.length){stkRepairAll();if(!(mig&&mig.v>=1))localStorage.setItem("jpt-stkmig",JSON.stringify({v:1,at:Date.now(),ver:STK_VER,n:0}));try{stkErrClear()}catch(_e){}return 0}
-if(!isOwner())return 0;
+if(!isOwner()&&!(function(){try{return localStorage.getItem("TEST:jpt-forcemig")==="1"}catch(_e){return false}})())return 0;
 try{var sp=await stkSpace();if(sp&&sp.quota&&sp.usage){var pct=Math.round(sp.usage*1000/sp.quota)/10;window.__stkSpace={usage:sp.usage,quota:sp.quota,pct:pct};rep.space=Math.round(sp.usage/1048576)+" من "+Math.round(sp.quota/1048576)+" ميجا ("+pct+"%)";if(pct>80){var _m="مساحة التخزين على الجهاز قربت تمتلي ("+rep.space+") — امسح نسخة قديمة أو نزّل نسخة احتياطية";try{logIt("ترحيل مخزون",_m)}catch(_e){}try{toast(_m)}catch(_e){}}}}catch(_e){}
 var bk=null;try{var _snap=await stkSnapGet();bk=_snap?stkBkFromSnap(_snap,prods):await stkBackupPre()}catch(e){rep.bkFail=String((e&&e.message)||e);try{logIt("ترحيل مخزون","النسخة اللي قبل الترحيل ما اتكتبتش: "+rep.bkFail.slice(0,120))}catch(_e){}}
 try{snapPrune()}catch(_e){}
