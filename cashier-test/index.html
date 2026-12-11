@@ -1755,8 +1755,10 @@ function snapPrune(){try{getAll("meta").then(function(m){var rows=m.filter(funct
 function snapAuto(){try{if(RS.on)return;var d=dayKey();getAll("meta").then(function(m){
 var rows=m.filter(function(x){return String(x.k).indexOf("snap:")===0&&x.v}).sort(function(a,b){return (b.v.at||0)-(a.v.at||0)});
 var newest=rows[0];
-getAll("sales").then(function(sa){getAll("products").then(function(pr){
+getAll("sales").then(function(sa){getAll("products").then(async function(pr){
 var o=snapObj(m);o.sales=sa||[];o.products=pr||[];
+try{if(DK&&(LS.sal||[]).length){var _se=[];for(var _si=0;_si<(LS.sal||[]).length;_si++){var _er=await encRec(LS.sal[_si]);if(_er)_se.push({e:_er})}o.sal=_se;if(!_se.length)o.salLocked=1}else if((LS.sal||[]).length){o.salLocked=1}}catch(_e){o.salLocked=1}
+o.note="الموظفين وصلاحياتهم داخلين النسخة، والمرتبات متشفّرة بمفتاح المحل"+(o.salLocked?" (النسخة دي اتاخدت والمفتاح مقفول — المرتبات مش جوّاها)":"");
 var fp=function(x){return (x.sales||[]).length+"|"+(x.cpay||[]).length+"|"+(x.cust||[]).length};
 if(newest&&fp(newest.v)===fp(o))return;
 setMeta(snapKey(1),o).then(function(){snapPrune()})})})})}catch(e){}}
@@ -2189,7 +2191,7 @@ if(!ok){await putAll(o.products,o.sales,meOut);ok=await chk(o.products,o.sales,m
 if(!ok)throw new Error("الكتابة ما اتأكدتش");
 _replaced=true;try{if(o.stk&&o.stk.length){LS.stk=o.stk.slice();await tx(["stk","meta"],"readwrite",function(t){t.objectStore("stk").clear();o.stk.forEach(function(x){t.objectStore("stk").put(x)});stkAggFromStore(t)});STK.idx=null;STK.open=null;STK.ready=1}}catch(_e){};try{stkRestoreFix(o.products||[])}catch(_e){};
 step="كتابة الأرصدة والدفعات";P("بيكتب الأرصدة والدفعات…");
-if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jpt-held",JSON.stringify((o.held||[]).filter(function(x){return x&&Array.isArray(x.cart)&&x.cart.length>0})));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal){LS.sal=o.sal;lsSave("sal",1)}
+if(o.v>=2){LS.cust=o.cust||[];LS.cpay=o.cpay||[];lsSave("cust",1);lsSave("cpay",1);LS.xc=o.xc||[];lsSave("xc",1);localStorage.setItem("jpt-held",JSON.stringify((o.held||[]).filter(function(x){return x&&Array.isArray(x.cart)&&x.cart.length>0})));if(o.drw){LS.drawer=o.drw;lsSave("drawer",1)}if(o.exp){LS.exp=o.exp;lsSave("exp",1)}if(o.sup){LS.sup=o.sup;lsSave("sup",1)}if(o.pur){LS.pur=o.pur;lsSave("pur",1)}if(o.spay){LS.spay=o.spay;lsSave("spay",1)}if(o.log){LS.log=o.log;lsSave("log",1)}if(o.adj){LS.adj=o.adj;lsSave("adj",1)}if(o.wh){LS.wh=o.wh;lsSave("wh",1)}if(o.tr){LS.tr=o.tr;lsSave("tr",1)}if(o.emp){LS.emp=o.emp;lsSave("emp",1)}if(o.sal&&o.sal.length){var _sd=[];for(var _sj=0;_sj<o.sal.length;_sj++){var _x=o.sal[_sj];var _r=null;try{_r=(_x&&_x.e)?await decRec(_x.e):_x}catch(_e){_r=null}if(_r)_sd.push(_r)}LS.sal=_sd;lsSave("sal",1);if(!_sd.length){try{toast("المرتبات في النسخة دي متشفّرة — افتح المفتاح الأول واسترجع تاني")}catch(_e){}try{logIt("استرجاع","المرتبات متشفّرة والمفتاح مش مفتوح — اتسابت مقفولة")}catch(_e){}}}else if(o.salLocked){try{toast("النسخة دي اتاخدت والمفتاح مقفول — المرتبات مش جوّاها")}catch(_e){}try{logIt("استرجاع","النسخة مفيهاش مرتبات (اتاخدت والمفتاح مقفول)")}catch(_e){}}else if(o.sal){LS.sal=o.sal;lsSave("sal",1)}
 try{var _t3=Date.now();["cust","cpay","xc","drawer","exp","sup","pur","spay","log","adj","wh","tr","emp","sal"].forEach(function(kk){(LS[kk]||[]).forEach(function(x){if(x)x.u=_t3});try{lsSave(kk,1)}catch(e){}});localStorage.setItem("jpt-lpu","0")}catch(e){}}
 step="التحقق";P("بيتحقق من الأرقام…");
 var _c2=await Promise.all([getAll("sales"),getAll("products")]);
@@ -2956,7 +2958,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.527";
+var APP_VER="2026.12.07.528";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
