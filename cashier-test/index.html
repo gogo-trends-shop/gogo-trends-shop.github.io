@@ -2331,9 +2331,10 @@ function allocIdx(){var ix={},seen={};cpayLive().forEach(function(p){var pk=Stri
 function invCalc(s,ix){ix=ix||allocIdx();var total=r2(+s.total||0),dbr=r2(+s.dbr||0),alloc=r2(ix[invKey(s)]||0);
 var ipSt=(s.ip!=null);var ip=ipSt?r2(+s.ip||0):Math.max(0,r2(total-(+s.dbt||0)));
 var cr=r2(r2(+s.cr||0)-r2(+s.cru||0)),rdbr=r2(RDBR[invKey(s)]||0);var dbrAll=r2(Math.max(dbr,rdbr));
-var paid=r2(Math.max(ip,alloc));
-var remain=ipSt?r2(Math.max(0,r2(total-paid-cr-dbrAll))):r2(Math.max(0,r2((+s.dbt||0)-alloc-cr-dbrAll)));
-var over=(s.ret||total<0)?0:r2(Math.max(0,r2(paid+cr+dbrAll-total)));
+var dbtv=r2(+s.dbt||0);
+var _big=(alloc>dbtv+0.005);
+var remain=(s.ret||total<0)?0:(_big?r2(Math.max(0,r2(dbtv-cr-dbrAll))):(ipSt?r2(Math.max(0,r2(total-ip-alloc-cr-dbrAll))):r2(Math.max(0,r2(dbtv-alloc-cr-dbrAll)))));
+var over=(s.ret||total<0)?0:(_big?r2(Math.max(0,r2(alloc+cr+dbrAll-dbtv))):r2(Math.max(0,r2(ip+alloc+cr+dbrAll-total))));
 return {key:invKey(s),total:total,ip:ip,ipStored:ipSt,alloc:alloc,dbr:dbr,remain:remain,over:over}}
 function ipOf(s,ix){return invCalc(s,ix).ip}
 function invRemain(s,ix){return invCalc(s,ix).remain}
@@ -2658,9 +2659,15 @@ if(_bd)_bd.appendChild(_dup);
 _dup.querySelector("#cdupOpen").onclick=function(){closeM();if(pick)pick(_du);else custDetail(_du)};
 _dup.querySelector("#cdupMerge").onclick=function(){var obv2=parseFloat(($("#cno")||{}).value),add=(obv2>0)?Math.round(obv2*100)/100:0,ph=$("#cnp").value.trim();if(ph&&!String(_du.phone||"").trim())_du.phone=ph;if(add>0)_du.ob=Math.round(((+_du.ob||0)+add)*100)/100;_du.u=Date.now();lsSave("cust");closeM();if(pick)pick(_du);else custDetail(_du);toast("اتدمج مع "+_du.name+(add>0?" · الرصيد القديم بقى "+fmt(_du.ob||0)+" ج":" · مفيش رصيد قديم يتضاف"))};
 return}var c=ed?c0:{key:newKey()};c.name=n;c.phone=$("#cnp").value.trim();var obv=parseFloat(($("#cno")||{}).value);if(obv>0)c.ob=Math.round(obv*100)/100;else delete c.ob;c.u=Date.now();delete c.pl;if(!ed)LS.cust.push(c);lsSave("cust");if(ed)custDetail(c);else if(pick)pick(c);else custDetail(c)}}
-function stmtAcc(c,ss,_cr){var _gk=grpKey(c.key,c.name);var same=function(cid,cn){return grpKey(cid,cn)===_gk};var _ix=allocIdx();var acc=0;
+function stmtAcc(c,ss,_cr){var _gk=grpKey(c.key,c.name);var same=function(cid,cn){return grpKey(cid,cn)===_gk};var acc=0;
 if(c.ob>0)acc=r2(acc+obRemain(c));
-(ss||[]).forEach(function(s){if(!same(s.cid,s.cn)||s.void)return;var v=invCalc(s,_ix);acc=r2(acc+r2(v.remain-v.over))});
+var _al=function(s){var t=0,kk=String((s.no!=null&&s.no!=='')?s.no:s.id);(LS.cpay||[]).forEach(function(p){if(!p)return;if(String(p.cid)!==String(c.key))return;(p.alloc||[]).forEach(function(a){if(String((a.no!=null&&a.no!=='')?a.no:a.id)!==kk)return;t=r2(t+(+a.amt||0))})});return t};
+(ss||[]).forEach(function(s){if(!same(s.cid,s.cn)||s.void||s.ret||(+s.total||0)<0)return;
+ var _tot=r2(+s.total||0),_crv=r2(r2(+s.cr||0)-r2(+s.cru||0)),_dv=r2(+s.dbr||0),_rd=r2(RDBR[invKey(s)]||0);
+ var _ipv=(s.ip!=null)?r2(+s.ip||0):r2(Math.max(0,r2(_tot-(+s.dbt||0))));
+ var _dbrAll=r2(Math.max(_dv,_rd));
+ acc=r2(acc+_tot-_ipv-_al(s)-_crv-_dbrAll)});
+(ss||[]).forEach(function(s){if(!same(s.cid,s.cn)||s.void||!s.ret)return;var _d=r2(+s.dbr||0);if(_d>0.005)acc=r2(acc-_d)});
 var _pre=Math.round((((_cr||{})[c.key])||0)*100)/100;if(Math.abs(_pre)>0.005)acc=r2(acc-_pre);
 return Math.round(acc*100)/100}
 function custDetail(c){balances(function(B,ss,_cr){var _gk=grpKey(c.key,c.name),_same=function(cid,cn){return grpKey(cid,cn)===_gk};var b=0;LS.cust.forEach(function(x){if(_same(x.key,x.name))b=Math.round((b+(+B[x.key]||0))*100)/100});var _ix=allocIdx(),inv=ss.filter(function(s){return _same(s.cid,s.cn)&&!s.void&&!s.ret}).sort(function(x,y){return x.ts-y.ts}),py=LS.cpay.filter(function(p){return _same(p.cid,p.cn)}).sort(function(x,y){return x.ts-y.ts});
@@ -3018,7 +3025,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.541";
+var APP_VER="2026.12.07.542";
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
 var seenKey="gogo-upd-seen";
