@@ -4,8 +4,8 @@
    the cache is only a fallback); a new worker never takes over a page that is
    already open (no skipWaiting, no forced reload), so a sale in progress is never
    interrupted; any cache failure is swallowed so the network path still works. */
-var VER="2026.12.07.559";
-var C="gogo-"+VER+"-t56701";
+var VER="2026.12.07.560";
+var C="gogo-"+VER+"-t3110";
 var SHELL=["./","index.html","manifest.webmanifest","icon.svg"];
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(C).then(function(c){
