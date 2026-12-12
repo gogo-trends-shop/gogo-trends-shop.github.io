@@ -2589,10 +2589,11 @@ function mvOf(c){var a=r2(Math.max(0,r2((+c.ob||0)-r2(_obPay[String(c.key)]||0))
   var cr=r2(r2(+s.cr||0)-r2(+s.cru||0));var dbr=r2(Math.max(r2(+s.dbr||0),r2(RDBR[keyOf(s)]||0)));
   a=r2(a+total-ip-alloc-cr-dbr)});
  a=r2(a-r2(_voidPay[String(c.key)]||0));return a}
-function planOf(c){var out=[];_all.forEach(function(s){if(String(s.cid)!==String(c.key))return;if(s.void||s.ret||r2(+s.total||0)<0)return;
+function planOf(c){var out=[],rev=[];_all.forEach(function(s){if(String(s.cid)!==String(c.key))return;if(s.void||s.ret||r2(+s.total||0)<0)return;
  var al=r2(_ix[keyOf(s)]||0),cl=r2(+s.col||0);if(r2(al-cl)<=0.005)return;
- out.push({k:keyOf(s),ts:s.ts,alloc:al,col:cl,d:r2(al-cl),dbt0:r2(+s.dbt||0),dbt1:r2(Math.max(0,r2((+s.dbt||0)-(al-cl))))})});return out}
-var rows=[];LS.cust.forEach(function(c){var b=balOf2(c),m=mvOf(c),g=r2(b-m);var plan=planOf(c);
+ var o={k:keyOf(s),ts:s.ts,alloc:al,col:cl,d:r2(al-cl),dbt0:r2(+s.dbt||0),dbt1:r2(Math.max(0,r2((+s.dbt||0)-(al-cl))))};
+ if(s.ip!=null)out.push(o);else rev.push(o)});return {ok:out,rev:rev}}
+var rows=[];LS.cust.forEach(function(c){var b=balOf2(c),m=mvOf(c),g=r2(b-m);var _p=planOf(c),plan=_p.ok,rev=_p.rev;
  var ov={};plan.forEach(function(q){ov[q.k]={dbt:q.dbt1,col:q.alloc}});
  var ba=plan.length?balOf2(c,ov):b;
  var why='';
@@ -2602,15 +2603,17 @@ var rows=[];LS.cust.forEach(function(c){var b=balOf2(c),m=mvOf(c),g=r2(b-m);var 
   var hasOb=r2(+c.ob||0)>0.005,hasVoidPay=r2(_voidPay[K]||0)>0.005;
   var hasRet=_all.some(function(s){return String(s.cid)===K&&(s.ret||r2(+s.dbr||0)>0.005)});
   if(noIp)why='دفعة على فاتورة من غير ip مسجّل';else if(hasCol)why='دفعة متسجلة على الفاتورة (col)';else if(hasOb)why='رصيد افتتاحي قديم';else if(hasVoidPay)why='دفعة على فاتورة ملغية';else if(hasRet)why='فاتورة عليها مرتجع';else if(b<-0.005)why='رصيد دائن للعميل'}
- rows.push({n:c.name||"(بدون اسم)",k:String(c.key),c:c,b:b,m:m,g:g,w:why,plan:plan,ba:ba})});
+ rows.push({n:c.name||"(بدون اسم)",k:String(c.key),c:c,b:b,m:m,g:g,w:why,plan:plan,rev:rev,ba:ba})});
 var bad=rows.filter(function(r){return Math.abs(r.g)>=0.005}).sort(function(x,y){return Math.abs(y.g)-Math.abs(x.g)});
 var cred=rows.filter(function(r){return r.b<-0.005});
 var h='<div id="diagBal"><div style="line-height:2;margin-bottom:6px">'+chip("النسخة",window.APP_VER||"?")+chip("عملاء",rows.length)+chip("مش مطابقين",bad.length+" من "+rows.length)+chip("لهم رصيد",cred.length+" عميل")+'</div>';
 h+=bad.length?bad.map(function(r,i){var id='dgp'+i;
- var pv=r.plan.length?('<div id="'+id+'" style="display:none;margin-top:6px;background:#fff;border:1px solid #e2c9ce;border-radius:10px;padding:8px">'+
+ var _lines=function(list){return list.map(function(q){return '<div style="font-size:11px;color:#5b3a3f;line-height:1.8;border-top:1px dashed #eed7db;margin-top:4px;padding-top:4px">فاتورة <b dir="ltr">'+esc(q.k)+'</b>'+(q.ts?' · دفعة بتاريخ '+fdt(q.ts):'')+' · مخصّص '+fmt(q.alloc)+' ج · مسجّل على الفاتورة '+fmt(q.col)+' ج → هيبقى '+fmt(q.alloc)+' ج · الآجل '+fmt(q.dbt0)+' → '+fmt(q.dbt1)+' ج · <b>'+fmt(q.d)+' ج</b></div>'}).join('')};
+ var pv=('<div id="'+id+'" style="display:none;margin-top:6px;background:#fff;border:1px solid #e2c9ce;border-radius:10px;padding:8px">'+
   '<div style="font-size:12px;line-height:1.9"><b>معاينة التصحيح — '+esc(r.n)+'</b><br>الرصيد الحالي <b dir="ltr">'+fmt(r.b)+'</b> · بعد التصحيح <b dir="ltr">'+fmt(r.ba)+'</b> · الفرق <b dir="ltr">'+fmt(r2(r.ba-r.b))+'</b></div>'+
-  r.plan.map(function(q){return '<div style="font-size:11px;color:#5b3a3f;line-height:1.8;border-top:1px dashed #eed7db;margin-top:4px;padding-top:4px">فاتورة <b dir="ltr">'+esc(q.k)+'</b>'+(q.ts?' · دفعة بتاريخ '+fdt(q.ts):'')+' · مخصّص '+fmt(q.alloc)+' ج · مسجّل على الفاتورة '+fmt(q.col)+' ج → هيبقى '+fmt(q.alloc)+' ج · الآجل '+fmt(q.dbt0)+' → '+fmt(q.dbt1)+' ج · <b>'+fmt(q.d)+' ج</b></div>'}).join('')+
-  '<div style="margin-top:8px"><button disabled style="padding:6px 12px;border-radius:9px;border:1.5px solid #cbb;background:#eee;color:#8a6d73;font:inherit;font-weight:800;cursor:not-allowed">طبّق التصحيح ('+fmt(r2(r.ba-r.b))+' ج) — مقفول</button><div style="font-size:11px;color:#8a6d73;margin-top:3px">التطبيق مقفول لحد ما يتأكد إن الترحيل مابينقصش الآجل (عشان منخصمش الدفعة مرتين)</div></div></div>'):'<div style="font-size:11px;color:#8a6d73">مفيش صفوف فيها دفعة غير مسجّلة على الفاتورة</div>';
+  (r.plan.length?('<div style="font-size:11px;font-weight:800;margin-top:6px;color:#1b7f3b">هيتطبّق ('+r.plan.length+' صف · فيه ip مخزّن)</div>'+_lines(r.plan)):'<div style="font-size:11px;color:#8a6d73;margin-top:6px">مفيش صف قابل للتطبيق</div>')+
+  (r.rev.length?('<div style="font-size:11px;font-weight:800;margin-top:8px;color:#b3261e">يحتاج مراجعة ('+r.rev.length+' صف · من غير ip مخزّن — مش هيتغيّر)</div>'+_lines(r.rev)):'')+
+  '<div style="margin-top:8px">'+(r.plan.length?('<button class="dga" data-i="'+i+'" style="padding:6px 12px;border-radius:9px;border:1.5px solid #7d3b46;background:#7d3b46;color:#fff;font:inherit;font-weight:800">طبّق التصحيح ('+fmt(r2(r.ba-r.b))+' ج · '+r.plan.length+' صف)</button>'+(r.rev.length?'<div style="font-size:11px;color:#8a6d73;margin-top:3px">'+r.rev.length+' صف مستبعد للمراجعة</div>':'')):'<button disabled style="padding:6px 12px;border-radius:9px;border:1.5px solid #cbb;background:#eee;color:#8a6d73;font:inherit;font-weight:800;cursor:not-allowed">مفيش صف قابل للتطبيق</button>'+(r.rev.length?'<div style="font-size:11px;color:#8a6d73;margin-top:3px">'+r.rev.length+' صف مستبعد للمراجعة</div>':''))+'</div></div>');
  return '<div style="padding:7px 4px;border-bottom:1px solid #eed7db"><div style="font-weight:800">'+esc(r.n)+'</div><div style="font-size:12px;line-height:1.9"><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">رصيد <b dir="ltr">'+fmt(r.b)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">حركة <b dir="ltr">'+fmt(r.m)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#fdeaea;color:#b3261e">فرق <b dir="ltr">'+fmt(r.g)+'</b></span></div>'+(r.w?'<div style="font-size:11px;color:#8a6d73">'+esc(r.w)+'</div>':'')+
  '<div style="margin-top:4px"><button class="dgpv" data-i="'+i+'" style="padding:4px 10px;border-radius:8px;border:1.5px solid #7d3b46;background:#fff;color:#7d3b46;font:inherit;font-weight:800;font-size:12px">معاينة التصحيح</button></div>'+pv+
  '<div dir="ltr" style="font:10px/1.4 monospace;color:#8a6d73;text-align:left;word-break:break-all">'+esc(r.k)+'</div></div>'}).join(''):'<div class="empty">كل الأرصدة مطابقة للحركة.</div>';
@@ -2622,7 +2625,7 @@ modal("فحص حسابات العملاء",h);
   if(!isOwner()){toast("مش مسموح");return}
   var r=bad[+b.getAttribute("data-i")];if(!r||!r.plan.length)return;
   var d=r2(r.ba-r.b);
-  var ok=await askUI("تصحيح أرصدة "+r.n+"؟\nالرصيد دلوقتي "+fmt(r.b)+" ج، وبعد التصحيح "+fmt(r.ba)+" ج (فرق "+fmt(d)+" ج).\nهيتعدّل "+r.plan.length+" صف، وهتاخد نسخة أمان قبلها.\nمتأكد؟","أيوه صحّح","إلغاء");
+  var ok=await askUI("تصحيح أرصدة "+r.n+"؟\nالرصيد دلوقتي "+fmt(r.b)+" ج، وبعد التصحيح "+fmt(r.ba)+" ج (فرق "+fmt(d)+" ج).\nهيتعدّل "+r.plan.length+" صف بمبلغ "+fmt(r2(r.plan.reduce(function(a,q){return a+q.d},0)))+" ج"+(r.rev.length?"، وفيه "+r.rev.length+" صف مستبعد للمراجعة (مش هيتغيّر)":"")+".\nهتاخد نسخة أمان قبلها، والتصحيح واحد واحد على العميل ده بس.\nمتأكد؟","أيوه صحّح","إلغاء");
   if(!ok)return;
   b.disabled=true;b.textContent="بيصحّح…";
   try{await snapAuto()}catch(_){}
@@ -2632,7 +2635,8 @@ modal("فحص حسابات العملاء",h);
    s.col=r2(q.alloc);s.dbt=r2(q.dbt1);s.u=Date.now();ps.push(nsPut("sales",s))}
   try{await Promise.all(ps)}catch(_){}
   try{logIt("تصحيح أرصدة",""+r.n+" · "+r.plan.length+" صف · "+fmt(d)+" ج")}catch(_){}
-  try{toast("اتصحح: "+r.n+" · "+fmt(d)+" ج")}catch(_){}
+  var b2=balOf2(r.c),m2=mvOf(r.c),g2=r2(b2-m2);
+  try{await askUI("تم التصحيح — "+r.n+"\nالرصيد قبل "+fmt(r.b)+" ج · بعد "+fmt(b2)+" ج · الفرق "+fmt(r2(b2-r.b))+" ج\nالحركة "+fmt(m2)+" ج · الفرق بينهم "+fmt(g2)+" ج"+(Math.abs(g2)<0.005?" ✓ مطابق":" ✗ لسه فيه فرق"),"تمام","إغلاق")}catch(_){}
   diagCust()}});
 var _x=$("#dgx");if(_x)_x.onclick=closeM})}
 function oldInv(c,b){if(!isOwner())return;var lastP=LS.cpay.filter(function(x){return x.cid===c.key}).sort(function(x,y){return y.ts-x.ts})[0],d0=new Date(lastP&&lastP.ts?lastP.ts:Date.now()),dv=d0.getFullYear()+"-"+pad(d0.getMonth()+1)+"-"+pad(d0.getDate())+"T"+pad(d0.getHours())+":"+pad(d0.getMinutes());
@@ -3052,7 +3056,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.554"
+var APP_VER="2026.12.07.556"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
