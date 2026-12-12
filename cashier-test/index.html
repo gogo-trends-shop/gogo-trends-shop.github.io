@@ -2610,7 +2610,7 @@ h+=bad.length?bad.map(function(r,i){var id='dgp'+i;
  var pv=r.plan.length?('<div id="'+id+'" style="display:none;margin-top:6px;background:#fff;border:1px solid #e2c9ce;border-radius:10px;padding:8px">'+
   '<div style="font-size:12px;line-height:1.9"><b>معاينة التصحيح — '+esc(r.n)+'</b><br>الرصيد الحالي <b dir="ltr">'+fmt(r.b)+'</b> · بعد التصحيح <b dir="ltr">'+fmt(r.ba)+'</b> · الفرق <b dir="ltr">'+fmt(r2(r.ba-r.b))+'</b></div>'+
   r.plan.map(function(q){return '<div style="font-size:11px;color:#5b3a3f;line-height:1.8;border-top:1px dashed #eed7db;margin-top:4px;padding-top:4px">فاتورة <b dir="ltr">'+esc(q.k)+'</b>'+(q.ts?' · دفعة بتاريخ '+fdt(q.ts):'')+' · مخصّص '+fmt(q.alloc)+' ج · مسجّل على الفاتورة '+fmt(q.col)+' ج → هيبقى '+fmt(q.alloc)+' ج · الآجل '+fmt(q.dbt0)+' → '+fmt(q.dbt1)+' ج · <b>'+fmt(q.d)+' ج</b></div>'}).join('')+
-  '<div style="margin-top:8px"><button class="dga" data-i="'+i+'" style="padding:6px 12px;border-radius:9px;border:1.5px solid #7d3b46;background:#7d3b46;color:#fff;font:inherit;font-weight:800">طبّق التصحيح ('+fmt(r2(r.ba-r.b))+' ج)</button></div></div>'):'<div style="font-size:11px;color:#8a6d73">مفيش صفوف فيها دفعة غير مسجّلة على الفاتورة</div>';
+  '<div style="margin-top:8px"><button disabled style="padding:6px 12px;border-radius:9px;border:1.5px solid #cbb;background:#eee;color:#8a6d73;font:inherit;font-weight:800;cursor:not-allowed">طبّق التصحيح ('+fmt(r2(r.ba-r.b))+' ج) — مقفول</button><div style="font-size:11px;color:#8a6d73;margin-top:3px">التطبيق مقفول لحد ما يتأكد إن الترحيل مابينقصش الآجل (عشان منخصمش الدفعة مرتين)</div></div></div>'):'<div style="font-size:11px;color:#8a6d73">مفيش صفوف فيها دفعة غير مسجّلة على الفاتورة</div>';
  return '<div style="padding:7px 4px;border-bottom:1px solid #eed7db"><div style="font-weight:800">'+esc(r.n)+'</div><div style="font-size:12px;line-height:1.9"><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">رصيد <b dir="ltr">'+fmt(r.b)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">حركة <b dir="ltr">'+fmt(r.m)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#fdeaea;color:#b3261e">فرق <b dir="ltr">'+fmt(r.g)+'</b></span></div>'+(r.w?'<div style="font-size:11px;color:#8a6d73">'+esc(r.w)+'</div>':'')+
  '<div style="margin-top:4px"><button class="dgpv" data-i="'+i+'" style="padding:4px 10px;border-radius:8px;border:1.5px solid #7d3b46;background:#fff;color:#7d3b46;font:inherit;font-weight:800;font-size:12px">معاينة التصحيح</button></div>'+pv+
  '<div dir="ltr" style="font:10px/1.4 monospace;color:#8a6d73;text-align:left;word-break:break-all">'+esc(r.k)+'</div></div>'}).join(''):'<div class="empty">كل الأرصدة مطابقة للحركة.</div>';
@@ -3052,7 +3052,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.553"
+var APP_VER="2026.12.07.554"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
