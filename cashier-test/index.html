@@ -2584,30 +2584,30 @@ function recCust(){getAll("sales").then(function(ss){var have={};LS.cust.forEach
 function diagCust(){getAll("sales").then(function(ss){var chip=function(l,v){return '<span style="display:inline-block;white-space:nowrap;margin:2px 3px;padding:2px 8px;border-radius:8px;background:#f3e6e8"><small>'+l+'</small> <b style="unicode-bidi:isolate">'+v+'</b></span>'};
 var _ix=allocIdx();var _all=countedRows(ss);
 var _obPay={};(LS.cpay||[]).forEach(function(p){if(!p)return;if(!((+p.ob||0)>0))return;_obPay[String(p.cid)]=r2((_obPay[String(p.cid)]||0)+(+p.ob||0))});
-var _voidPay={};(LS.cpay||[]).forEach(function(p){if(!p)return;(p.alloc||[]).forEach(function(a){var k=String((a.no!=null&&a.no!=='')?a.no:a.id);for(var q=0;q<ss.length;q++){var x=ss[q];if(String((x.no!=null&&x.no!=='')?x.no:x.id)===k){if(x.void)_voidPay[String(x.cid)]=r2((_voidPay[String(x.cid)]||0)+(+a.amt||0));break}}})});
+var _cr0={};try{_cr0=allocCredit(voidKeys(ss),ss)}catch(_e){_cr0={}}
 var _dob={};_all.forEach(function(x){if(!x||!x.ret||!x.dob)return;_dob[String(x.cid)]=r2((_dob[String(x.cid)]||0)+(+x.dob||0))});
 function keyOf(s){return String((s.no!=null&&s.no!=='')?s.no:s.id)}
 function balOf2(c){var b=0;_all.forEach(function(s){if(String(s.cid)!==String(c.key))return;var r=r2(invRemain(s,_ix));if(r>0)b=r2(b+r);var o=r2(invOver(s,_ix));if(o>0.005)b=r2(b-o)});
- b=r2(b+Math.max(0,r2((+c.ob||0)-r2(_obPay[String(c.key)]||0))));b=r2(b-r2(_voidPay[String(c.key)]||0));b=r2(b-r2(_dob[String(c.key)]||0));return b}
+ b=r2(b+Math.max(0,r2((+c.ob||0)-r2(_obPay[String(c.key)]||0))));b=r2(b-r2(_cr0[String(c.key)]||0));b=r2(b-r2(_dob[String(c.key)]||0));return b}
 function mvOf(c){var a=r2(Math.max(0,r2((+c.ob||0)-r2(_obPay[String(c.key)]||0))));
  _all.forEach(function(s){if(String(s.cid)!==String(c.key))return;if(s.void||s.ret||r2(+s.total||0)<0)return;
   var total=r2(+s.total||0),alloc=r2(_ix[keyOf(s)]||0);var ip=(s.ip!=null)?r2(+s.ip||0):r2(Math.max(0,r2(total-(+s.dbt||0))));
   var cr=r2(r2(+s.cr||0)-r2(+s.cru||0));var dbr=r2(Math.max(r2(+s.dbr||0),r2(RDBR[keyOf(s)]||0)));
   a=r2(a+total-ip-alloc-cr-dbr)});
- a=r2(a-r2(_voidPay[String(c.key)]||0));return a}
+ a=r2(a-r2(_cr0[String(c.key)]||0));return a}
 var rows=[];LS.cust.forEach(function(c){var b=balOf2(c),m=mvOf(c),g=r2(b-m);var why='';
  if(Math.abs(g)>=0.005){var K=String(c.key);
   var noIp=_all.some(function(s){return String(s.cid)===K&&!s.void&&!s.ret&&s.ip==null&&r2(_ix[keyOf(s)]||0)>0.005});
   var hasCol=_all.some(function(s){return String(s.cid)===K&&r2(+s.col||0)>0.005});
-  var hasOb=r2(+c.ob||0)>0.005,hasVoidPay=r2(_voidPay[K]||0)>0.005;
+  var hasOb=r2(+c.ob||0)>0.005,hasVoidPay=r2(_cr0[K]||0)>0.005;
   var hasRet=_all.some(function(s){return String(s.cid)===K&&(s.ret||r2(+s.dbr||0)>0.005)});
   if(noIp)why='دفعة على فاتورة من غير ip مسجّل';else if(hasCol)why='دفعة متسجلة على الفاتورة (col)';else if(hasOb)why='رصيد افتتاحي قديم';else if(hasVoidPay)why='دفعة على فاتورة ملغية';else if(hasRet)why='فاتورة عليها مرتجع';else if(b<-0.005)why='رصيد دائن للعميل'}
  rows.push({n:c.name||"(بدون اسم)",k:String(c.key),b:b,m:m,g:g,w:why})});
 var bad=rows.filter(function(r){return Math.abs(r.g)>=0.005}).sort(function(x,y){return Math.abs(y.g)-Math.abs(x.g)});
-var cred=rows.filter(function(r){return r.b<-0.005});
+var cred=rows.map(function(r){var b=r.b,_c=r2(_cr0[r.k]||0);var v=(b>0.005)?b:((b<-0.005)?b:(_c>0.005?-_c:0));return {n:r.n,k:r.k,v:v}}).filter(function(r){return r.v<-0.005});
 var h='<div id="diagBal"><div style="line-height:2;margin-bottom:6px">'+chip("النسخة",window.APP_VER||"?")+chip("عملاء",rows.length)+chip("مش مطابقين",bad.length+" من "+rows.length)+chip("لهم رصيد",cred.length+" عميل")+'</div>';
 h+=bad.length?bad.map(function(r){return '<div style="padding:7px 4px;border-bottom:1px solid #eed7db"><div style="font-weight:800">'+esc(r.n)+'</div><div style="font-size:12px;line-height:1.9"><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">رصيد <b dir="ltr">'+fmt(r.b)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#f7eef0">حركة <b dir="ltr">'+fmt(r.m)+'</b></span><span style="display:inline-block;margin:1px 3px;padding:1px 7px;border-radius:7px;background:#fdeaea;color:#b3261e">فرق <b dir="ltr">'+fmt(r.g)+'</b></span></div>'+(r.w?'<div style="font-size:11px;color:#8a6d73">'+esc(r.w)+'</div>':'')+'<div dir="ltr" style="font:10px/1.4 monospace;color:#8a6d73;text-align:left;word-break:break-all">'+esc(r.k)+'</div></div>'}).join(''):'<div class="empty">كل الأرصدة مطابقة للحركة.</div>';
-h+='<h4 style="margin-top:10px">اللي لهم رصيد (دائن)</h4><div>'+(cred.length?cred.map(function(r){return '<div class="mv"><span>'+esc(r.n)+'</span><span></span><b style="color:#1b7f3b">له '+fmt(-r.b)+' ج</b></div>'}).join(''):'<div class="empty">مفيش.</div>')+'</div></div>';
+h+='<h4 style="margin-top:10px">اللي لهم رصيد (دائن)</h4><div>'+(cred.length?cred.map(function(r){return '<div class="mv"><span>'+esc(r.n)+'</span><span></span><b style="color:#1b7f3b">له '+fmt(-r.v)+' ج</b></div>'}).join(''):'<div class="empty">مفيش.</div>')+'</div></div>';
 h+='<div class="acts"><button id="dgx">إغلاق</button></div>';
 modal("فحص حسابات العملاء",h);var _x=$("#dgx");if(_x)_x.onclick=closeM})}
 function oldInv(c,b){if(!isOwner())return;var lastP=LS.cpay.filter(function(x){return x.cid===c.key}).sort(function(x,y){return y.ts-x.ts})[0],d0=new Date(lastP&&lastP.ts?lastP.ts:Date.now()),dv=d0.getFullYear()+"-"+pad(d0.getMonth()+1)+"-"+pad(d0.getDate())+"T"+pad(d0.getHours())+":"+pad(d0.getMinutes());
@@ -3027,7 +3027,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.560"
+var APP_VER="2026.12.07.561"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
