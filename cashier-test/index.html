@@ -3083,7 +3083,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.594"
+var APP_VER="2026.12.07.595"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3153,8 +3153,9 @@ function updSafe(){
     var _ln=0;try{_ln=document.querySelectorAll("#lines .ln").length}catch(_e){}
     var _nline=(_cj&&_cj.length)||_ln||0;
     if(_nline){__updD.safe=false;__updD.why="cart has "+_nline+" line(s)";return false}
-    try{var _S=window.S;if(_S&&((+_S.pend||0)>0||(_S.unsent&&_S.unsent.length))){__updD.safe=false;__updD.why="pending sync";return false}}catch(_e){}
-    try{var _RS=window.RS;if(_RS&&_RS.on){__updD.safe=false;__updD.why="restore running";return false}}catch(_e){}
+    try{if(typeof S!=="undefined"&&S){var _un=(+S.unsentN||0),_pd=(+S.pend||0);if(_pd>0||_un>0||(S.unsent&&S.unsent.length)){__updD.safe=false;__updD.why="pending sync "+(_pd||_un||S.unsent.length);return false}}}catch(_e){}
+    try{var _rj=JSON.parse(localStorage.getItem("jpt-rej")||"[]");if(_rj&&_rj.length){__updD.safe=false;__updD.why="rejected rows "+_rj.length;return false}}catch(_e){}
+    try{if(typeof RS!=="undefined"&&RS&&RS.on){__updD.safe=false;__updD.why="restore running";return false}}catch(_e){}
     if(false&&document.getElementById("jpl")){} /* login screen is an allowed state for updating */
     var a=document.activeElement;
     if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){__updD.safe=false;__updD.why="focus in "+a.tagName;return false}
