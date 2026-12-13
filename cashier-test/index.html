@@ -703,6 +703,7 @@ try{window.reconReport=reconReport}catch(_e4){}
 try{window.stkDiag=stkDiag}catch(_e4b){}
 try{window.costGap=costGap}catch(_e4c){}
 try{window.devReserve=devReserve}catch(_e4d){}
+try{window.payState=payState}catch(_e4e){}
 try{if(!window.PHOTOS)window.PHOTOS={}}catch(_e5){}
 try{window.__lastHttpBody=""}catch(_e6){}
 try{setTimeout(function(){try{window.S=S;window.RS=RS}catch(_e){}},0)}catch(_e7){}
@@ -2516,6 +2517,26 @@ function ktombAdd(k,ts){try{var o=ktomb(),t=+ts||Date.now(),cut=t-10368e6,kk;o[S
 function dropDel(){["cpay","cust","xc"].forEach(function(st){var a=LS[st];if(!a||!a.length)return;var n=a.length;LS[st]=a.filter(function(x){return !x.del});if(LS[st].length!==n)lsSave(st,1)})}
 async function applyRec(row){try{var p=String(row.key||"").split("|"),st=p[1],key=p.slice(2).join("|");if(!st||!key||!LS[st])return;var a=LS[st],i=-1;a.forEach(function(x,j){if(String(x.key)===key)i=j});var d=row.data||{},ru=+row.u||0;if(d.e){var _dc=await decRec(d.e);if(!_dc)return;d={s:d.s,r:_dc}}if(d.del){if(i>=0&&ru>=(+a[i].u||0)){a[i].del=1;a[i].u=Math.max(+a[i].u||0,ru);lsSave(st,1)}if(st==="cpay"||st==="cust"||st==="xc"){if(i>=0){a.splice(i,1);lsSave(st,1)}ktombAdd(st+"|"+key,ru)}return}var rec=Object.assign({},d.r||{});rec.key=key;rec.pl=1;rec.u=Math.max(+rec.u||0,ru);var _hadO=false;if(st==="stk"){for(var _jj=0;_jj<a.length;_jj++){if(String(a[_jj].key)==="O|"+rec.id)_hadO=true}}if(i<0){a.push(rec);lsSave(st,1)}else if(ru>(+a[i].u||0)){Object.assign(a[i],rec);lsSave(st,1)}if(st==="stk"){if(String(rec.key||"").indexOf("O|")===0&&!_hadO){var _lp=byId[+rec.id]||byId[rec.id];if(_lp&&_lp.st!=null){var _dd=Math.round(((+_lp.st)-((+rec.d)||0))*1000)/1000;if(Math.abs(_dd)>0.0005){a.push({key:newKey(),id:+rec.id,d:_dd,why:"حركة محلية قبل استلام الافتتاح",doc:"",day:dayKey(),ts:Date.now(),by:"تسوية",u:Date.now()});lsSave(st,1);try{logIt("مخزون","الصنف "+rec.id+": الافتتاح وصل بعد حركة محلية — اتسجل فرق "+_dd)}catch(_e){}}}}stkResync(rec.id,1)}}catch(e){}}
 function applyL(row){var k=row.kind,a=LS[k],i=-1;a.forEach(function(x,j){if(x.key===row.key)i=j});var xt9={};try{xt9=JSON.parse(localStorage.getItem("jpt-xtomb")||"{}")}catch(e){}var _kt=ktomb();if(xt9[k+"|"+row.key]||_kt[k+"|"+row.key]){if(i>=0){a.splice(i,1);lsSave(k,1)}return}if(row.data&&row.data.deleted){if(i>=0){a.splice(i,1);lsSave(k,1)}return}var d=Object.assign({},row.data,{key:row.key,pl:1});if(k==="drawer"&&d&&d.close&&i>=0&&a[i]&&a[i].close&&(+a[i].closeAt||0)!==(+d.closeAt||0)){if(a[i].nr){d.nr=1;try{logIt("مراجعة درج","اليوم "+row.key+" اتقفل من جهاز تاني — إقفال السيرفر هو المعتمد، راجع الدرج")}catch(_e){}}}if(i<0)a.push(d);else if(row.u>(a[i].u||0))a[i]=d;else return;lsSave(k,1);if(k==="stk"){STK.idx=null;STK.open=null}}
+function payState(s){
+  try{
+    if(!s)return {paid:0,col:0,dbt:0};
+    var base={paid:r2(s.paid||0),col:r2(s.col||0),dbt:r2(s.dbt||0)};
+    if(!s.srv)return base;
+    var k=String((s.no!=null&&s.no!=="")?s.no:s.id);
+    var al=0;
+    cpayLive().forEach(function(p){
+      if(!p||!p.v2||!p.alloc)return;
+      p.alloc.forEach(function(a){
+        if(!a)return;
+        var ak=String((a.no!=null&&a.no!=="")?a.no:String(a.id));
+        if(ak===k)al=r2(al+(+a.amt||0));
+      });
+    });
+    if(!(al>0.004))return base;
+    var paid=r2(base.paid+al);
+    return {paid:paid,col:paid,dbt:r2(Math.max(0,base.dbt-al))};
+  }catch(e){return {paid:r2((s&&s.paid)||0),col:r2((s&&s.col)||0),dbt:r2((s&&s.dbt)||0)}}
+}
 function r2(x){return Math.round((+x||0)*100)/100}
 var RDBR={},ALLRAW=[];function setRDBR(raw){__giV++;ALLRAW=(raw||[]).slice();var m={},seen={};(raw||[]).forEach(function(x){if(!x||x.void||!x.ret)return;var vk=voidKey(x);if(seen[vk])return;seen[vk]=1;if(x.dal&&x.dal.length){x.dal.forEach(function(a){var k=String(a.k==null?"":a.k);if(!k)return;m[k]=r2((m[k]||0)+(+a.amt||0))});return}var d=r2(+x.dbr||0);if(d<=0.005)return;var k=String(x.of==null?"":x.of);if(!k)return;m[k]=r2((m[k]||0)+d)});RDBR=m}function invKey(s){return String((s&&s.no!=null&&s.no!=="")?s.no:String(s&&s.id))}
 function cpayLive(){return (LS.cpay||[]).filter(function(p){return p&&!p.del})}
@@ -3326,7 +3347,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.604"
+var APP_VER="2026.12.07.605"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
