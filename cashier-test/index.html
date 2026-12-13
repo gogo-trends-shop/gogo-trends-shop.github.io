@@ -661,6 +661,7 @@ body.rpp #expArea{position:absolute;top:0;right:0;left:0;background:#fff;padding
       <h4>نسخة احتياطية</h4>
       <div class="acts"><button id="bkExp" class="gold">حفظ نسخة احتياطية</button><button id="bkImp">استرجاع نسخة</button><button id="diagLeg" class="gold">فحص بيانات الجهاز (قراءة فقط)</button><button id="diagDup" class="gold">فحص الفواتير المكررة (قراءة فقط)</button></div>
       <input type="file" id="bkFile" accept=".json,application/json" style="display:none">
+      <div class="sm" style="margin:4px 0 0;color:#8a7176">الملف اللي انت عملته بـ«حفظ نسخة احتياطية» هو اللي بيتحط هنا</div>
       <h4>أدوات</h4><div class="acts"><button id="xcDel2" class="bad">مسح كل الأرصدة (رصيد المرتجع)</button></div>
       <h4>المزامنة بين الأجهزة</h4><div class="st"><small>الحالة</small><b id="syS" style="font-size:16px">مطفية</b></div><div class="acts"><button id="syOn" class="gold">تشغيل المزامنة</button><button id="syNow">زامن دلوقتي</button><button id="syOff">إيقاف المزامنة</button><button id="syReset" class="gold">إعادة رفع البيانات للسحابة</button><button id="syPullAll" class="gold">سحب كامل من السيرفر</button></div>
       <h4>استيراد أصناف</h4><div class="acts"><button id="impP" class="gold">استيراد أصناف (ملف CSV)</button><button id="tplP">تحميل ملف نموذج</button></div><input type="file" id="impF" accept=".csv,.txt,text/csv,text/plain" style="display:none"><div class="acts"><button id="csvExp">تصدير المبيعات (إكسيل)</button><button id="csvP">تصدير الأصناف (إكسيل)</button><button id="xlsAll" class="pri">تصدير كل حاجة (ملف إكسل واحد)</button><button id="csvC">تصدير العملاء والأرصدة (إكسيل)</button></div>
@@ -3070,7 +3071,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.588"
+var APP_VER="2026.12.07.589"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
