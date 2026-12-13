@@ -700,6 +700,7 @@ try{window.closeM=closeM}catch(_e1){}
 try{window.rejBar=rejBar}catch(_e2){}
 try{window.rejRetry=rejRetry}catch(_e3){}
 try{window.reconReport=reconReport}catch(_e4){}
+try{window.stkDiag=stkDiag}catch(_e4b){}
 try{if(!window.PHOTOS)window.PHOTOS={}}catch(_e5){}
 try{window.__lastHttpBody=""}catch(_e6){}
 try{setTimeout(function(){try{window.S=S;window.RS=RS}catch(_e){}},0)}catch(_e7){}
@@ -2236,7 +2237,8 @@ async function devClaim(){try{if(localStorage.getItem("jpt-devsrv"))return;var h
 if(has>0){try{localStorage.setItem("jpt-devsrv","1")}catch(e){};return}
 var n=null;try{n=await api("/rest/v1/rpc/next_dev",{method:"POST",body:"{}"})}catch(e){return}
 if(n&&+n>0){if(+n!==+S.dev){var old=S.dev;S.dev=+n;devStore(S.dev);sSave();try{logIt("ترقيم","رقم الجهاز اتثبت من السيرفر: "+old+" ← "+S.dev)}catch(e){}}try{localStorage.setItem("jpt-devsrv","1")}catch(e){}}}catch(e){}}
-function pendSales(a){var m={};try{m=JSON.parse(localStorage.getItem("jpt-spu")||"{}")}catch(_e){}return (a||[]).filter(function(x){return !x.dupLocal&&(!x.no||(x.u||0)>(m[x.no]||0))}).length} async function reconReport(){
+function pendSales(a){var m={};try{m=JSON.parse(localStorage.getItem("jpt-spu")||"{}")}catch(_e){}return (a||[]).filter(function(x){return !x.dupLocal&&(!x.no||(x.u||0)>(m[x.no]||0))}).length} 
+async function reconReport(){
  try{
   var keys=[];try{var _rj=JSON.parse(localStorage.getItem("jpt-rej")||"[]");(_rj||[]).forEach(function(x){if(x&&x.k)keys.push(String(x.k))})}catch(_e){}
   if(!keys.length){try{toast("مفيش صفوف مرفوضة")}catch(_e){}return}
@@ -2582,6 +2584,34 @@ Object.keys(fold).forEach(function(id){var e=LS.stk.filter(function(m){return St
 keys.forEach(function(k){try{ktombAdd("stk|"+k)}catch(_e){}});try{var _os=LS.stk.filter(function(m){return String(m.key||"").indexOf("O|")===0});tx(["stk","meta"],"readwrite",function(tr){keys.forEach(function(k){tr.objectStore("stk").delete(k)});_os.forEach(function(m){tr.objectStore("stk").put(m)});tr.objectStore("meta").put(stkAggRow([]))}).catch(function(){stkStorageMsg()})}catch(_e){}STK.idx=null;STK.open=null;lsSave("stk",1);
 window.__stkFolded=(window.__stkFolded||0)+keys.length;return keys.length}catch(_e){return 0}}
 function stkSumFromRows(ids){var want={};(ids||[]).forEach(function(i){want[String(i)]=1});var sum={};(LS.stk||[]).forEach(function(r){if(!r||r.id==null)return;var k=String(r.id);if(!want[k])return;sum[k]=Math.round(((sum[k]||0)+(+r.d||0))*1000)/1000});return sum}
+function stkDiag(){
+  try{
+    stkLoad();
+    var sum={},cnt={},i;
+    (LS.stk||[]).forEach(function(r){if(!r||r.id==null)return;var k=String(r.id);sum[k]=Math.round(((sum[k]||0)+(+r.d||0))*1000)/1000;cnt[k]=(cnt[k]||0)+1});
+    var rows=[],tot=0,off=0,ids=Object.keys(byId||{});
+    for(i=0;i<ids.length;i++){
+      var p=byId[ids[i]];if(!p||p.id==null)continue;
+      var k2=String(p.id);
+      var hasL=(sum[k2]!==undefined);
+      var st=(p.st==null?null:stkNum(p.st));
+      if(st==null&&!hasL)continue;
+      var led=hasL?sum[k2]:null;
+      var d=Math.round(((st==null?0:st)-(led==null?0:led))*1000)/1000;
+      if(Math.abs(d)>0.0005){off++;tot=Math.round((tot+d)*1000)/1000;rows.push({id:p.id,name:p.name||"",st:st,led:led,d:d,on:stkOn(p.id),n:cnt[k2]||0})}
+    }
+    rows.sort(function(a,b){return Math.abs(b.d)-Math.abs(a.d)});
+    var top=rows.slice(0,10);
+    var h='<div style="font-size:12.5px;line-height:1.9;margin-bottom:6px">قراءة فقط — مفيش أي كتابة ولا تصليح. بيقارن الرصيد المخزّن لكل صنف بمجموع حركة المخزون (دفتر stk).</div>';
+    h+='<div style="font-size:13px;line-height:1.9;margin:6px 0">أصناف مختلفة: <b>'+off+'</b> من <b>'+ids.length+'</b> · إجمالي الفرق: <b>'+tot+'</b> قطعة</div>';
+    h+='<div style="max-height:55vh;overflow:auto;border:1px solid #eee;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="background:#faf7f0"><th style="padding:5px">صنف</th><th style="padding:5px">المخزّن</th><th style="padding:5px">الدفتر</th><th style="padding:5px">الفرق</th><th style="padding:5px">الدفتر شغال؟</th></tr></thead><tbody>';
+    top.forEach(function(r){h+='<tr><td style="padding:4px 5px;border-bottom:1px solid #eee">'+esc(r.name)+' <small style="opacity:.6">#'+r.id+'</small></td><td style="padding:4px 5px;border-bottom:1px solid #eee">'+(r.st==null?"—":r.st)+'</td><td style="padding:4px 5px;border-bottom:1px solid #eee">'+(r.led==null?"—":r.led)+'</td><td style="padding:4px 5px;border-bottom:1px solid #eee"><b>'+r.d+'</b></td><td style="padding:4px 5px;border-bottom:1px solid #eee">'+(r.on?"أيوة":"لأ")+'</td></tr>'});
+    h+='</tbody></table></div>';
+    try{modal("تشخيص المخزون (قراءة فقط)",h)}catch(_e){}
+    try{logIt("تشخيص مخزون","أصناف مختلفة "+off+" · إجمالي الفرق "+tot)}catch(_e){}
+    return {differ:off,total:tot,top:top};
+  }catch(e){return {err:String((e&&e.message)||e)}}
+}
 function stkAuditDocs(){return getAll("sales").then(function(sales){var exp={};
  (LS.stk||[]).forEach(function(r){if(!r||r.id==null)return;var w=String(r.why||"");if(w==="بيع"||w==="شراء"||w==="مرتجع"||w==="استبدال")return;var k=String(r.id);exp[k]=r2((exp[k]||0)+(+r.d||0))});
  countedRows(sales||[]).forEach(function(s){if(!s||s.void)return;var sign=s.ret?1:-1;(s.items||[]).forEach(function(l){if(!l||l.id==null)return;var k=String(l.id);exp[k]=r2((exp[k]||0)+sign*(+l.q||0))})});
@@ -3201,7 +3231,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.602"
+var APP_VER="2026.12.07.603"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3470,10 +3500,11 @@ window.__rejList=function(){try{
   var t=x.u?new Date(+x.u).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}):"—";
   var rs=_clean(x.r||"سبب الرفض مش مسجل (من نسخة قديمة)");
   return '<tr><td style="padding:5px 6px;border-bottom:1px solid #eee;font-weight:700">'+_clean(x.n||x.k)+'</td><td style="padding:5px 6px;border-bottom:1px solid #eee;white-space:nowrap">'+t+'</td><td style="padding:5px 6px;border-bottom:1px solid #eee;font-size:11px;opacity:.85">'+rs+'</td></tr>'}).join("");
- window.modal("عمليات مش متزامنة ("+a.length+")",'<div style="font-size:12.5px;line-height:1.8;margin-bottom:6px">دي عمليات اتعملت على الجهاز ده ولسه ما وصلتش السحابة. البيانات عليها هنا — مفيش حاجة ضاعت. العداد مش بيختفي غير لما القايمة تفضى.</div><div style="max-height:55vh;overflow:auto;border:1px solid #eee;border-radius:10px"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#faf7f0"><th style="padding:6px;text-align:right">الفاتورة</th><th style="padding:6px;text-align:right">آخر محاولة</th><th style="padding:6px;text-align:right">السبب</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="acts"><button class="pri" id="__rjAll">جرّب رفعهم تاني</button><button id="__rjRecon">تقرير مصالحة (قراءة فقط)</button><button id="__rjClose">تمام</button></div>');
+ window.modal("عمليات مش متزامنة ("+a.length+")",'<div style="font-size:12.5px;line-height:1.8;margin-bottom:6px">دي عمليات اتعملت على الجهاز ده ولسه ما وصلتش السحابة. البيانات عليها هنا — مفيش حاجة ضاعت. العداد مش بيختفي غير لما القايمة تفضى.</div><div style="max-height:55vh;overflow:auto;border:1px solid #eee;border-radius:10px"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#faf7f0"><th style="padding:6px;text-align:right">الفاتورة</th><th style="padding:6px;text-align:right">آخر محاولة</th><th style="padding:6px;text-align:right">السبب</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="acts"><button class="pri" id="__rjAll">جرّب رفعهم تاني</button><button id="__rjRecon">تقرير مصالحة (قراءة فقط)</button><button id="__rjStock">تشخيص المخزون (قراءة فقط)</button><button id="__rjClose">تمام</button></div>');
  var g1=document.getElementById("__rjAll"),g2=document.getElementById("__rjClose");
  if(g1)g1.onclick=function(){try{window.closeM()}catch(_e){};try{window.rejRetry()}catch(_e){}};
  var g3=document.getElementById("__rjRecon");if(g3)g3.onclick=function(){try{window.closeM()}catch(_e){};try{window.reconReport()}catch(_e){}};
+ var g4=document.getElementById("__rjStock");if(g4)g4.onclick=function(){try{window.closeM()}catch(_e){};try{window.stkDiag()}catch(_e){}};
 if(g2)g2.onclick=function(){try{window.closeM()}catch(_e){}};
 }catch(_e){}};
 var _paint=function(){try{window.rejBar()}catch(_e){}};
