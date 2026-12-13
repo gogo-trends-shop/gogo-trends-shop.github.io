@@ -3084,7 +3084,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.597"
+var APP_VER="2026.12.07.598"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3167,17 +3167,18 @@ function updSafe(){
 function updHard(){try{if(!window.caches)return Promise.resolve();return caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}).then(function(){try{return navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations():[]}catch(e){return[]}}).then(function(r){return Promise.all((r||[]).map(function(x){try{return x.unregister()}catch(e){}}))}).catch(function(){})}catch(e){return Promise.resolve()}}
 function updBanner(txt,keep){try{var b=document.getElementById("updBn");if(!b){b=document.createElement("div");b.id="updBn";b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99996;background:#1c7a4a;color:#fff;padding:9px 12px;font-size:13px;font-weight:800;text-align:center;direction:rtl";document.body.appendChild(b)}b.textContent=txt;if(!keep&&!txt){b.parentNode.removeChild(b)}}catch(e){}}
 function updApply(){
+  function _bnMsg(vv){var _un=0,_rj=0;try{_un=(+JSON.parse(localStorage.getItem("jpt-sync")||"{}").unsentN||0)}catch(_e){}try{_rj=(JSON.parse(localStorage.getItem("jpt-rej")||"[]")||[]).length}catch(_e){}var _g=String(__updD.why||"");if(/cart|receipt|dialog|touched|focus/.test(_g))return "نسخة جديدة ("+vv+") جاهزة — اقفل الفاتورة أو الإيصال الأول، وبعدها هيتحدّث لوحده";if(_un>0&&_rj>0)return "نسخة جديدة ("+vv+") جاهزة — فيه "+_un+" صف لسه ما اترفعش و"+_rj+" مرفوض. هيتحدّث أول ما يخلصوا";if(_un>0)return "نسخة جديدة ("+vv+") جاهزة — فيه "+_un+" صف لسه ما اترفعش. هيتحدّث أول ما يترفعوا";if(_rj>0)return "نسخة جديدة ("+vv+") جاهزة — فيه "+_rj+" عملية مرفوضة. هيتحدّث أول ما تتحل";return "نسخة جديدة ("+vv+") جاهزة — هيتحدّث أول ما يخلص اللي في إيدك"}
   var v=_updPend();__updD.pend=v||"";if(!v){__updD.applied="no pending version";updDbg();return}
   if(cmp(v,APP_VER)<=0){__updD.applied="pending "+v+" <= current "+APP_VER;try{localStorage.removeItem("jpt-pendv")}catch(e){}__pendV="";updBanner("");updDbg();return}
   var t=0;try{t=+localStorage.getItem("jpt-updts")||0}catch(e){}
   if(Date.now()-t<90000){__updD.applied="cooldown "+Math.round((90000-(Date.now()-t))/1000)+"s left";updDbg();return}
   if(window.__updGo){__updD.applied="countdown already running";updDbg();return}
-  if(!updSafe()){__updD.applied="blocked by guard: "+__updD.why;updBanner("نسخة جديدة ("+v+") جاهزة — هيتحدّث أول ما تقفل الفاتورة أو تخلص اللي في إيدك");updDbg();return}
+  if(!updSafe()){__updD.applied="blocked by guard: "+__updD.why;updBanner(_bnMsg(v));updDbg();return}
   window.__updGo=1;__updD.applied="countdown started for "+v;
   var n=10;
   updBanner("نسخة جديدة ("+v+") — هيحدّث نفسه خلال "+n+" ثانية");
   var iv=setInterval(function(){
-    if(!updSafe()){clearInterval(iv);window.__updGo=0;updBanner("نسخة جديدة ("+v+") جاهزة — هيتحدّث أول ما تقفل الفاتورة أو تخلص اللي في إيدك");return}
+    if(!updSafe()){clearInterval(iv);window.__updGo=0;updBanner(_bnMsg(v));return}
     n--;
     if(n<=0){clearInterval(iv);
       try{localStorage.setItem("jpt-updts",String(Date.now()));localStorage.removeItem("jpt-pendv")}catch(e){}
