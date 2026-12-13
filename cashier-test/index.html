@@ -701,6 +701,8 @@ try{window.rejBar=rejBar}catch(_e2){}
 try{window.rejRetry=rejRetry}catch(_e3){}
 try{window.reconReport=reconReport}catch(_e4){}
 try{window.stkDiag=stkDiag}catch(_e4b){}
+try{window.costGap=costGap}catch(_e4c){}
+try{window.devReserve=devReserve}catch(_e4d){}
 try{if(!window.PHOTOS)window.PHOTOS={}}catch(_e5){}
 try{window.__lastHttpBody=""}catch(_e6){}
 try{setTimeout(function(){try{window.S=S;window.RS=RS}catch(_e){}},0)}catch(_e7){}
@@ -2237,6 +2239,50 @@ async function devClaim(){try{if(localStorage.getItem("jpt-devsrv"))return;var h
 if(has>0){try{localStorage.setItem("jpt-devsrv","1")}catch(e){};return}
 var n=null;try{n=await api("/rest/v1/rpc/next_dev",{method:"POST",body:"{}"})}catch(e){return}
 if(n&&+n>0){if(+n!==+S.dev){var old=S.dev;S.dev=+n;devStore(S.dev);sSave();try{logIt("ترقيم","رقم الجهاز اتثبت من السيرفر: "+old+" ← "+S.dev)}catch(e){}}try{localStorage.setItem("jpt-devsrv","1")}catch(e){}}}catch(e){}}
+async function _devRow(n,did){
+  try{
+    var t=await tok();
+    var r0=await fetch(SB+"/rest/v1/rpc/push",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({items:[{kind:"held",key:"S|dev|"+n,data:{s:"dev",d:did,at:Date.now()},u:Date.now()}]})});
+    if(!r0||!r0.ok)return null;
+    var r=await fetch(SB+"/rest/v1/docs?select=data&kind=eq.held&key=eq."+encodeURIComponent("S|dev|"+n),{headers:{apikey:SK,Authorization:"Bearer "+t}});
+    if(!r||!r.ok)return null;
+    var j=await r.json();
+    return (Array.isArray(j)&&j[0]&&j[0].data&&j[0].data.d)?String(j[0].data.d):null;
+  }catch(e){return null}
+}
+async function devReserve(){
+  try{
+    if(!S||!S.dev)return {skip:1};
+    var did=localStorage.getItem("jpt-device");
+    if(!did){did="d"+Math.random().toString(36).slice(2,10)+Date.now().toString(36);try{localStorage.setItem("jpt-device",did)}catch(_e){}}
+    var cur=String(S.dev);
+    var own=null;try{own=JSON.parse(localStorage.getItem("jpt-devown")||"null")}catch(_e){own=null}
+    if(own&&String(own.n)===cur&&own.d===did)return {n:cur,mine:1,cached:1};
+    var all=await getAll("sales");
+    var hasOwn=(all||[]).some(function(x){return x&&x.no&&String(x.no).indexOf(cur+"-")===0});
+    if(hasOwn){
+      var back0=await _devRow(cur,did);
+      try{localStorage.setItem("jpt-devown",JSON.stringify({n:cur,d:did,at:Date.now(),kept:1,owner:(back0===did?1:0)}))}catch(_e){}
+      if(back0&&back0!==did){try{logIt("رقم الجهاز","الرقم "+cur+" مسجّل لجهاز تاني على السحابة — الجهاز ده مكمل بيه لأن فواتيره متسجلة عليه")}catch(_e){}}
+      return {n:cur,mine:1,kept:1};
+    }
+    for(var i=0;i<8;i++){
+      var n=String(1000+Math.floor(Math.random()*9000));
+      if(n===cur)continue;
+      var back=await _devRow(n,did);
+      if(back===null)return {err:"مش قادر أسجّل رقم — هيحاول تاني بعدين"};
+      if(back===did){
+        var old=S.dev;S.dev=+n;
+        try{devStore(+n)}catch(_e){}
+        try{sSave()}catch(_e){}
+        try{localStorage.setItem("jpt-devown",JSON.stringify({n:n,d:did,at:Date.now(),fresh:1}))}catch(_e){}
+        try{logIt("رقم الجهاز","جهاز جديد خد رقم "+n+(old?" (كان "+old+")":""))}catch(_e){}
+        return {n:n,mine:1,fresh:1};
+      }
+    }
+    return {err:"كل الأرقام اللي جربتها محجوزة"};
+  }catch(e){return {err:String((e&&e.message)||e)}}
+}
 function pendSales(a){var m={};try{m=JSON.parse(localStorage.getItem("jpt-spu")||"{}")}catch(_e){}return (a||[]).filter(function(x){return !x.dupLocal&&(!x.no||(x.u||0)>(m[x.no]||0))}).length} 
 async function reconReport(){
  try{
@@ -2954,6 +3000,55 @@ function isOwner(){return !!SESS&&SESS.role==="owner"}
 function sessionStale(){try{return !!(typeof S!=="undefined"&&S&&S.on&&(S.needLogin||!S.rt))}catch(_e){return false}}
 function staleBlock(what){if(!sessionStale())return false;try{toast("الجلسة خلصت — اضغط «سجّل الدخول من جديد» الأول، وبعدها جرّب "+(what||"العملية")+" تاني")}catch(_e){}try{logIt("جلسة منتهية","اتمنعت عملية: "+(what||"?"))}catch(_e){}return true} function can(p){if(!SESS||SESS.q)return false;if(SESS.role==="owner")return true;return p==="sell"||p==="lookup"||p==="print"||!!(SESS.perms&&SESS.perms[p])}
 function profitOf(a){a=countedRows(a);var P2={},tot=0,unk=0;a.forEach(function(s){if(s.void||!s.items)return;var _sr=safeRev(s);s.items.forEach(function(l){var k=l.id,e=P2[k]=P2[k]||{n:l.name,q:0,rev:0,pr:0,unk:0};var qty=+l.q||0,_p=+l.price;var rv=isFinite(_p)?(qty*_p*_sr.ra):(Math.abs(qty)*_sr.unit);if(!isFinite(rv))rv=0;e.q+=qty;e.rev+=rv;if(l.cs==null){e.unk+=rv;unk+=rv}else{var pf=rv-qty*(+l.cs||0)*((_sr.ra<0&&qty>0)?-1:1);e.pr+=pf;tot+=pf}})});return{P:P2,tot:tot,unk:unk}}
+async function costGap(){
+  try{
+    var t=await tok();
+    async function _keys(kind){
+      var out=[],from=0,guard=0;
+      while(guard++<25){
+        var r=await fetch(SB+"/rest/v1/docs?select=key&kind=eq."+kind+"&order=key.asc&limit=1000&offset="+from,{headers:{apikey:SK,Authorization:"Bearer "+t}});
+        if(!r||!r.ok)throw new Error("قراءة "+kind+" فشلت");
+        var j=await r.json();
+        if(!Array.isArray(j)||!j.length)break;
+        for(var i=0;i<j.length;i++)out.push(String(j[i].key));
+        if(j.length<1000)break;
+        from+=1000;
+      }
+      return out;
+    }
+    var sk=await _keys("sale"),ck=await _keys("scost");
+    var have={};ck.forEach(function(k){have[k]=1});
+    var miss=sk.filter(function(k){return !have[k]});
+    var all=await getAll("sales"),map={};(all||[]).forEach(function(x){if(x&&x.no)map[String(x.no)]=x});
+    var n=miss.length,found=0,rev=0,pf=0,noCs=0,notOwner=0,noLocal=0;
+    var ouid=(SESS&&(SESS.au||SESS.uid))||"";
+    miss.forEach(function(k){
+      var sl=map[k];
+      if(!sl){noLocal++;return}
+      found++;
+      if(sl.by&&ouid&&String(sl.by)!==String(ouid))notOwner++;
+      if(sl.void)return;
+      var _sr=safeRev(sl);
+      (sl.items||[]).forEach(function(l){
+        var qty=+l.q||0,_p=+l.price;
+        var rv=isFinite(_p)?(qty*_p*_sr.ra):(Math.abs(qty)*_sr.unit);
+        if(!isFinite(rv))rv=0;
+        rev+=rv;
+        if(l.cs==null){noCs++;return}
+        pf+=rv-qty*(+l.cs||0)*((_sr.ra<0&&qty>0)?-1:1);
+      });
+    });
+    var h='<div style="font-size:12.5px;line-height:1.9;margin-bottom:6px">قراءة فقط — مفيش أي كتابة ولا تصليح. بيجاوب سؤال واحد: لو جهاز نضيف بحساب المالك نزّل الفواتير دي، الربح هيختلف بكام؟</div>';
+    h+='<div style="font-size:13px;line-height:2;margin:6px 0">فواتير على السحابة بدون صف تكلفة: <b>'+n+'</b><br>موجودة على الجهاز ده: <b>'+found+'</b> · مش موجودة هنا: <b>'+noLocal+'</b><br>منها اترفعت من جلسة مش المالك: <b>'+notOwner+'</b><br>سطور من غير تكلفة: <b>'+noCs+'</b><br>إيراد السطور دي: <b>'+Math.round(rev*100)/100+'</b> ج<br><b>الربح اللي جهاز نضيف هيفقده: '+Math.round(pf*100)/100+' ج</b></div>';
+    h+='<div style="font-size:12px;line-height:1.8;opacity:.8">الجهاز ده بيعرف التكلفة من صفوفه المحلية فربحه صح. أي جهاز تاني أو نسخة نضيفة بيحسب السطور دي في «غير معروف» ويستثنيها من الربح — يعني الربح يقرا أقل بالمبلغ اللي فوق، مش أعلى.</div>';
+    try{modal("فجوة التكلفة (قراءة فقط)",h)}catch(_e){}
+    try{logIt("فجوة تكلفة","فواتير "+n+" · فقد ربح "+Math.round(pf*100)/100+" ج · سطور بدون تكلفة "+noCs+" · مش owner "+notOwner)}catch(_e){}
+    return {sales:sk.length,scost:ck.length,missing:n,found:found,noLocal:noLocal,notOwner:notOwner,noCs:noCs,rev:Math.round(rev*100)/100,lostProfit:Math.round(pf*100)/100};
+  }catch(e){
+    try{modal("فجوة التكلفة (قراءة فقط)",'<div style="color:#b3261e;font-weight:700">القراءة ما كملتش: '+esc(String((e&&e.message)||e))+'</div>')}catch(_e){}
+    return {err:String((e&&e.message)||e)};
+  }
+}
 function pfRender(d){if(!isOwner()){var hh=$("#pfx");if(hh)hh.remove();return}var h=$("#pfx");if(!h){var pm=$("#pmx");if(!pm)return;h=document.createElement("div");h.id="pfx";h.className=pm.className;h.style.cssText="display:block;margin-top:10px";pm.parentNode.insertBefore(h,pm.nextSibling)}var r=profitOf(d),ks=Object.keys(r.P).sort(function(a,b){return r.P[b].pr-r.P[a].pr});var unk=Math.round((r.unk||0)*100)/100,tot=Math.round((r.tot||0)*100)/100;var head=unk>0?('<div class="big2"><span>صافي ربح اليوم</span><b>'+(tot>0?fmt(tot)+" ج":"مش محسوب")+'</b></div>'+'<div style="white-space:normal;line-height:1.8;font-size:12.5px;padding:6px 2px">'+(tot>0?'جزء من المبيعات ('+fmt(unk)+' ج) من غير سعر تكلفة، فمش داخل في الربح.':'مفيش سعر تكلفة متسجل للأصناف اللي اتباعت ('+fmt(unk)+' ج)، فالربح مش محسوب.')+'<br><button id="pfCost" style="margin-top:6px;padding:8px 12px;border-radius:10px;border:1px solid #b3261e;background:#fff;color:#b3261e;font:inherit">حدّد تكلفة الأصناف</button></div>'):('<div class="big2"><span>صافي ربح اليوم</span><b>'+fmt(tot)+" ج</b></div>");h.innerHTML=head+ks.map(function(k){var e=r.P[k];return '<div class="sm" style="display:flex;justify-content:space-between;padding:3px 0;white-space:normal"><span>'+esc(e.n)+" · "+fmt(e.q)+" قطعة</span><b>"+(e.unk&&!e.pr?"مش محسوب":fmt(e.pr)+" ج"+(e.unk?" (جزء بدون تكلفة)":""))+"</b></div>"}).join("");var bc=document.getElementById("pfCost");if(bc)bc.onclick=function(){try{closeM();view("costs")}catch(e){}}}function xrow(){var e=$("#xcrow");if(!e)return;e.style.display=(xcr>0||XCa().length)?"flex":"none";var v=$("#xcv");if(v){var _xa=XCa(),_xs=0;_xa.forEach(function(c){_xs+=(+c.amt||0)});var _txt="مفيش رصيد";if(_xs>0){_txt=fmt(_xs)+" ج رصيد متاح"+(_xa.length>1?" · "+_xa.length+" أرصدة":"")}if(xcr>0)_txt="− "+fmt(xcr)+" ج";v.textContent=_txt}var b=$("#xcx");if(b)b.textContent=xcr>0?"إلغاء":"استخدم"}
 function retQty(all,s){var m={},k=String(s.id),n=s.no;all.forEach(function(r){if(r.ret&&(r.of===n||r.of===k))r.items.forEach(function(l){m[l.id]=(m[l.id]||0)-l.q})});return m}
 function retFind(){modal("مرتجع · دوّر على الفاتورة",'<input id="rfq" type="search" placeholder="رقم الفاتورة أو اسم الصنف أو اسكن الباركود" autocomplete="off"><div id="rfl" class="lkl"></div>');
@@ -3210,7 +3305,7 @@ open().then(function(d){db=d;return legacyStaffMig().then(function(){return getA
 if(a.length)return a;var seed=DEF.map(function(r){return{id:r[0],name:r[1],price:r[2],cat:r[3],img:String(r[0])}}).concat(NEWP.map(function(x){return Object.assign({},x)}));
 return tx("products","readwrite",function(t){seed.forEach(function(x){t.objectStore("products").put(x)})}).then(function(){return seed})}).then(function(a){
 P=a.sort(function(x,y){return x.id-y.id});/* whmig */P.forEach(function(p){if(p.st!=null&&!p.wh){p.wh={main:p.st};tx("products","readwrite",function(o){o.objectStore("products").put(p)})}});return getMeta("set",null)}).then(function(s){if(s){SET=Object.assign(SET,s);SET.name=lg(SET.name);SET.foot=lg(SET.foot)}mgrFix();if(typeof salMerge==="function")salMerge();if(!SET.wallet)SET.wallet=DEFSET.wallet;if(!SET.insta)SET.insta=DEFSET.insta;if(!localStorage.getItem("jpt-n44")){localStorage.setItem("jpt-n44","1");NEWP.forEach(function(x){if(!P.some(function(p){return p.id===x.id||p.barcode===x.barcode})){var o=Object.assign({},x);P.push(o);tx("products","readwrite",function(t){t.objectStore("products").put(o)})}});P.sort(function(a,b){return a.id-b.id})}
-if(!localStorage.getItem("jpt-m25")){localStorage.setItem("jpt-m25","1");P.forEach(function(p){if(p.id===25&&p.cat==="ميك اب"){p.cat="باديكير";tx("products","readwrite",function(t){t.objectStore("products").put(p)})}})}P.forEach(function(p){if(p.cat==="توك وباديكير"){p.cat=(p.id===5||p.id===6)?"باديكير":"توك";tx("products","readwrite",function(t){t.objectStore("products").put(p)})}});rebuild();filt();renderCart();todayTotal();checkBanner();syncInit();setTimeout(function(){try{snapAuto()}catch(e){}},9000);window.__sp&&window.__sp();
+if(!localStorage.getItem("jpt-m25")){localStorage.setItem("jpt-m25","1");P.forEach(function(p){if(p.id===25&&p.cat==="ميك اب"){p.cat="باديكير";tx("products","readwrite",function(t){t.objectStore("products").put(p)})}})}P.forEach(function(p){if(p.cat==="توك وباديكير"){p.cat=(p.id===5||p.id===6)?"باديكير":"توك";tx("products","readwrite",function(t){t.objectStore("products").put(p)})}});rebuild();filt();renderCart();todayTotal();checkBanner();syncInit();setTimeout(function(){try{devReserve()}catch(_e){}},5000);setTimeout(function(){try{snapAuto()}catch(e){}},9000);window.__sp&&window.__sp();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
 for(var pi=1;pi<=8;pi++){var sc=document.createElement("script");sc.src="ph"+pi+".js";sc.async=true;document.body.appendChild(sc)}})
 .then(function(){try{setTimeout(function(){try{purPendFix()}catch(_e){};try{snapScrub()}catch(_e){};try{STK.p=stkBootstrap().then(function(r){return stkBoot().then(function(){return r})});STK.p.catch(function(e){var _m=String((e&&e.message)||e||"سبب غير معروف");try{logIt("تخزين","تهيئة دفتر المخزون فشلت: "+_m.slice(0,140))}catch(_x){};try{stkErrSet({v:1,at:Date.now(),fatal:"تهيئة دفتر المخزون فشلت: "+_m.slice(0,120)})}catch(_x){}})}catch(_e){}},1200)}catch(_e){};return 1}).catch(function(e){var _m='المتصفح ده مش بيسمح بحفظ البيانات. افتح البرنامج من متصفح عادي مش وضع التصفح الخفي.';var _d=null;document.body.innerHTML='<div style="padding:30px;text-align:center;font-size:20px">'+_m+'</div>';if(_d){var _p=document.createElement('pre');_p.id='bootErr';_p.setAttribute('dir','ltr');_p.style.cssText='padding:12px;font-size:11px;white-space:pre-wrap;word-break:break-all;background:#f3e6e8;color:#2c1115;text-align:left';_p.textContent=_d;document.body.appendChild(_p)}});
@@ -3231,7 +3326,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.603"
+var APP_VER="2026.12.07.604"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3500,11 +3595,12 @@ window.__rejList=function(){try{
   var t=x.u?new Date(+x.u).toLocaleString("ar-EG",{hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit"}):"—";
   var rs=_clean(x.r||"سبب الرفض مش مسجل (من نسخة قديمة)");
   return '<tr><td style="padding:5px 6px;border-bottom:1px solid #eee;font-weight:700">'+_clean(x.n||x.k)+'</td><td style="padding:5px 6px;border-bottom:1px solid #eee;white-space:nowrap">'+t+'</td><td style="padding:5px 6px;border-bottom:1px solid #eee;font-size:11px;opacity:.85">'+rs+'</td></tr>'}).join("");
- window.modal("عمليات مش متزامنة ("+a.length+")",'<div style="font-size:12.5px;line-height:1.8;margin-bottom:6px">دي عمليات اتعملت على الجهاز ده ولسه ما وصلتش السحابة. البيانات عليها هنا — مفيش حاجة ضاعت. العداد مش بيختفي غير لما القايمة تفضى.</div><div style="max-height:55vh;overflow:auto;border:1px solid #eee;border-radius:10px"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#faf7f0"><th style="padding:6px;text-align:right">الفاتورة</th><th style="padding:6px;text-align:right">آخر محاولة</th><th style="padding:6px;text-align:right">السبب</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="acts"><button class="pri" id="__rjAll">جرّب رفعهم تاني</button><button id="__rjRecon">تقرير مصالحة (قراءة فقط)</button><button id="__rjStock">تشخيص المخزون (قراءة فقط)</button><button id="__rjClose">تمام</button></div>');
+ window.modal("عمليات مش متزامنة ("+a.length+")",'<div style="font-size:12.5px;line-height:1.8;margin-bottom:6px">دي عمليات اتعملت على الجهاز ده ولسه ما وصلتش السحابة. البيانات عليها هنا — مفيش حاجة ضاعت. العداد مش بيختفي غير لما القايمة تفضى.</div><div style="max-height:55vh;overflow:auto;border:1px solid #eee;border-radius:10px"><table style="width:100%;border-collapse:collapse"><thead><tr style="background:#faf7f0"><th style="padding:6px;text-align:right">الفاتورة</th><th style="padding:6px;text-align:right">آخر محاولة</th><th style="padding:6px;text-align:right">السبب</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="acts"><button class="pri" id="__rjAll">جرّب رفعهم تاني</button><button id="__rjRecon">تقرير مصالحة (قراءة فقط)</button><button id="__rjStock">تشخيص المخزون (قراءة فقط)</button><button id="__rjCost">فجوة التكلفة (قراءة فقط)</button><button id="__rjClose">تمام</button></div>');
  var g1=document.getElementById("__rjAll"),g2=document.getElementById("__rjClose");
  if(g1)g1.onclick=function(){try{window.closeM()}catch(_e){};try{window.rejRetry()}catch(_e){}};
  var g3=document.getElementById("__rjRecon");if(g3)g3.onclick=function(){try{window.closeM()}catch(_e){};try{window.reconReport()}catch(_e){}};
  var g4=document.getElementById("__rjStock");if(g4)g4.onclick=function(){try{window.closeM()}catch(_e){};try{window.stkDiag()}catch(_e){}};
+ var g5=document.getElementById("__rjCost");if(g5)g5.onclick=function(){try{window.closeM()}catch(_e){};try{window.costGap()}catch(_e){}};
 if(g2)g2.onclick=function(){try{window.closeM()}catch(_e){}};
 }catch(_e){}};
 var _paint=function(){try{window.rejBar()}catch(_e){}};
