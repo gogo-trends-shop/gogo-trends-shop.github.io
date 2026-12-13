@@ -2560,19 +2560,25 @@ function allocSrvOf(s){
 function allocSplit(s){
   try{
     var k=String((s&&s.no!=null&&s.no!=="")?s.no:(s&&s.id));
-    var u0=(+((s&&s.u)||0)),all=0,pend=0;
+    var all=0,pend=0,leg=0;
     _cpayLatest().forEach(function(p){
       if(!p)return;
+      var mine=0;
       (p.alloc||[]).forEach(function(a){
         if(!a)return;
         var ak=String((a.no!=null&&a.no!=="")?a.no:String(a.id));
-        if(ak!==k)return;
-        var amt=r2(+a.amt||0);all=r2(all+amt);
-        if((+p.u||0)>u0)pend=r2(pend+amt);
+        if(ak===k)mine=r2(mine+(+a.amt||0));
       });
+      if(!(mine>0))return;
+      all=r2(all+mine);
+      var ap=(p.ap&&p.ap.length)?p.ap:null;
+      if(ap){var hit=false;for(var i=0;i<ap.length;i++){if(String(ap[i])===k){hit=true;break}}if(!hit)pend=r2(pend+mine)}
+      else leg=r2(leg+mine);
     });
-    return {all:all,pending:pend};
-  }catch(e){return {all:0,pending:0}}
+    var col=r2((+((s&&s.col)||0)));
+    var legPend=Math.max(0,r2(leg-col));
+    return {all:all,pending:r2(pend+legPend),legacy:leg};
+  }catch(e){return {all:0,pending:0,legacy:0}}
 }
 function payState(s){
   try{
@@ -2589,8 +2595,10 @@ function cpayLive(){return (LS.cpay||[]).filter(function(p){return p&&!p.del})}
 function allocIdx(){var ix={};_cpayLatest().forEach(function(p){(p.alloc||[]).forEach(function(a){var k=String((a.no!=null&&a.no!=="")?a.no:String(a.id));ix[k]=r2((ix[k]||0)+(+a.amt||0))})});return ix}
 function invCalc(s,ix){ix=ix||allocIdx();var total=r2(+s.total||0),dbr=r2(+s.dbr||0),alloc=r2(ix[invKey(s)]||0);
 var _sp=allocSplit(s),pend=r2(_sp.pending);
-var ipSt=(s.ip!=null);var ip=ipSt?r2(+s.ip||0):Math.max(0,r2(total-(+s.dbt||0)));
-var cr=r2(r2(+s.cr||0)-r2(+s.cru||0)),rdbr=r2(RDBR[invKey(s)]||0);var remain=ipSt?r2(Math.max(0,r2(total-ip-pend-dbr-cr-rdbr))):r2(Math.max(0,r2((+s.dbt||0)-(s.psDone?0:pend)-cr-dbr-rdbr)));
+var ipSt=(s.ip!=null);var _dbtM=(s.dbt==null);var ip=ipSt?r2(+s.ip||0):Math.max(0,r2(total-(+s.dbt||0)));
+var cr=r2(r2(+s.cr||0)-r2(+s.cru||0)),rdbr=r2(RDBR[invKey(s)]||0);
+if(_dbtM){return {key:invKey(s),total:total,ip:ip,ipStored:ipSt,alloc:alloc,pending:pend,dbr:dbr,remain:0,over:0,dbtMissing:1}}
+var remain=r2(Math.max(0,r2((+s.dbt||0)-(s.psDone?0:pend)-cr-dbr-rdbr)));
 var over=(s.ret||total<0)?0:r2(Math.max(0,r2(ip+pend+cr+r2(Math.max(dbr,rdbr))-total)));
 return {key:invKey(s),total:total,ip:ip,ipStored:ipSt,alloc:alloc,pending:pend,dbr:dbr,remain:remain,over:over}}
 function ipOf(s,ix){return invCalc(s,ix).ip}
@@ -3026,7 +3034,7 @@ $("#cBk").onclick=function(){custList()};$("#cEd").onclick=function(){custNew(nu
 var ch=$("#cH");var cp=$("#cPay");var _pdel=function(e){var dp=e.target.closest(".pdel");if(dp){delPay(c,dp.getAttribute("data-pk"));return 1}return 0};if(cp)cp.onclick=_pdel;if(ch)ch.onclick=function(e){var de=e.target.closest(".edt");if(de){e.stopPropagation();editDay(c,de.getAttribute("data-sd"));return}var dp=e.target.closest(".pdel");if(dp){delPay(c,dp.getAttribute("data-pk"));return}var r=e.target.closest("[data-s]");if(!r)return;var id=r.getAttribute("data-s");getAll("sales").then(function(a){var x=(a||[]).filter(function(y){return String(y.id)===String(id)})[0];if(x)showSale(x)})};
 function openInvs(all,cid){var ix=allocIdx();return (all||[]).filter(function(s){return !s.void&&!s.ret&&s.cid===cid&&invRemain(s,ix)>0.005}).sort(function(x,y){return x.ts-y.ts})}function applyCollect(open,amt){var left=Math.round(amt*100)/100,out=[],ps=[];open.forEach(function(s){if(left<=0.005)return;var d=Math.round((s.dbt||0)*100)/100;if(d<=0)return;var ap=Math.round(Math.min(d,left)*100)/100;s.paid=Math.round(((s.paid||0)+ap)*100)/100;s.dbt=Math.round((d-ap)*100)/100;s.col=Math.round(((s.col||0)+ap)*100)/100;s.u=Date.now();ps.push(nsPut("sales",s));out.push({id:s.id,no:s.no||String(s.id),amt:ap});left=Math.round((left-ap)*100)/100});return Promise.all(ps).then(function(){return{left:left,alloc:out}})}
 var CL={};
-$("#cpS").onclick=async function(){if(RS.on){toast("البرنامج بيعمل استرجاع للبيانات — مفيش دفعات جديدة دلوقتي");return}if(!isOwner()&&!(typeof can==="function"&&can("cust"))){var _pe=document.getElementById("cpErr");var _pm="تنبيه: التحصيل محتاج صلاحية العملاء. الدفعة هتتسجل على الجهاز وهتتزامن أول ما المالك يفعّل الصلاحية من الإعدادات.";if(_pe)_pe.textContent=_pm;try{logIt("صلاحية","تحصيل من غير صلاحية العملاء — الدفعة محلية لحد ما تتفعّل")}catch(_){}window.__custWarn=1}if(dayLocked(dayKey())){dayLockStop(dayKey());return}function _m(t){window.__cpMsg=t;var e=document.getElementById("cpErr");if(e)e.textContent=t;try{toast(t)}catch(_){}try{saveFail("الدفعة",{message:t})}catch(_){}}function _re(){try{var e=document.getElementById("cpErr");if(e&&window.__cpMsg)e.textContent=window.__cpMsg}catch(_){}}var _raw=String(($("#cpa").value||"")).trim();var a=Math.round((parseFloat(_raw)||0)*100)/100;if(_raw===""){_m("اكتب المبلغ اللي اتقبض — مش هسجّل دفعة من غير مبلغ");return}if(!(a>0)){_m("اكتب مبلغ صحيح أكبر من صفر");return}if(CL[c.key]){_m("التحصيل اللي قبله لسه بيتسجل — استنى ثانية");return}if(!(await askUI("تسجيل دفعة "+fmt(a)+" ج من "+c.name+"؟"))){return}CL[c.key]=1;window.__cpMsg="";var _bs=document.getElementById("cpS");if(_bs){_bs.disabled=true;_bs.style.opacity=.45}function _rel(){try{delete CL[c.key]}catch(_){}try{if(_bs){_bs.disabled=false;_bs.style.opacity=1}}catch(_){}}balances(function(B){var bal=Math.round(Math.max(0,(B[c.key]||0))*100)/100;if(bal<=0.005){_rel();_m("مفيش رصيد مستحق على "+c.name);return}if(a-bal>0.005){_rel();_m("المبلغ أكبر من المتبقي على "+c.name+": "+fmt(bal)+" ج. سجّل "+fmt(bal)+" ج أو أقل.");return}getAll("sales").then(function(all){var ix=allocIdx();var op=openInvs(countedRows(all),c.key);var _obr=obLeft(c);var _toOb=Math.round(Math.min(a,_obr)*100)/100;var _rest=Math.round((a-_toOb)*100)/100;var alloc=[],left=_rest;op.forEach(function(s2){if(left<=0.005)return;var r=invRemain(s2,ix);if(r<=0.005)return;var ap=Math.round(Math.min(r,left)*100)/100;alloc.push({id:s2.id,no:s2.no||String(s2.id),amt:ap});left=Math.round((left-ap)*100)/100});var _sumA=0;alloc.forEach(function(x){_sumA=Math.round((_sumA+(+x.amt||0))*100)/100});if(Math.round((_sumA+(_toOb||0))*100)/100!==Math.round(a*100)/100){_rel();_m("الدفعة ما اتسجلتش — التوزيع ("+fmt(_sumA+(_toOb||0))+" ج) مش مطابق للمبلغ ("+fmt(a)+" ج)");return}if(left>0.005){_rel();_m("الدفعة ("+fmt(a)+" ج) ما اتسجلتش — المتبقي على "+c.name+" اتغير. راجع الرصيد وحاول تاني");refreshAll();custDetail(c);setTimeout(_re,50);setTimeout(_re,600);return}var _ps=[],_srvAlloc=[];window.__cpU=Date.now();alloc.forEach(function(a2){for(var i2=0;i2<op.length;i2++){var s3=op[i2];if(String(s3.id)!==String(a2.id))continue;var d3=r2(s3.dbt||0);if(d3<=0)break;var ap3=Math.min(d3,a2.amt);if(s3.srv){_srvAlloc.push({id:s3.id,no:s3.no||String(s3.id),amt:r2(ap3)});break}s3.paid=r2((s3.paid||0)+ap3);s3.dbt=r2(d3-ap3);s3.col=r2((s3.col||0)+ap3);s3.u=Date.now();_ps.push(nsPut("sales",s3));break}});Promise.all(_ps).then(function(){if(_toOb>0.005){c.obp=Math.round(((c.obp||0)+_toOb)*100)/100;c.u=Date.now();lsSave("cust")}var now=window.__cpU||Date.now();LS.cpay.push({key:newKey(),cid:c.key,amt:a,pm:m0,ts:now,day:dayKey(new Date(now)),u:now,alloc:alloc,allocSrv:_srvAlloc,ob:_toOb||0});lsSave("cpay");try{allocInst(c,a)}catch(_){}try{logIt("تحصيل",c.name+" · "+fmt(a)+" ج"+(_toOb>0?" · من الرصيد القديم "+fmt(_toOb)+" ج":"")+(alloc.length?" · اتخصم من "+alloc.length+" فاتورة":""))}catch(e){}dirty();refreshAll();toast("اتسجلت الدفعة"+(_toOb>0?" · اتخصمت من الرصيد القديم":"")+(alloc.length?" · اتخصمت من "+alloc.length+" فاتورة":""));custDetail(c);setTimeout(_re,50);setTimeout(_re,600);_rel()})}).catch(function(e){_rel();saveFail("الدفعة",e);_m("حصل خطأ — الدفعة ما اتسجلتش. حاول تاني");custDetail(c);setTimeout(_re,50);setTimeout(_re,600)})})}
+$("#cpS").onclick=async function(){if(RS.on){toast("البرنامج بيعمل استرجاع للبيانات — مفيش دفعات جديدة دلوقتي");return}if(!isOwner()&&!(typeof can==="function"&&can("cust"))){var _pe=document.getElementById("cpErr");var _pm="تنبيه: التحصيل محتاج صلاحية العملاء. الدفعة هتتسجل على الجهاز وهتتزامن أول ما المالك يفعّل الصلاحية من الإعدادات.";if(_pe)_pe.textContent=_pm;try{logIt("صلاحية","تحصيل من غير صلاحية العملاء — الدفعة محلية لحد ما تتفعّل")}catch(_){}window.__custWarn=1}if(dayLocked(dayKey())){dayLockStop(dayKey());return}function _m(t){window.__cpMsg=t;var e=document.getElementById("cpErr");if(e)e.textContent=t;try{toast(t)}catch(_){}try{saveFail("الدفعة",{message:t})}catch(_){}}function _re(){try{var e=document.getElementById("cpErr");if(e&&window.__cpMsg)e.textContent=window.__cpMsg}catch(_){}}var _raw=String(($("#cpa").value||"")).trim();var a=Math.round((parseFloat(_raw)||0)*100)/100;if(_raw===""){_m("اكتب المبلغ اللي اتقبض — مش هسجّل دفعة من غير مبلغ");return}if(!(a>0)){_m("اكتب مبلغ صحيح أكبر من صفر");return}if(CL[c.key]){_m("التحصيل اللي قبله لسه بيتسجل — استنى ثانية");return}if(!(await askUI("تسجيل دفعة "+fmt(a)+" ج من "+c.name+"؟"))){return}CL[c.key]=1;window.__cpMsg="";var _bs=document.getElementById("cpS");if(_bs){_bs.disabled=true;_bs.style.opacity=.45}function _rel(){try{delete CL[c.key]}catch(_){}try{if(_bs){_bs.disabled=false;_bs.style.opacity=1}}catch(_){}}balances(function(B){var bal=Math.round(Math.max(0,(B[c.key]||0))*100)/100;if(bal<=0.005){_rel();_m("مفيش رصيد مستحق على "+c.name);return}if(a-bal>0.005){_rel();_m("المبلغ أكبر من المتبقي على "+c.name+": "+fmt(bal)+" ج. سجّل "+fmt(bal)+" ج أو أقل.");return}getAll("sales").then(function(all){var ix=allocIdx();var op=openInvs(countedRows(all),c.key);var _obr=obLeft(c);var _toOb=Math.round(Math.min(a,_obr)*100)/100;var _rest=Math.round((a-_toOb)*100)/100;var alloc=[],left=_rest;op.forEach(function(s2){if(left<=0.005)return;var r=invRemain(s2,ix);if(r<=0.005)return;var ap=Math.round(Math.min(r,left)*100)/100;alloc.push({id:s2.id,no:s2.no||String(s2.id),amt:ap});left=Math.round((left-ap)*100)/100});var _sumA=0;alloc.forEach(function(x){_sumA=Math.round((_sumA+(+x.amt||0))*100)/100});if(Math.round((_sumA+(_toOb||0))*100)/100!==Math.round(a*100)/100){_rel();_m("الدفعة ما اتسجلتش — التوزيع ("+fmt(_sumA+(_toOb||0))+" ج) مش مطابق للمبلغ ("+fmt(a)+" ج)");return}if(left>0.005){_rel();_m("الدفعة ("+fmt(a)+" ج) ما اتسجلتش — المتبقي على "+c.name+" اتغير. راجع الرصيد وحاول تاني");refreshAll();custDetail(c);setTimeout(_re,50);setTimeout(_re,600);return}var _ps=[],_srvAlloc=[];window.__cpU=Date.now();alloc.forEach(function(a2){for(var i2=0;i2<op.length;i2++){var s3=op[i2];if(String(s3.id)!==String(a2.id))continue;var d3=r2(s3.dbt||0);if(d3<=0)break;var ap3=Math.min(d3,a2.amt);if(s3.srv){_srvAlloc.push({id:s3.id,no:s3.no||String(s3.id),amt:r2(ap3)});break}s3.paid=r2((s3.paid||0)+ap3);s3.dbt=r2(d3-ap3);s3.col=r2((s3.col||0)+ap3);s3.u=Date.now();_ps.push(nsPut("sales",s3));break}});Promise.all(_ps).then(function(){if(_toOb>0.005){c.obp=Math.round(((c.obp||0)+_toOb)*100)/100;c.u=Date.now();lsSave("cust")}var now=window.__cpU||Date.now();LS.cpay.push({key:newKey(),cid:c.key,amt:a,pm:m0,ts:now,day:dayKey(new Date(now)),u:now,alloc:alloc,allocSrv:_srvAlloc,ob:_toOb||0,ap:alloc.map(function(x){return String(x.no)})});lsSave("cpay");try{allocInst(c,a)}catch(_){}try{logIt("تحصيل",c.name+" · "+fmt(a)+" ج"+(_toOb>0?" · من الرصيد القديم "+fmt(_toOb)+" ج":"")+(alloc.length?" · اتخصم من "+alloc.length+" فاتورة":""))}catch(e){}dirty();refreshAll();toast("اتسجلت الدفعة"+(_toOb>0?" · اتخصمت من الرصيد القديم":"")+(alloc.length?" · اتخصمت من "+alloc.length+" فاتورة":""));custDetail(c);setTimeout(_re,50);setTimeout(_re,600);_rel()})}).catch(function(e){_rel();saveFail("الدفعة",e);_m("حصل خطأ — الدفعة ما اتسجلتش. حاول تاني");custDetail(c);setTimeout(_re,50);setTimeout(_re,600)})})}
 })}function autoFix149(){/* متوقف عن قصد: كان تصليحًا لمرة واحدة لفاتورة 14-9 (خلاص اتعمل). سايبينه فاضي عشان أي نداء قديم مايبوظش. */}
 function editDay(c,sid){if(!isOwner())return;getAll("sales").then(function(a){var x=(a||[]).filter(function(y){return String(y.id)===String(sid)})[0];if(!x)return;if(dayLocked(saleDay(x))){dayLockStop(saleDay(x));return}var d0=new Date(x.ts||Date.now()),dv=d0.getFullYear()+"-"+pad(d0.getMonth()+1)+"-"+pad(d0.getDate())+"T"+pad(d0.getHours())+":"+pad(d0.getMinutes());
 modal("تعديل تاريخ فاتورة "+esc(sn(x)),'<div class="empty" style="padding:6px;text-align:right">بيغيّر يوم الفاتورة في التقارير. المبلغ والعميل والمخزون مش بيتغيروا.</div><div><label>التاريخ والوقت</label><input id="edD" type="datetime-local" value="'+dv+'"></div><div id="edV" class="big2" style="font-size:14px;line-height:1.8"></div><div class="acts"><button id="edOk" class="pri">احفظ التاريخ</button><button id="edX">إلغاء</button></div>');
@@ -3068,13 +3076,21 @@ function isOwner(){return !!SESS&&SESS.role==="owner"}
 function sessionStale(){try{return !!(typeof S!=="undefined"&&S&&S.on&&(S.needLogin||!S.rt))}catch(_e){return false}}
 function staleBlock(what){if(!sessionStale())return false;try{toast("الجلسة خلصت — اضغط «سجّل الدخول من جديد» الأول، وبعدها جرّب "+(what||"العملية")+" تاني")}catch(_e){}try{logIt("جلسة منتهية","اتمنعت عملية: "+(what||"?"))}catch(_e){}return true} function can(p){if(!SESS||SESS.q)return false;if(SESS.role==="owner")return true;return p==="sell"||p==="lookup"||p==="print"||!!(SESS.perms&&SESS.perms[p])}
 function profitOf(a){a=countedRows(a);var P2={},tot=0,unk=0;a.forEach(function(s){if(s.void||!s.items)return;var _sr=safeRev(s);s.items.forEach(function(l){var k=l.id,e=P2[k]=P2[k]||{n:l.name,q:0,rev:0,pr:0,unk:0};var qty=+l.q||0,_p=+l.price;var rv=isFinite(_p)?(qty*_p*_sr.ra):(Math.abs(qty)*_sr.unit);if(!isFinite(rv))rv=0;e.q+=qty;e.rev+=rv;if(l.cs==null){e.unk+=rv;unk+=rv}else{var pf=rv-qty*(+l.cs||0)*((_sr.ra<0&&qty>0)?-1:1);e.pr+=pf;tot+=pf}})});return{P:P2,tot:tot,unk:unk}}
+async function dbtMiss(){
+  try{
+    var a=await getAll("sales"),n=0,sum=0,nos=[];
+    (a||[]).forEach(function(x){if(!x||x.void||x.ret||x.dupLocal)return;if(x.dbt!=null)return;var t=+x.total||0;if(!(t>0))return;n++;sum=Math.round((sum+t)*100)/100;nos.push(String(x.no!=null?x.no:x.id))});
+    return {n:n,sum:sum,nos:nos};
+  }catch(e){return {n:0,sum:0,nos:[],err:String((e&&e.message)||e)}}
+}
 async function costGap(){
   var r=await costGapCalc();
   try{
     if(!r||r.err){modal("فجوة التكلفة (قراءة فقط)",'<div style="color:#b3261e;font-weight:700">القراءة ما كملتش: '+esc(String((r&&r.err)||""))+'</div>');return r}
     var h='<div style="font-size:12.5px;line-height:1.9;margin-bottom:6px">قراءة فقط — مفيش أي كتابة ولا تصليح.</div>';
     h+='<div style="font-size:13px;line-height:2;margin:6px 0">فواتير على السحابة بدون صف تكلفة: <b>'+r.missing+'</b><br>موجودة على الجهاز ده: <b>'+r.found+'</b> · مش موجودة هنا: <b>'+r.noLocal+'</b><br>منها اترفعت من جلسة مش المالك: <b>'+r.notOwner+'</b><br>سطور من غير تكلفة: <b>'+r.noCs+'</b><br>إيراد السطور دي: <b>'+r.rev+'</b> ج<br><b>الربح اللي جهاز نضيف هيفقده: '+r.lostProfit+' ج</b></div>';
-    h+='<div style="font-size:12px;line-height:1.8;opacity:.8">التفصيل بالمستخدم: '+(r.byUser||[]).map(function(x){return esc(x.k)+': '+x.n}).join(' · ')+'</div>';
+    try{var _dm=await dbtMiss();h+='<div style="font-size:12.5px;line-height:1.9;margin:6px 0;padding:6px 8px;background:#fff6e5;border-radius:8px">'+(+_dm.n>0?('<b>'+_dm.n+' فاتورة بدون dbt مستبعدة من الدين، إجماليها '+_dm.sum+' ج</b><br>أرقامهم: '+esc(_dm.nos.join(' · '))):'مفيش فواتير بدون dbt على الجهاز ده')+'</div>'}catch(_de){}
+  h+='<div style="font-size:12px;line-height:1.8;opacity:.8">التفصيل بالمستخدم: '+(r.byUser||[]).map(function(x){return esc(x.k)+': '+x.n}).join(' · ')+'</div>';
     modal("فجوة التكلفة (قراءة فقط)",h);
   }catch(_e){}
   return r;
@@ -3087,7 +3103,7 @@ async function costGapAuto(){
     var r=await costGapCalc();
     if(!r||r.err)return r;
     var by={};(r.byUser||[]).forEach(function(x){by[x.k]=x.n});
-    var doc={s:"diag",t:"costgap",at:Date.now(),sales:r.sales,scost:r.scost,missing:r.missing,found:r.found,noLocal:r.noLocal,notOwner:r.notOwner,noCs:r.noCs,rev:r.rev,lostProfit:r.lostProfit,byUser:by};
+    var _dm=await dbtMiss();var doc={s:"diag",t:"costgap",at:Date.now(),sales:r.sales,scost:r.scost,missing:r.missing,found:r.found,noLocal:r.noLocal,notOwner:r.notOwner,noCs:r.noCs,rev:r.rev,lostProfit:r.lostProfit,byUser:by,dbtMissingN:_dm.n,dbtMissingSum:_dm.sum,dbtMissingNos:_dm.nos};
     var t=await tok();
     var res=await fetch(SB+"/rest/v1/rpc/push",{method:"POST",headers:{apikey:SK,Authorization:"Bearer "+t,"Content-Type":"application/json"},body:JSON.stringify({items:[{kind:"held",key:"S|diag|costgap",data:doc,u:Date.now()}]})});
     if(res&&res.ok){
@@ -3426,7 +3442,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.612"
+var APP_VER="2026.12.07.613"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
