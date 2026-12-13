@@ -2007,8 +2007,10 @@ if(!n)$("#eD").onclick=async function(){if(staleBlock("حذف صنف"))return;if
 /* ---------- sync ---------- */
 var SB=window.SBU,SK=window.SKK,SE="u4b6f00aa66d0@gogo-staff.test";
 var S=(function(){try{return JSON.parse(localStorage.getItem("jpt-sync"))||{}}catch(e){return{}}})(),REJ=(function(){try{var a=JSON.parse(localStorage.getItem("jpt-rej")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}})(),AT=null,AX=0,busy=false,again=false,pend=0,stT=null,ns=false,lastErr="";
-function __forceStale(){try{S.on=1;S.needLogin=1;S.rt=null;try{toast("الجلسة بقت منتهية (تست)")}catch(_e){}}catch(e){try{alert("fail: "+e.message)}catch(_x){}}}
-window.__forceStale=__forceStale;
+var __staleBak=null;
+function __forceStale(){try{__staleBak={had:S.needLogin,rt:S.rt};S.on=1;S.needLogin=1;S.rt=null;try{toast("الجلسة بقت منتهية (تست)")}catch(_e){}}catch(e){try{alert("fail: "+e.message)}catch(_x){}}}
+function __restoreSess(){try{if(__staleBak){if(__staleBak.had===undefined){delete S.needLogin}else{S.needLogin=__staleBak.had}if(__staleBak.rt!==undefined)S.rt=__staleBak.rt}try{toast("الجلسة رجعت (تست)")}catch(_e){}}catch(e){try{alert("fail: "+e.message)}catch(_x){}}}
+window.__forceStale=__forceStale;window.__restoreSess=__restoreSess;
 var RS={on:0,why:""};
 function rbGet(){try{var o=JSON.parse(localStorage.getItem("jpt-rb")||"null");return (o&&o.at)?o:null}catch(e){return null}}
 function stomb(){try{return JSON.parse(localStorage.getItem("jpt-stomb")||"{}")}catch(e){return{}}}
@@ -3071,7 +3073,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.590"
+var APP_VER="2026.12.07.591"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
