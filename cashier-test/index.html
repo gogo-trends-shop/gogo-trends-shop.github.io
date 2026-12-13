@@ -2573,7 +2573,7 @@ var _s=document.getElementById("oeSave");if(_s)_s.onclick=function(){
  closeM();toast("اتسجل رصيد بداية لـ"+n+" صنف");try{stockList()}catch(_e){}
 };
 }
-function stockList(){if(!can("edit")){toast("مش مسموح");return}var flt="all",q="";try{stkAuditDocs().then(function(_d){var b=document.getElementById("stkDiffBar");if(b){var _u=window.__stkUntracked||0,_sl=(window.__stkStale||[]).length;b.textContent=_d.length?(_d.length+" صنف رصيده مختلف عن مستنداته — اضغط للتفاصيل"):(_u?(_u+" صنف مش متتبَّع (مالوش رصيد بداية) — الباقي مطابق لمستنداته"):"كل الأصناف مطابقة لمستنداتها ✓");b.style.background=_d.length?"#fdeaea":(_u?"#fdf3e3":"#eaf7ee");b.style.borderColor=_d.length?"#f3c2c2":(_u?"#f0d9a8":"#bfe3cb");b.style.cursor=(_d.length||_u)?"pointer":"default";if(_sl){b.textContent+=" · "+_sl+" صنف رصيده المسجل مختلف عن الدفتر (قراءة فقط)"}}})}catch(_e){}
+function stockList(){if(staleBlock("شاشة المخزون"))return;if(!can("edit")){toast("مش مسموح");return}var flt="all",q="";try{stkAuditDocs().then(function(_d){var b=document.getElementById("stkDiffBar");if(b){var _u=window.__stkUntracked||0,_sl=(window.__stkStale||[]).length;b.textContent=_d.length?(_d.length+" صنف رصيده مختلف عن مستنداته — اضغط للتفاصيل"):(_u?(_u+" صنف مش متتبَّع (مالوش رصيد بداية) — الباقي مطابق لمستنداته"):"كل الأصناف مطابقة لمستنداتها ✓");b.style.background=_d.length?"#fdeaea":(_u?"#fdf3e3":"#eaf7ee");b.style.borderColor=_d.length?"#f3c2c2":(_u?"#f0d9a8":"#bfe3cb");b.style.cursor=(_d.length||_u)?"pointer":"default";if(_sl){b.textContent+=" · "+_sl+" صنف رصيده المسجل مختلف عن الدفتر (قراءة فقط)"}}})}catch(_e){}
 modal("المخزون والجرد",(stkErrMsg()?'<div id="stkErrBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700;cursor:pointer">'+((stkErrMsg()||{}).nskip?((stkErrMsg()||{}).nskip+' صنف ما اترحلش — اضغط للتفاصيل'):'ترحيل المخزون محتاج مراجعة — اضغط للتفاصيل')+'</div>':"")+(function(){var _d=[];try{_d=window.__stkDiffs||[]}catch(_e){_d=[]}
  return '<div id="stkDiffBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#f2eef0;border:1px solid #dccfd4;font-size:13px;font-weight:700">بيفحص المخزون…</div>'})()+'<div id="stkStaleBar" style="display:none;margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700"></div><div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button><button data-f="neg">سالب</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts">'+'<button id="stX">إغلاق</button></div>');
 function draw(){var t=q.trim().toLowerCase(),_sv=function(p){return (p.st==null&&!stkOn(p.id))?null:stkVal(p)},rows=(P||[]).filter(function(p){var v=_sv(p);if(v==null)return flt==="all";if(flt==="low")return v>0&&v<=(SET.low||0);if(flt==="neg")return v<-0.005;if(flt==="out")return v>-0.005&&v<=0.005;return true}).filter(function(p){return !t||String(p.name).toLowerCase().indexOf(t)>=0||String(p.id).indexOf(t)>=0}).sort(function(a,b){var x=_sv(a),y=_sv(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return x-y});
@@ -3063,7 +3063,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.584"
+var APP_VER="2026.12.07.585"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3129,7 +3129,12 @@ function updSafe(){
     if(typeof pend!=="undefined"&&pend>0){__updD.safe=false;__updD.why="pending writes "+pend;return false}
     var _mk=document.getElementById("mask");if(_mk&&_mk.classList.contains("on")){__updD.safe=false;__updD.why="dialog/mask open";return false}
     if((Date.now()-__lastTouch)<30000){__updD.safe=false;__updD.why="touched "+(Math.round((Date.now()-__lastTouch)/1000))+"s ago (<30s)";return false}
-    if(typeof cart!=="undefined"&&cart&&cart.length){__updD.safe=false;__updD.why="cart has "+cart.length+" line(s)";return false}
+    var _cj=null;try{_cj=JSON.parse(localStorage.getItem("jpt-cart")||"[]")}catch(_e){}
+    var _ln=0;try{_ln=document.querySelectorAll("#lines .ln").length}catch(_e){}
+    var _nline=(_cj&&_cj.length)||_ln||0;
+    if(_nline){__updD.safe=false;__updD.why="cart has "+_nline+" line(s)";return false}
+    try{var _S=window.S;if(_S&&((+_S.pend||0)>0||(_S.unsent&&_S.unsent.length))){__updD.safe=false;__updD.why="pending sync";return false}}catch(_e){}
+    try{var _RS=window.RS;if(_RS&&_RS.on){__updD.safe=false;__updD.why="restore running";return false}}catch(_e){}
     if(false&&document.getElementById("jpl")){} /* login screen is an allowed state for updating */
     var a=document.activeElement;
     if(a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){__updD.safe=false;__updD.why="focus in "+a.tagName;return false}
