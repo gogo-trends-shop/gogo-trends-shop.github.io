@@ -4,8 +4,8 @@
    the cache is only a fallback); a new worker never takes over a page that is
    already open (no skipWaiting, no forced reload), so a sale in progress is never
    interrupted; any cache failure is swallowed so the network path still works. */
-var VER="2026.12.07.579";
-var C="gogo-"+VER+"-t45714";
+var VER="2026.12.07.582";
+var C="gogo-"+VER+"-t46479";
 var SHELL=["./","index.html","manifest.webmanifest","icon.svg"];
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(C).then(function(c){
@@ -19,6 +19,7 @@ self.addEventListener("activate",function(e){
     return Promise.all(ks.filter(function(k){return (k.indexOf("gogo-")===0||k==="jojo-pos-v28")&&k!==C}).map(function(k){return caches.delete(k)}));
   }).catch(function(){}).then(function(){try{return self.clients.claim()}catch(x){}}).catch(function(){}));
 });
+self.addEventListener("message",function(e){try{if(e.data&&e.data.type==="skip")self.skipWaiting()}catch(x){}});
 self.addEventListener("fetch",function(e){
   var q=e.request;
   if(q.method!=="GET")return;
