@@ -2005,6 +2005,8 @@ if(!n)$("#eD").onclick=async function(){if(staleBlock("حذف صنف"))return;if
 /* ---------- sync ---------- */
 var SB=window.SBU,SK=window.SKK,SE="u4b6f00aa66d0@gogo-staff.test";
 var S=(function(){try{return JSON.parse(localStorage.getItem("jpt-sync"))||{}}catch(e){return{}}})(),REJ=(function(){try{var a=JSON.parse(localStorage.getItem("jpt-rej")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}})(),AT=null,AX=0,busy=false,again=false,pend=0,stT=null,ns=false,lastErr="";
+function __forceStale(){try{S.on=1;S.needLogin=1;S.rt=null;try{toast("الجلسة بقت منتهية (تست)")}catch(_e){}}catch(e){try{alert("fail: "+e.message)}catch(_x){}}}
+window.__forceStale=__forceStale;
 var RS={on:0,why:""};
 function rbGet(){try{var o=JSON.parse(localStorage.getItem("jpt-rb")||"null");return (o&&o.at)?o:null}catch(e){return null}}
 function stomb(){try{return JSON.parse(localStorage.getItem("jpt-stomb")||"{}")}catch(e){return{}}}
@@ -2574,7 +2576,7 @@ var _s=document.getElementById("oeSave");if(_s)_s.onclick=function(){
 };
 }
 function stockList(){if(staleBlock("شاشة المخزون"))return;if(!can("edit")){toast("مش مسموح");return}
- try{return _stockListBody()}catch(e){try{toast("شاشة المخزون وقعت: "+String((e&&e.message)||e))}catch(_e){}try{logIt("خطأ شاشة المخزون",String((e&&e.stack)||e).slice(0,300))}catch(_e){}}}
+ try{return _stockListBody()}catch(e){try{console.error("stockList",e)}catch(_e){}try{toast("شاشة المخزون وقعت: "+String((e&&e.message)||e))}catch(_e){}try{logIt("خطأ شاشة المخزون",String((e&&e.stack)||e).slice(0,300))}catch(_e){}}}
 function _stockListBody(){var flt="all",q="";try{stkAuditDocs().then(function(_d){var b=document.getElementById("stkDiffBar");if(b){var _u=window.__stkUntracked||0,_sl=(window.__stkStale||[]).length;b.textContent=_d.length?(_d.length+" صنف رصيده مختلف عن مستنداته — اضغط للتفاصيل"):(_u?(_u+" صنف مش متتبَّع (مالوش رصيد بداية) — الباقي مطابق لمستنداته"):"كل الأصناف مطابقة لمستنداتها ✓");b.style.background=_d.length?"#fdeaea":(_u?"#fdf3e3":"#eaf7ee");b.style.borderColor=_d.length?"#f3c2c2":(_u?"#f0d9a8":"#bfe3cb");b.style.cursor=(_d.length||_u)?"pointer":"default";if(_sl){b.textContent+=" · "+_sl+" صنف رصيده المسجل مختلف عن الدفتر (قراءة فقط)"}}})}catch(_e){}
 modal("المخزون والجرد",(stkErrMsg()?'<div id="stkErrBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700;cursor:pointer">'+((stkErrMsg()||{}).nskip?((stkErrMsg()||{}).nskip+' صنف ما اترحلش — اضغط للتفاصيل'):'ترحيل المخزون محتاج مراجعة — اضغط للتفاصيل')+'</div>':"")+(function(){var _d=[];try{_d=window.__stkDiffs||[]}catch(_e){_d=[]}
  return '<div id="stkDiffBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#f2eef0;border:1px solid #dccfd4;font-size:13px;font-weight:700">بيفحص المخزون…</div>'})()+'<div id="stkStaleBar" style="display:none;margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700"></div><div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button><button data-f="neg">سالب</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts">'+'<button id="stX">إغلاق</button></div>');
@@ -3065,7 +3067,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.586"
+var APP_VER="2026.12.07.587"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3313,6 +3315,6 @@ details.adv .acts{margin-top:6px}
 </body>
   </html>
 
-<script>/* TEST-ONLY: force expired session (never in production) */
-(function(){try{var b=document.createElement("button");b.id="__tstSess";b.textContent="TEST: اجبر جلسة منتهية";b.style.cssText="position:fixed;bottom:6px;left:6px;z-index:99999;background:#b3261e;color:#fff;padding:6px 10px;border-radius:8px;font:700 12px Tahoma";b.onclick=function(){try{var S=window.S;S.on=1;S.needLogin=1;S.rt=null;window.sSave();toast("الجلسة بقت منتهية (تست)")}catch(e){alert("فشل: "+e.message)}};document.body.appendChild(b)}catch(e){}})();
+<script>/* TEST-ONLY */
+try{var __tb=document.createElement("button");__tb.id="__tstSess";__tb.textContent="TEST: اجبر جلسة منتهية";__tb.style.cssText="position:fixed;bottom:6px;left:6px;z-index:99999;background:#b3261e;color:#fff;padding:6px 10px;border-radius:8px;font:700 12px Tahoma";__tb.onclick=function(){try{window.__forceStale()}catch(e){alert("fail: "+e.message)}};document.body.appendChild(__tb)}catch(e){}
 </script>
