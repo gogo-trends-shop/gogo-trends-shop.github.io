@@ -2478,7 +2478,7 @@ PMS.forEach(function(m){PMN[m.k]=m.n;PML[m.k]=m.l});PMN.insta="انستاباي"
 function pmApply(){var bx=$("#pms");pmsFix();var L=pmsOn();var sg=L.map(function(m){return m.k}).join(",");if(bx.dataset.sg!==sg){bx.innerHTML=L.map(function(m){return '<button data-m="'+m.k+'">'+m.n+'</button>'}).join("");bx.dataset.sg=sg};bx.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.m===pm)});var c=pm==="cash";$("#paidg").style.display=c?"":"none";$("#quick").style.display=c?"":"none";if(!c)$("#chg").style.display="none";var h=$("#pmh"),m=PMS.filter(function(x){return x.k===pm})[0];if(!m||!m.f)h.style.display="none";else{var n=SET[m.f];h.style.display="flex";h.textContent=n?m.h+n:"اكتب الرقم من المزيد ← بيانات الفاتورة"}}
 $("#pms").addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;pm=b.dataset.m;renderCart()});
 function pmRender(d,m){pfRender(d);var dk=repDay;
-function tal(a){a=countedRows(psApply(a));var t={};PMS.forEach(function(x){t[x.k]=0});var dbt=0,ret=0,cin=0,cout=0;a.forEach(function(s){if(s.void)return;if(s.ret){ret+=(s.total||0);if((s.pm||"cash")==="cash")cout+=Math.round((Math.abs(s.total||0)-(s.dbr||0)-(+s.xc||0))*100)/100;return}var k=s.pm||"cash";t[k]=(t[k]||0)+(s.total||0)-(s.cr||0)-(s.dbt||0);t.cr=(t.cr||0)+(s.cr||0);dbt+=(s.dbt||0);if(k==="cash"){var _n=(s.total||0)-(s.cr||0)-(s.dbt||0);cin+=Math.max(0,Math.round((((s.paid!=null&&s.paid>0&&s.paid<_n)?s.paid:_n)-(s.col||0))*100)/100)}});t.dbt=dbt;t.ret=ret;t.cin=Math.round(cin*100)/100;t.cout=Math.round(cout*100)/100;return t}
+function tal(a){a=countedRows(psApply(a));var t={};PMS.forEach(function(x){t[x.k]=0});var dbt=0,ret=0,cin=0,cout=0,_ixT=allocIdx();a.forEach(function(s){if(s.void)return;if(s.ret){ret+=(s.total||0);if((s.pm||"cash")==="cash")cout+=Math.round((Math.abs(s.total||0)-(s.dbr||0)-(+s.xc||0))*100)/100;return}var k=s.pm||"cash";var _rm=r2(invRemain(s,_ixT));t[k]=(t[k]||0)+(s.total||0)-(s.cr||0)-_rm;t.cr=(t.cr||0)+(s.cr||0);dbt+=_rm;if(k==="cash"){var _n=(s.total||0)-(s.cr||0)-_rm;cin+=Math.max(0,Math.round((((s.paid!=null&&s.paid>0&&s.paid<_n)?s.paid:_n)-(s.col||0))*100)/100)}});t.dbt=r2(dbt);t.ret=ret;t.cin=Math.round(cin*100)/100;t.cout=Math.round(cout*100)/100;return t}
 var a=tal(d),b=tal(m);
 var keys=PMS.map(function(x){return x.k}).concat(Object.keys(a).concat(Object.keys(b)).filter(function(k){return ["cr","dbt","ret","short","cin","cout"].indexOf(k)<0&&!PMS.some(function(x){return x.k===k})&&(a[k]||b[k])}));
 var h='<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12.5px"><colgroup><col style="width:44%"><col style="width:28%"><col style="width:28%"></colgroup><thead><tr><th style="text-align:right;padding:4px 2px;font-weight:600;opacity:.75">طريقة الدفع</th><th style="text-align:left;padding:4px 2px;font-weight:700">اليوم</th><th style="text-align:left;padding:4px 2px;font-weight:700">الشهر</th></tr></thead><tbody>';
@@ -3079,7 +3079,7 @@ function profitOf(a){a=countedRows(a);var P2={},tot=0,unk=0;a.forEach(function(s
 async function dbtMiss(){
   try{
     var a=await getAll("sales"),n=0,sum=0,nos=[];
-    (a||[]).forEach(function(x){if(!x||x.void||x.ret||x.dupLocal)return;if(x.dbt!=null)return;var t=+x.total||0;if(!(t>0))return;n++;sum=Math.round((sum+t)*100)/100;nos.push(String(x.no!=null?x.no:x.id))});
+    (a||[]).forEach(function(x){if(!x||x.void||x.ret||x.dupLocal)return;if(x.dbt!=null)return;var t=+x.total||0;if(!(t>0))return;if((+x.paid||0)>0)return;if((+x.ip||0)!==0)return;n++;sum=Math.round((sum+t)*100)/100;nos.push(String(x.no!=null?x.no:x.id))});
     return {n:n,sum:sum,nos:nos};
   }catch(e){return {n:0,sum:0,nos:[],err:String((e&&e.message)||e)}}
 }
@@ -3442,7 +3442,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.613"
+var APP_VER="2026.12.07.614"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
