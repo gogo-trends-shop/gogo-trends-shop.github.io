@@ -3063,7 +3063,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.583"
+var APP_VER="2026.12.07.584"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3100,7 +3100,7 @@ function check(force,cb){
   function fin(r){if(done)return;done=true;if(cb)cb(r)}
   try{
     var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
-    var tm=setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){};fin(null)},7000);
+    var tm=setTimeout(function(){try{if(ctl)ctl.abort()}catch(e){};fin(null)},60000);
     fetch(VER_URL+"?t="+Date.now(),{cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){return r.ok?r.json():null}).then(function(j){
       clearTimeout(tm);
       if(!j||!j.v){fin(null);return}
@@ -3227,7 +3227,7 @@ if(ub)ub.onclick=function(){
       var o=document.getElementById("gogoOk");if(o)o.onclick=function(){w.remove()};
       return;
     }
-    var w2=card("مش قادر أتأكد دلوقتي",'<p style="font-size:15px;line-height:1.9;margin:0">مفيش نت أو الموقع مش متاح. البرنامج شغال عادي، وجرّب الزرار ده تاني لما النت يرجع.</p><button id="gogoOk2" style="width:100%;margin-top:14px;background:#7d3b46;color:#fff;font-weight:800;font-size:16px;padding:14px;border:0;border-radius:14px;font-family:inherit">تمام</button>');
+    var w2=card("مش قادر أتأكد دلوقتي",'<p style="font-size:15px;line-height:1.9;margin:0">النت بطيء — لسه بتأكد من النسخة. البرنامج شغال عادي. جرّب تاني بعد شوية.</p><button id="gogoOk2" style="width:100%;margin-top:14px;background:#7d3b46;color:#fff;font-weight:800;font-size:16px;padding:14px;border:0;border-radius:14px;font-family:inherit">تمام</button>');
     var o2=document.getElementById("gogoOk2");if(o2)o2.onclick=function(){w2.remove()};
   });
 };
