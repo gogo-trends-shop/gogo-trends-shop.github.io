@@ -1808,7 +1808,15 @@ function snapWrite(auto){return getAll("meta").then(function(m){return getAll("s
 function snapRestore(k,ctl){ctl=ctl||{};if(!isOwner()){toast("مش مسموح");return}if(staleBlock("استرجاع نسخة"))return;ctl.owner=true;var P=ctl.p||function(){},D=ctl.d||function(){};
 getAll("meta").then(async function(m){var row=m.filter(function(x){return x.k===k})[0];if(!row||!row.v){toast("النسخة مش موجودة");D();return}
 var _at=row.v.at?fdt(row.v.at):"وقت غير معروف";var _ns=(row.v.sales||[]).length;var _np=(row.v.cpay||[]).length;var _npr=(row.v.products||[]).length;
-if(!(await askUI("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+_ns+" فاتورة و"+_npr+" صنف و"+_np+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها.\nوانتبه: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيتشال من الجهاز ده، وهيتشال كمان من السحابة ومن أي جهاز تاني شغال على نفس الحساب.\nوهنحفظ نسخة من الوضع الحالي جوه البرنامج قبل الاستبدال (هتلاقيها في القايمة تحت).\nملاحظة: الإقفالات مش بترجع — راجع الدرج بعد الاسترجاع. تكمل؟"))){D();return}var _cw2=await askTxt("اكتب كلمة «ارجع» عشان نأكد الاسترجاع");if(_cw2==null||String(_cw2).trim()!=="ارجع"){D();toast("الاسترجاع اتلغى — الكلمة مش مكتوبة صح");return}
+var _atms=+row.v.at||0,_payA=[];try{_payA=(JSON.parse(localStorage.getItem("jpt-cpay")||"[]")||[]).filter(function(p){return p&&!p.del&&((+p.ts||+p.u||0)>_atms)})}catch(_pe0){}
+if(_payA.length){var _pl=_payA.slice().sort(function(a,b){return (+a.ts||0)-(+b.ts||0)});var _pl1=_pl[_pl.length-1]||{};var _psum=_payA.reduce(function(t,p){return t+(+p.amt||0)},0);
+modal("الاسترجاع موقوف — فيه دفعات بعد النسخة دي",
+'<div class="su" style="background:#fdecee;color:#7d3b46;line-height:1.9">النسخة دي من <b>'+_at+'</b>، وبعدها اتسجلت <b>'+_payA.length+'</b> دفعة بإجمالي <b>'+fmt(_psum)+'</b> ج (آخرها '+fdt(_pl1.ts||_pl1.u)+').<br>لو رجعتها، الدفعات دي هتتشال من <b>الجهاز ده بس</b> — السحابة والأجهزة التانية هتفضل شايفاها، والأرقام هتختلف.</div><div style="font-size:12.5px;line-height:1.9;margin-top:6px">فيه حلّين: استرجع <b>نسخة أحدث</b> (بعد آخر دفعة)، أو اعمل <b>مزامنة كاملة مع السحابة</b> الأول وبعدها خد نسخة جديدة.</div><div class="acts"><button class="pri" id="rbPayNew">هختار نسخة أحدث</button><button id="rbPaySync">مزامنة كاملة مع السحابة</button></div>');
+var _b1=document.getElementById("rbPayNew"),_b2=document.getElementById("rbPaySync");
+if(_b1)_b1.onclick=function(){closeM();D();toast("افتح «المزيد» → النسخ الاحتياطية واختار نسخة بعد "+fdt(_pl1.ts||_pl1.u))};
+if(_b2)_b2.onclick=async function(){closeM();if(!(await askUI("مزامنة كاملة مع السحابة: هتمسح أثر آخر استرجاع وهترجّع أي تغيير موجود في السحابة. تكمل؟"))){D();return}try{localStorage.removeItem("jpt-rb");localStorage.removeItem("jpt-rbv");var _sy=JSON.parse(localStorage.getItem("jpt-sync")||"{}");_sy.cur="";_sy.pu=0;localStorage.setItem("jpt-sync",JSON.stringify(_sy))}catch(_e){}location.reload()};
+D();return}
+if(!(await askUI("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+_ns+" فاتورة و"+_npr+" صنف و"+_np+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها.\nوانتبه: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيتشال من الجهاز ده بس.\nالسحابة والأجهزة التانية مش بتتغير خالص — لو عايز ترجّعهم كمان، اضغط «مزامنة كاملة مع السحابة» بعد الاسترجاع (موجود في قايمة النسخ).\nوهنحفظ نسخة من الوضع الحالي جوه البرنامج قبل الاستبدال (هتلاقيها في القايمة تحت).\nملاحظة: الإقفالات مش بترجع — راجع الدرج بعد الاسترجاع. تكمل؟"))){D();return}var _cw2=await askTxt("اكتب كلمة «ارجع» عشان نأكد الاسترجاع");if(_cw2==null||String(_cw2).trim()!=="ارجع"){D();toast("الاسترجاع اتلغى — الكلمة مش مكتوبة صح");return}
 var f=new File([JSON.stringify(row.v)],"snap.json",{type:"application/json"});restore(f,1,k,ctl)}).catch(function(e){D();toast("مش قادر أقرا النسخ: "+String(e&&e.message||e).slice(0,60))})}
 function snapRender(){var ar=document.getElementById("snapArea");if(!ar)return;
 if(!isOwner()){ar.innerHTML='<div class="empty">للمالك بس</div>';return}
@@ -2209,7 +2217,7 @@ try{
 var o;try{o=JSON.parse(rd.result);if(o.app!=="jojo-pos-test")throw 0}catch(e){D();toast("الملف ده مش نسخة صحيحة");return}
 var _at=o.at?fdt(o.at):"وقت غير معروف";
 try{if(o&&o.pre&&Array.isArray(o.products)&&Array.isArray(o.sales)){var _ls=function(x){return !!x&&(x.no!=null||x.items!=null)};if(o.products.some(_ls)&&!o.sales.some(_ls)){var _sw=o.products;o.products=o.sales;o.sales=_sw}}}catch(e){}
-if(!skipAsk){if(!(await askUI("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+(o.sales||[]).length+" فاتورة و"+(o.products||[]).length+" صنف و"+((o.cpay||[]).length)+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها.\nوانتبه: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيتشال من الجهاز ده، وهيتشال كمان من السحابة ومن أي جهاز تاني شغال على نفس الحساب.\nوهنحفظ نسخة من الوضع الحالي جوه البرنامج قبل الاستبدال (هتلاقيها في القايمة تحت).\nملاحظة: الإقفالات مش بترجع — راجع الدرج بعد الاسترجاع. تكمل؟"))){D();return}var _cw=await askTxt("اكتب كلمة «ارجع» عشان نأكد الاسترجاع");if(_cw==null||String(_cw).trim()!=="ارجع"){D();toast("الاسترجاع اتلغى — الكلمة مش مكتوبة صح");return}}
+if(!skipAsk){if(!(await askUI("هترجع البيانات لحالة "+_at+"؟\nالنسخة المحفوظة فيها "+(o.sales||[]).length+" فاتورة و"+(o.products||[]).length+" صنف و"+((o.cpay||[]).length)+" دفعة.\nالرجوع بيستبدل كل اللي على الجهاز بالنسخة دي، مش بيضيف عليها.\nوانتبه: أي فاتورة أو دفعة أو تعديل اتعمل بعد اللحظة دي هيتشال من الجهاز ده بس.\nالسحابة والأجهزة التانية مش بتتغير خالص — لو عايز ترجّعهم كمان، اضغط «مزامنة كاملة مع السحابة» بعد الاسترجاع (موجود في قايمة النسخ).\nوهنحفظ نسخة من الوضع الحالي جوه البرنامج قبل الاستبدال (هتلاقيها في القايمة تحت).\nملاحظة: الإقفالات مش بترجع — راجع الدرج بعد الاسترجاع. تكمل؟"))){D();return}var _cw=await askTxt("اكتب كلمة «ارجع» عشان نأكد الاسترجاع");if(_cw==null||String(_cw).trim()!=="ارجع"){D();toast("الاسترجاع اتلغى — الكلمة مش مكتوبة صح");return}}
 step="القفل";P("بيقفل البرنامج…");
 RS.on=1;RS.why="استرجاع";try{clearTimeout(stT)}catch(e){}
 pend=0;S.pend=0;S.unsent=[];S.pu=Math.max(+S.pu||0,Date.now());sSave();
@@ -3073,7 +3081,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.591"
+var APP_VER="2026.12.07.592"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
