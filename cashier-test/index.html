@@ -212,6 +212,25 @@ h4{margin:6px 0 0;font-size:16px}
   .box{box-shadow:none;border:0;max-height:none;overflow:visible;width:72mm;background:#fff}
   #rcpt{position:absolute;top:0;right:0;width:72mm;border:0;padding:2mm}
 }
+.st-reorder-summary{font-weight:800;margin:0 0 6px;color:#431a26}
+.st-reorder-note{font-size:12px;line-height:1.65;margin:0 0 10px;color:#67424c}
+.st-reorder-scroll{max-height:min(46vh,max(135px,calc(100dvh - 420px)));overflow-y:auto;border:1px solid #e4cbd1;border-radius:9px}
+.st-reorder-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;background:#fff;color:#29151b;direction:rtl}
+.st-reorder-table th,.st-reorder-table td{padding:7px 4px;text-align:center;border-bottom:1px solid #ead8dc;overflow-wrap:anywhere}
+.st-reorder-table th{padding-inline:2px;white-space:nowrap;background:#f6eaed;color:#47222e;font-weight:900}
+.st-reorder-scroll th{position:sticky;top:0;z-index:1}
+.st-reorder-code{padding-inline:1px!important;font-variant-numeric:tabular-nums;font-size:clamp(9px,2.55vw,12px);letter-spacing:0}
+.st-reorder-table td:first-child{text-align:right}
+.st-reorder-out{color:#8f1c27;font-weight:800}.st-reorder-low{color:#6c451c;font-weight:800}
+#stReorderPaper{display:none}
+@media print{
+  body.st-reorder-print>*:not(#stReorderPaper){display:none!important}
+  body.st-reorder-print #stReorderPaper,body.st-reorder-print #stReorderPaper *{visibility:visible!important}
+  body.st-reorder-print #stReorderPaper{display:block!important;position:static;width:auto;margin:0;padding:0;background:#fff;color:#000}
+  #stReorderPaper h1{margin:0 0 4mm;font-size:18pt}#stReorderPaper p{margin:0 0 4mm}
+  #stReorderPaper .st-reorder-table{font-size:10pt}#stReorderPaper thead{display:table-header-group}#stReorderPaper tr{break-inside:avoid}
+}
+
 .qr .tb2{padding:8px 7px;font-size:13px}.qr{display:flex;gap:5px;flex-wrap:wrap}.qr input{flex:1 1 160px;min-width:120px}
 .qbtns{display:contents}
 @media(max-width:560px){.qr{gap:6px}.qr input{flex:1 1 100%;order:-1;min-width:0;font-size:15px}.qbtns{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px;width:100%}.qbtns::-webkit-scrollbar{display:none}.qbtns .tb2{flex:none}.chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px}.chip{padding:5px 10px;font-size:12.5px}}.tb2{flex:none;padding:8px 10px;font-size:14px;white-space:nowrap;box-shadow:2px 2px 0 var(--ink)}
@@ -2866,9 +2885,50 @@ try{logIt("أرصدة","مسح كل أرصدة المرتجع: "+_n+" رصيد �
 toast("اتمسح "+_n+" رصيد بإجمالي "+fmt(_s2)+" ج")}
 function stockList(){if(staleBlock("شاشة المخزون"))return;if(!can("edit")){toast("مش مسموح");return}
  try{return _stockListBody()}catch(e){try{console.error("stockList",e)}catch(_e){}try{toast("شاشة المخزون وقعت: "+String((e&&e.message)||e))}catch(_e){}try{logIt("خطأ شاشة المخزون",String((e&&e.stack)||e).slice(0,300))}catch(_e){}}}
+/* .623: replenishment preview. No product, stock, sale or purchase writes. */
+function stReorderRows(products){
+  var low=Math.max(0,stkNum(SET.low)||0),rows=[];
+  (products||[]).forEach(function(p){
+    if(!p||p.id==null||(!stkOn(p.id)&&stkNum(p.st)==null))return;
+    var qty=stkVal(p);if(!Number.isFinite(qty)||qty>Math.max(low,0.005))return;
+    var out=qty<=0.005;if(!out&&qty>low)return;
+    rows.push({id:String(p.id),name:String(p.name||"(بدون اسم)"),category:String(p.cat||""),barcode:String(p.barcode==null?"":p.barcode).trim(),qty:qty,out:out,status:qty<-.005?"رصيد سالب":out?"نافد":"قليل"});
+  });
+  rows.sort(function(a,b){return Number(b.out)-Number(a.out)||a.qty-b.qty||a.name.localeCompare(b.name,"ar")||a.id.localeCompare(b.id)});
+  return rows;
+}
+function stReorderTable(rows){
+  return '<table class="st-reorder-table"><colgroup><col style="width:24%"><col style="width:29%"><col style="width:19%"><col style="width:12%"><col style="width:16%"></colgroup><thead><tr><th scope="col">الصنف</th><th scope="col">الباركود</th><th scope="col">التصنيف</th><th scope="col">الرصيد</th><th scope="col">الحالة</th></tr></thead><tbody>'+rows.map(function(r){
+    return '<tr><td><strong>'+esc(r.name)+'</strong></td><td dir="ltr" class="st-reorder-code">'+esc(r.barcode||"—")+'</td><td>'+esc(r.category||"—")+'</td><td dir="ltr">'+esc(String(r.qty))+'</td><td class="'+(r.out?'st-reorder-out':'st-reorder-low')+'">'+esc(r.status)+'</td></tr>';
+  }).join("")+'</tbody></table>';
+}
+function stReorderCSV(rows){
+  function text(value){var s=String(value);if(/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+  return '\uFEFF'+[['الصنف','الباركود','التصنيف','الرصيد','الحالة'].map(text).join(',')].concat(rows.map(function(r){return [text(r.name),text(r.barcode),text(r.category),String(r.qty),text(r.status)].join(',')})).join('\r\n')+'\r\n';
+}
+function stReorderPrint(rows,summary){
+  var stale=document.getElementById('stReorderPaper');if(stale)stale.remove();
+  var paper=document.createElement('section');paper.id='stReorderPaper';paper.dir='rtl';
+  paper.innerHTML='<h1>قائمة إعادة الطلب</h1><p>'+esc(summary)+'</p>'+stReorderTable(rows);
+  document.body.appendChild(paper);document.body.classList.add('st-reorder-print');
+  var clear=function(){if(paper.parentNode){paper.remove();document.body.classList.remove('st-reorder-print')}};
+  window.addEventListener('afterprint',clear,{once:true});
+  try{window.print()}catch(e){window.removeEventListener('afterprint',clear);clear();toast('الطباعة ما فتحتش')}
+}
+function stReorderOpen(){
+  if(!can("edit")||sessionStale()){toast("شاشة المخزون محتاجة جلسة صالحة وصلاحية التعديل");return}
+  if(!STK.ready){toast(stkReadyMsg());return}
+  var rows=stReorderRows(P),out=rows.filter(function(r){return r.out}).length;
+  var summary=out+' نافد (يشمل السالب) · '+(rows.length-out)+' قليل';
+  modal("قائمة إعادة الطلب",'<div class="st-reorder-summary">'+esc(summary)+'</div><p class="st-reorder-note">قراءة فقط. النافد أولًا، ثم القليل حسب الرصيد. شرطة الباركود معناها إن مفيش باركود مسجّل.</p>'+(rows.length?'<div class="st-reorder-scroll">'+stReorderTable(rows)+'</div>':'<div class="empty">مفيش أصناف نافدة أو قليلة من الأصناف المتتبّع رصيدها.</div>')+'<div class="acts"><button id="stReorderCSV" class="pri"'+(rows.length?'':' disabled')+'>تصدير CSV</button><button id="stReorderPrint"'+(rows.length?'':' disabled')+'>طباعة</button><button id="stReorderBack">رجوع للمخزون</button></div>');
+  $("#stReorderCSV").onclick=function(){if(rows.length&&can("edit")&&!sessionStale())dl('gogo-reorder-'+dayKey()+'.csv',new Blob([stReorderCSV(rows)],{type:'text/csv;charset=utf-8'}))};
+  $("#stReorderPrint").onclick=function(){if(rows.length&&can("edit")&&!sessionStale())stReorderPrint(rows,summary)};
+  $("#stReorderBack").onclick=stockList;
+}
 function _stockListBody(){var flt="all",q="";try{stkAuditDocs().then(function(_d){var b=document.getElementById("stkDiffBar");if(b){var _u=window.__stkUntracked||0,_sl=(window.__stkStale||[]).length;b.textContent=_d.length?(_d.length+" صنف رصيده مختلف عن مستنداته — اضغط للتفاصيل"):(_u?(_u+" صنف مش متتبَّع (مالوش رصيد بداية) — الباقي مطابق لمستنداته"):"كل الأصناف مطابقة لمستنداتها ✓");b.style.background=_d.length?"#fdeaea":(_u?"#fdf3e3":"#eaf7ee");b.style.borderColor=_d.length?"#f3c2c2":(_u?"#f0d9a8":"#bfe3cb");b.style.cursor=(_d.length||_u)?"pointer":"default";if(_sl){b.textContent+=" · "+_sl+" صنف رصيده المسجل مختلف عن الدفتر (قراءة فقط)"}}})}catch(_e){}
 modal("المخزون والجرد",(stkErrMsg()?'<div id="stkErrBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700;cursor:pointer">'+((stkErrMsg()||{}).nskip?((stkErrMsg()||{}).nskip+' صنف ما اترحلش — اضغط للتفاصيل'):'ترحيل المخزون محتاج مراجعة — اضغط للتفاصيل')+'</div>':"")+(function(){var _d=[];try{_d=window.__stkDiffs||[]}catch(_e){_d=[]}
- return '<div id="stkDiffBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#f2eef0;border:1px solid #dccfd4;font-size:13px;font-weight:700">بيفحص المخزون…</div>'})()+'<div id="stkStaleBar" style="display:none;margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700"></div><div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button><button data-f="neg">سالب</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts">'+'<button id="stX">إغلاق</button></div>');
+ return '<div id="stkDiffBar" style="margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#f2eef0;border:1px solid #dccfd4;font-size:13px;font-weight:700">بيفحص المخزون…</div>'})()+'<div id="stkStaleBar" style="display:none;margin:0 0 8px;padding:9px 11px;border-radius:10px;background:#fdf3e3;border:1px solid #f0d9a8;font-size:13px;font-weight:700"></div><div class="big2" style="margin-bottom:8px"><span>مخزون قليل</span><b id="stLow">-</b></div><div class="acts" style="margin:8px 0"><button id="stReorder" class="gold">قائمة إعادة الطلب</button></div><div class="quick" id="stF" style="margin-bottom:8px"><button data-f="all" class="on">الكل</button><button data-f="low">قليل</button><button data-f="out">خلصان</button><button data-f="neg">سالب</button></div><input id="stQ" type="search" placeholder="ابحث بالاسم أو الرقم" autocomplete="off"><div id="stList" class="lkl"></div><div class="acts">'+'<button id="stX">إغلاق</button></div>');
+$("#stReorder").onclick=stReorderOpen;
 function draw(){var t=q.trim().toLowerCase(),_sv=function(p){return (p.st==null&&!stkOn(p.id))?null:stkVal(p)},rows=(P||[]).filter(function(p){var v=_sv(p);if(v==null)return flt==="all";if(flt==="low")return v>0&&v<=(SET.low||0);if(flt==="neg")return v<-0.005;if(flt==="out")return v>-0.005&&v<=0.005;return true}).filter(function(p){return !t||String(p.name).toLowerCase().indexOf(t)>=0||String(p.id).indexOf(t)>=0}).sort(function(a,b){var x=_sv(a),y=_sv(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return x-y});
 var c=stCount(),lo=document.getElementById("stLow");if(lo)lo.textContent=c.low+" قليل · "+c.out+" خلصان"+(c.neg?" · "+c.neg+" سالب (اتبيع أكتر من الرصيد)":"");
 var box=document.getElementById("stList");if(!box)return;
@@ -3442,7 +3502,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.622"
+var APP_VER="2026.12.07.623"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
