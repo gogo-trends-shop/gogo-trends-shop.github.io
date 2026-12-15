@@ -5,7 +5,7 @@
    already open (no skipWaiting, no forced reload), so a sale in progress is never
    interrupted; any cache failure is swallowed so the network path still works. */
 var VER="2026.12.07.624";
-var C="gogo-"+VER+"-t65304";
+var C="gogo-"+VER+"-t65533";
 var SHELL=["./","index.html","manifest.webmanifest","icon.svg"];
 self.addEventListener("install",function(e){
   e.waitUntil(caches.open(C).then(function(c){

@@ -3283,7 +3283,8 @@ function retReport(){
     function pmName(s){var k=String(s.pm||"cash");return PMN[k]||(k==="cash"?"كاش":k)}
     modal("المرتجعات",'<div class="rw-f" id="rwPer"><button type="button" data-p="d">اليوم</button><button type="button" data-p="w">آخر ٧ أيام</button><button type="button" data-p="m" class="on">الشهر ده</button><button type="button" data-p="r">فترة</button></div><div class="rw-f2"><label>من<input type="date" id="rwA"></label><label>إلى<input type="date" id="rwB"></label></div><select id="rwWhy" class="rw-sel"><option value="">كل الأسباب</option>'+RET_WHY.map(function(x){return '<option value="'+esc(x)+'">'+esc(x)+'</option>'}).join("")+'<option value="__none">بدون سبب (قبل التحديث)</option></select><div id="rwBody"></div><div class="acts"><button id="rwX">إغلاق</button></div>');
     var A=document.getElementById("rwA"),B=document.getElementById("rwB"),WS=document.getElementById("rwWhy");
-    A.value=from;B.value=to;
+    function setDates(a,b){from=a;to=b;A.value=a;B.value=b;try{A.dispatchEvent(new Event("input",{bubbles:true}));B.dispatchEvent(new Event("input",{bubbles:true}))}catch(_e){}try{arDates()}catch(_e){}}
+    setDates(from,to);
     function syncPer(){[].forEach.call(document.querySelectorAll("#rwPer button"),function(b){b.classList.toggle("on",b.getAttribute("data-p")===per)})}
     function render(){
       var L=sel().sort(function(a,b){return (+b.ts||0)-(+a.ts||0)}),tot=0,byPm={},byWhy={};
@@ -3298,9 +3299,9 @@ function retReport(){
       syncPer();
     }
     document.getElementById("rwPer").onclick=function(e){var b=e.target.closest("button");if(!b)return;per=b.getAttribute("data-p");
-      if(per==="d"){from=to=t0}else if(per==="w"){from=shift(t0,-6);to=t0}else if(per==="m"){from=monthRange(t0)[0];to=t0}else{from=A.value||monthRange(t0)[0];to=B.value||t0}
-      A.value=from;B.value=to;render()};
-    A.onchange=function(){per="r";from=A.value||from;to=B.value||to;if(from>to){var x=from;from=to;to=x;A.value=from;B.value=to}render()};
+      if(per==="d"){setDates(t0,t0)}else if(per==="w"){setDates(shift(t0,-6),t0)}else if(per==="m"){setDates(monthRange(t0)[0],t0)}else{setDates(A.value||monthRange(t0)[0],B.value||t0)}
+      render()};
+    A.onchange=function(){per="r";var a=A.value||from,b=B.value||to;if(a>b){var x=a;a=b;b=x}setDates(a,b);render()};
     B.onchange=A.onchange;
     WS.onchange=function(){why=WS.value;render()};
     document.getElementById("rwX").onclick=closeM;
