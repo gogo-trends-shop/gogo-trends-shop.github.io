@@ -3489,7 +3489,19 @@ $("#disc").addEventListener("input",function(){var v=numIn(this.value);if(!isNaN
 $("#dPrev").onclick=function(){repDay=shift(repDay,-1);report()};$("#dNext").onclick=function(){repDay=shift(repDay,1);report()};
 $("#days").addEventListener("click",function(e){var d=e.target.closest("[data-d]");if(d){repDay=d.dataset.d;report();$("#repPg").scrollTop=0}});
 function safeToReload(){try{if(typeof cart!=="undefined"&&cart&&cart.length)return false;if(typeof saving!=="undefined"&&saving)return false;if(typeof RS!=="undefined"&&RS&&RS.on)return false;if(typeof pend!=="undefined"&&pend)return false}catch(_e){}return true}
-$("#upd").onclick=function(){if(!safeToReload()){toast("فيه شغل مفتوح — اقفل الفاتورة الأول وبعدها اضغط تحديث");return}var go=function(){try{location.replace(location.pathname+"?u="+Date.now())}catch(_e){location.reload()}};if(!window.caches){go();return}caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}).then(function(){return navigator.serviceWorker.getRegistrations()}).then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}).then(go,go)};
+/* .625: تنضيف الكاش والتسجيلات محصور في تطبيق الكاشير نفسه — مش بيمسح كاش أو تسجيل تطبيقات تانية على نفس الأصل */
+function updPurge(){
+  var base=String(location.pathname||"/").replace(/[^/]*$/,"");
+  var pc=(window.caches?caches.keys().then(function(k){return Promise.all((k||[]).filter(function(x){return String(x).indexOf("gogo-")===0}).map(function(x){return caches.delete(x)}))}):Promise.resolve());
+  return pc.then(function(){
+    try{if(!navigator.serviceWorker||!navigator.serviceWorker.getRegistrations)return [];return navigator.serviceWorker.getRegistrations()}catch(e){return []}
+  }).then(function(r){
+    var list=(r||[]).filter(function(x){try{return new URL(x.scope).pathname===base}catch(e){return false}});
+    return Promise.all(list.map(function(x){try{return x.unregister()}catch(e){}}))
+  }).catch(function(){});
+}
+try{window.updPurge=updPurge}catch(_e){}
+$("#upd").onclick=function(){if(!safeToReload()){toast("فيه شغل مفتوح — اقفل الفاتورة الأول وبعدها اضغط تحديث");return}var go=function(){try{location.replace(location.pathname+"?u="+Date.now())}catch(_e){location.reload()}};updPurge().then(go,go)};
 $("#bkExp").onclick=backup;$("#bkNow").onclick=function(){var _b=$("#bkNow");if(_b){_b.disabled=true;_b.textContent="بيحفظ…"}
  var _done=function(){if(_b){_b.disabled=false;_b.textContent="احفظ نسخة"}};
  Promise.resolve(snapWrite(0)).then(function(r){return Promise.resolve(setMeta("lastBackup",Date.now())).then(function(){_done();try{checkBanner()}catch(_e){}try{snapRender()}catch(_e){}try{toast("اتعملت نسخة · "+r.n+" فاتورة")}catch(_e){}})}).catch(function(e){_done();try{checkBanner()}catch(_e){}try{toast("الحفظ فشل: "+String((e&&e.message)||e)+" — البانر فضل، جرّب تاني")}catch(_e){}});
@@ -3576,7 +3588,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.624"
+var APP_VER="2026.12.07.625"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
@@ -3656,7 +3668,7 @@ function updSafe(){
     return true;
   }catch(e){return false}
 }
-function updHard(){try{if(!window.caches)return Promise.resolve();return caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}).then(function(){try{return navigator.serviceWorker&&navigator.serviceWorker.getRegistrations?navigator.serviceWorker.getRegistrations():[]}catch(e){return[]}}).then(function(r){return Promise.all((r||[]).map(function(x){try{return x.unregister()}catch(e){}}))}).catch(function(){})}catch(e){return Promise.resolve()}}
+function updHard(){try{return (window.updPurge?window.updPurge():Promise.resolve())}catch(e){return Promise.resolve()}}
 function updBanner(txt,keep){try{var b=document.getElementById("updBn");if(!b){b=document.createElement("div");b.id="updBn";b.style.cssText="position:fixed;top:0;left:0;right:0;z-index:99996;background:#1c7a4a;color:#fff;padding:9px 12px;font-size:13px;font-weight:800;text-align:center;direction:rtl";document.body.appendChild(b)}b.textContent=txt;if(!keep&&!txt){b.parentNode.removeChild(b)}}catch(e){}}
 function updApply(){
   function _bnMsg(vv){var _un=0,_rj=0;try{_un=(+JSON.parse(localStorage.getItem("jpt-sync")||"{}").unsentN||0)}catch(_e){}try{_rj=(JSON.parse(localStorage.getItem("jpt-rej")||"[]")||[]).length}catch(_e){}var _g=String(__updD.why||"");if(/cart|receipt|dialog|touched|focus/.test(_g))return "نسخة جديدة ("+vv+") جاهزة — اقفل الفاتورة أو الإيصال الأول، وبعدها هيتحدّث لوحده";if(_un>0&&_rj>0)return "نسخة جديدة ("+vv+") جاهزة — فيه "+_un+" صف لسه ما اترفعش و"+_rj+" مرفوض. هيتحدّث أول ما يخلصوا";if(_un>0)return "نسخة جديدة ("+vv+") جاهزة — فيه "+_un+" صف لسه ما اترفعش. هيتحدّث أول ما يترفعوا";if(_rj>0)return "نسخة جديدة ("+vv+") جاهزة — فيه "+_rj+" عملية مرفوضة. هيتحدّث أول ما تتحل";return "نسخة جديدة ("+vv+") جاهزة — هيتحدّث أول ما يخلص اللي في إيدك"}
