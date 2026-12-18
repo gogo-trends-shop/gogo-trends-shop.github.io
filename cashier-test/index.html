@@ -264,6 +264,21 @@ h4{margin:6px 0 0;font-size:16px}
 .vrow .m small{display:block;font-size:11.5px;color:#7a5a63;line-height:1.5}
 .vrow .vadd{width:42px;height:38px;border:0;border-radius:10px;background:#7d3b46;color:#fff;font-size:20px;font-weight:900;line-height:1}
 
+#vgOv{position:fixed;inset:0;background:rgba(20,8,12,.55);z-index:99997;display:flex;align-items:center;justify-content:center;padding:16px}
+#vgOv .vgcard{background:#fff;border-radius:16px;width:100%;max-width:440px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+#vgOv .vghd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;background:#2c1115;color:#fff;font-weight:900;font-size:15px}
+#vgOv .vghd button{width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.16);color:#fff;font-size:20px;line-height:1}
+#vgOv .vlist{overflow-y:auto;background:#fff;padding:4px 0}
+#vgOv .vrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid #efdfe3;background:#fff}
+#vgOv .vrow:last-child{border-bottom:0}
+#vgOv .vsz{flex:0 0 auto;min-width:38px;text-align:center;padding:6px 8px;border-radius:9px;background:#f6eaed;color:#7d3b46;font-weight:900;font-size:13px}
+#vgOv .vrow .m{flex:1;min-width:0}
+#vgOv .vrow .m b{display:block;font-size:14px;line-height:1.4}
+#vgOv .vrow .m small{display:block;font-size:12px;color:#6b4a53;line-height:1.5;white-space:normal}
+#vgOv .vadd{flex:0 0 auto;width:44px;height:40px;border:0;border-radius:11px;background:#7d3b46;color:#fff;font-size:21px;font-weight:900;line-height:1}
+#vgOv .vgft{padding:10px 12px 12px;background:#fff;border-top:1px solid #efdfe3}
+#vgOv .vgft button{width:100%;padding:13px;border:0;border-radius:12px;background:#7d3b46;color:#fff;font:inherit;font-size:15px;font-weight:900}
+
 .qr .tb2{padding:8px 7px;font-size:13px}.qr{display:flex;gap:5px;flex-wrap:wrap}.qr input{flex:1 1 160px;min-width:120px}
 .qbtns{display:contents}
 @media(max-width:560px){.qr{gap:6px}.qr input{flex:1 1 100%;order:-1;min-width:0;font-size:15px}.qbtns{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px;width:100%}.qbtns::-webkit-scrollbar{display:none}.qbtns .tb2{flex:none}.chips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:6px}.chip{padding:5px 10px;font-size:12.5px}}.tb2{flex:none;padding:8px 10px;font-size:14px;white-space:nowrap;box-shadow:2px 2px 0 var(--ink)}
@@ -864,19 +879,24 @@ function gridClick(id,ev){
 function vgPick(key){
   var list=vgMembers(key);
   if(!list.length){toast("مفيش أصناف في المجموعة دي");return}
-  var open={};
-  function draw(){
-    var body=list.map(function(p){
+  var old=document.getElementById("vgOv");if(old)old.remove();
+  var w=document.createElement("div");w.id="vgOv";
+  function rows(){
+    return list.map(function(p){
       var q=qtyIn(p.id),st=(p.st!=null?stkVal(p):null);
-      return '<div class="vrow" data-v="'+p.id+'"><div class="m"><b>'+esc(vgLabel(p)||("#"+p.id))+'</b><small>'+esc(p.name||"")+' · '+fmt(p.price)+' ج'+(st!=null?(' · المخزون '+fmt(st)):'')+(q?(' · في الفاتورة '+q):'')+'</small></div><button type="button" class="vadd" data-a="'+p.id+'">+</button></div>';
+      return '<div class="vrow" data-v="'+p.id+'"><span class="vsz">'+esc(vgLabel(p)||("#"+p.id))+'</span><div class="m"><b>'+esc(p.name||"")+'</b><small>'+fmt(p.price)+' ج'+(st!=null?(' · المخزون '+fmt(st)):'')+(q?(' · في الفاتورة '+q):'')+'</small></div><button type="button" class="vadd" data-a="'+p.id+'">+</button></div>';
     }).join("");
-    return '<div class="vlist">'+body+'</div><div class="acts"><button id="vgDone" class="pri">تمام</button></div>';
   }
-  modal("اختار المقاس · "+esc(key),draw());
-  $("#box").querySelector(".bd").onclick=function(e){
-    var b=e.target.closest("[data-a]");
-    if(b){add(+b.getAttribute("data-a"));$("#box").querySelector(".bd").innerHTML=draw();return}
-    if(e.target.closest("#vgDone")){closeM()}
+  w.innerHTML='<div class="vgcard"><div class="vghd"><span>اختار المقاس · '+esc(key)+'</span><button type="button" id="vgX" aria-label="إغلاق">×</button></div><div class="vlist" id="vgList">'+rows()+'</div><div class="vgft"><button type="button" id="vgDone" class="pri">تمام</button></div></div>';
+  document.body.appendChild(w);
+  function close(){try{w.remove()}catch(_e){}}
+  w.onclick=function(e){if(e.target===w)close()};
+  w.querySelector("#vgX").onclick=close;
+  w.querySelector("#vgDone").onclick=close;
+  w.querySelector("#vgList").onclick=function(e){
+    var b=e.target.closest("[data-a]");if(!b)return;
+    add(+b.getAttribute("data-a"));
+    var l=w.querySelector("#vgList");if(l)l.innerHTML=rows();
   };
 }
 function drawCard(p,pos){if(p&&p.__vg)return drawGroup(p,pos);var q=qtyIn(p.id),im=img(p);return '<div class="card'+(q?" in":"")+'" data-id="'+p.id+'" style="'+pos+'"><div class="ph" style="'+(im?"background-image:url("+im+")":"")+'"><span class="no">#'+p.id+'</span><span class="qb">'+q+'</span><span class="pp">'+fmt(p.price)+' ج</span></div><div class="tx"><b>'+esc(p.name||"(بدون اسم)")+'</b></div></div>'}
@@ -3640,7 +3660,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.627"
+var APP_VER="2026.12.07.628"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
