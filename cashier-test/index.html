@@ -844,10 +844,17 @@ function vgKey(p){return String((p&&p.vg)||"").trim()}
 function vgLabel(p){var a=[];if(p&&p.vs)a.push(String(p.vs));if(p&&p.vc)a.push(String(p.vc));return a.join(" · ")}
 function vgMembers(key){var k=String(key||"");return P.filter(function(p){return p&&!p.off&&vgKey(p)===k})}
 function vgQty(list){var n=0;(list||[]).forEach(function(p){n+=qtyIn(p.id)});return n}
+function vgMinPrice(list){
+  var lo=null;(list||[]).forEach(function(p){var v=+p.price;if(p.price==null||String(p.price).trim()===""||isNaN(v))return;if(lo===null||v<lo)lo=v});
+  return lo;
+}
 function drawGroup(g,pos){
   var m=g.members[0],im=img(m),q=vgQty(g.members),n=g.members.length;
   var badge=n+" مقاس"+(n>2?"ات":"");
-  return '<div class="card vg" data-id="vg|'+esc(g.__vg)+'" style="'+pos+'"><div class="ph" style="'+(im?"background-image:url("+im+")":"")+'"><span class="no">#'+m.id+'</span><span class="qb">'+q+'</span><span class="pp">'+fmt(m.price)+' ج</span><span class="vgb">'+badge+'</span></div><div class="tx"><b>'+esc(g.__vg)+'</b><small class="vgs">'+esc(g.members.map(function(x){return vgLabel(x)||("#"+x.id)}).join(" · "))+'</small></div></div>';
+  var lo=vgMinPrice(g.members),same=g.members.every(function(x){return String(x.price)===(m.price==null?"":String(m.price))});
+  var priceTxt=(lo===null?"—":((same?"":"من ")+fmt(lo)));
+  var title=(m.name&&m.name!=="(بدون اسم)")?m.name:g.__vg;
+  return '<div class="card vg" data-id="vg|'+esc(g.__vg)+'" style="'+pos+'"><div class="ph" style="'+(im?"background-image:url("+im+")":"")+'"><span class="no">#'+m.id+'</span><span class="qb">'+q+'</span><span class="pp">'+priceTxt+' ج</span><span class="vgb">'+badge+'</span></div><div class="tx"><b>'+esc(title)+'</b><small class="vgs">'+esc(g.members.map(function(x){return vgLabel(x)||("#"+x.id)}).join(" · "))+'</small></div></div>';
 }
 function gridClick(id,ev){
   var s=String(id||"");
@@ -3633,7 +3640,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.626"
+var APP_VER="2026.12.07.627"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
