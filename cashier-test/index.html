@@ -564,7 +564,7 @@ if(document.body)show();else document.addEventListener("DOMContentLoaded",show)}
       </div>
       <div id="costWarn"></div>
       <h4>تقرير الأرباح</h4>
-<div class="rpbar"><button class="pdb on" data-p="d">يوم</button><button class="pdb" data-p="m">شهر</button><button class="pdb" data-p="y">سنة</button><button class="pdb" data-p="r">فترة</button><input type="date" id="rpA" title="من تاريخ" aria-label="من تاريخ" placeholder="من"><input type="date" id="rpB" title="إلى تاريخ" aria-label="إلى تاريخ" placeholder="إلى"><button id="rpSort">الترتيب: الأرباح</button><button id="rpPrint">اطبع القائمة ورقة A4</button></div>
+<div class="rpbar"><button class="pdb on" data-p="d">يوم</button><button class="pdb" data-p="m">شهر</button><button class="pdb" data-p="y">سنة</button><button class="pdb" data-p="r">فترة</button><input type="date" id="rpA" title="من تاريخ" aria-label="من تاريخ" placeholder="من"><input type="date" id="rpB" title="إلى تاريخ" aria-label="إلى تاريخ" placeholder="إلى"><button id="rpSort">الترتيب: الأرباح</button><button id="rpPrint">اطبع القائمة ورقة A4</button><button id="diagBtn" class="gold">تصدير تشخيصي (قراءة فقط)</button></div>
 <div id="rpArea"><div class="rpbar2"><span id="rpWhen"></span><span id="rpTot"></span><span id="rpWho"></span></div><div class="rpw"><table id="rpT"><thead><tr><th>رقم المادة</th><th>الباركود</th><th>اسم المادة</th><th>السعر الفردي</th><th>الكمية المباعة</th><th>السعر الكلي</th><th>ملاحظة</th><th>الربح</th><th>التصنيف</th><th>الوحدة</th><th>التاريخ</th></tr></thead><tbody></tbody><tfoot><tr><td colspan="5">مجموع البيع</td><td id="rpSumT">0</td><td>مجموع الأرباح</td><td id="rpSumP">0</td><td colspan="3"></td></tr></tfoot></table></div></div>
 <h4>الخزنة</h4><div id="drw"></div><h4>طرق الدفع</h4><div id="pmx" class="pmx"></div>
       <h4>فواتير اليوم</h4>
@@ -2561,6 +2561,52 @@ function expSel(a,b){return getAll("sales").then(function(all){all=psApply((all|
 function expName(base,a,b){return base+((a||b)?("-"+(a||"البداية")+"_"+((b||dayKey()).replace(/^(\d+)-(\d+)-(\d+)$/,"$1-$2-$3"))):("-all-"+dayKey()))}
 function expRange(cb){modal("تصدير · اختار المدى",'<div class="sm" style="margin-bottom:8px">سيبه فاضي = كل التاريخ</div><div class="g"><label>من تاريخ</label><input id="exF" type="date"><label>إلى تاريخ</label><input id="exT" type="date"></div><div class="acts"><button id="exAll" class="gold">كل التاريخ</button><button id="exGo" class="pri">صدّر</button><button id="exX">إلغاء</button></div>');$("#exX").onclick=closeM;$("#exAll").onclick=function(){closeM();cb("","")};$("#exGo").onclick=function(){var f=($("#exF").value||"").trim(),g=($("#exT").value||"").trim();if(f&&g&&f>g){toast("تاريخ البداية بعد النهاية — ظبط التاريخ");return}closeM();cb(f,g)}}
 function expStat(s,on){return s.void?"ملغية":(s.rev?"نسخة قديمة":(!on?"مكرر":(s.ret?(s.mode==="exchange"?"استبدال":"مرتجع"):"تم")))}
+/* .631: تصدير تشخيصي — قراءة فقط. بيطلّع ملف CSV واحد فيه الأربع قوايم اللي محتاجة قرار، من غير أي تعديل على البيانات. */
+function diagCsvCell(v){var s=String(v==null?"":v);if(/^[\s]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+function diagExport(){
+  if(staleBlock("التصدير التشخيصي"))return;
+  getAll("sales").then(function(all){
+    all=(all||[]).filter(function(x){return x&&!x.rev});
+    var L=[],c=diagCsvCell;
+    function row(){return [].slice.call(arguments).map(c).join(",")}
+    L.push(row("تقرير تشخيصي — قراءة فقط"));
+    L.push(row("نسخة البرنامج",APP_VER));
+    L.push(row("تاريخ التصدير",fdt(Date.now())));
+    L.push(row("عدد الفواتير على الجهاز",all.length));
+    L.push("");
+    // 1) duplicate invoice numbers
+    var byNo={};
+    all.forEach(function(s){if(s.no!=null&&String(s.no)!==""){var k=String(s.no);(byNo[k]=byNo[k]||[]).push(s)}});
+    var dups=Object.keys(byNo).filter(function(k){return byNo[k].length>1});
+    L.push(row("١) فواتير بأرقام مكررة",dups.length+" رقم"));
+    L.push(row("الرقم","عدد الصفوف","التواريخ","الإجمالي","الحالة","مرتجع/بيع"));
+    dups.forEach(function(k){var g=byNo[k],t=0;g.forEach(function(s){t+=Math.abs(+s.total||0)});L.push(row(k,g.length,g.map(function(s){return s.day||""}).join(" | "),Math.round(t*100)/100,g.map(function(s){return s.void?"ملغية":"سارية"}).join(" | "),g.map(function(s){return s.ret?"مرتجع":"بيع"}).join(" | ")))});
+    L.push("");
+    // 2) invoices with an unknown purchase cost
+    function missCost(s){var miss=[];(s.items||[]).forEach(function(l){var p=byId[l.id];var has=(l.cs!=null)||(p&&p.cost!=null&&String(p.cost).trim()!==""&&!isNaN(+p.cost));if(!has)miss.push(String(l.name||"")+" #"+l.id)});return miss}
+    var nc=[];
+    all.forEach(function(s){if(s.void||!s.items)return;var m=missCost(s);if(m.length)nc.push({s:s,m:m})});
+    L.push(row("٢) فواتير فيها أصناف من غير سعر شراء","الربح معلّم غير محسوب عليها","عدد",nc.length));
+    L.push(row("رقم الفاتورة","التاريخ","الإجمالي","أصناف من غير تكلفة"));
+    nc.forEach(function(o){L.push(row(o.s.no||o.s.id,o.s.day||"",Math.round((+o.s.total||0)*100)/100,o.m.join(" | ")))});
+    L.push("");
+    // 3) rejected rows (kept on the device, never deleted by this report)
+    var R=[];try{R=(typeof REJ!=="undefined"&&REJ&&REJ.length)?REJ:(JSON.parse(localStorage.getItem("jpt-rej")||"[]")||[])}catch(_e){R=[]}
+    L.push(row("٣) صفوف رفضها السيرفر","عدد",R.length));
+    L.push(row("المفتاح","رقم الفاتورة","آخر محاولة","سبب الرفض كما هو"));
+    R.forEach(function(x){L.push(row(x.k,x.n,x.u?fdt(x.u):"",x.r||""))});
+    L.push("");
+    // 4) آجل without a customer
+    var ncu=all.filter(function(s){return !s.void&&(+s.dbt||0)>0.005&&!s.cid});
+    L.push(row("٤) فواتير فيها آجل من غير عميل","عدد",ncu.length));
+    L.push(row("رقم الفاتورة","التاريخ","مبلغ الآجل","الإجمالي","الأصناف"));
+    ncu.forEach(function(s){L.push(row(s.no||s.id,s.day||"",Math.round((+s.dbt||0)*100)/100,Math.round((+s.total||0)*100)/100,(s.items||[]).map(function(l){return l.name+" x"+l.q}).join(" | ")))});
+    L.push("");
+    L.push(row("ملاحظة","التقرير ده قراءة فقط — مفيش أي صف اتعدل أو اتمسح."));
+    dl("gogo-diag-"+dayKey()+"-"+Date.now().toString().slice(-5)+".csv",new Blob(["\ufeff"+L.join("\r\n")],{type:"text/csv"}));
+    try{toast("اتصدّر التقرير التشخيصي — قراءة فقط")}catch(_e){}
+  });
+}
 function csv(a,b){expSel(a,b).then(function(list){list.sort(function(x,y){return (x.s.ts||0)-(y.s.ts||0)});var L=["رقم الفاتورة,التاريخ,الوقت,عدد القطع,الإجمالي,الحالة,ملغية,طريقة الدفع,الأصناف,الربح,تكلفة ناقصة"];list.forEach(function(r){var s=r.s,m=r.on,d=new Date(s.ts),n=0;(s.items||[]).forEach(function(l){n+=Math.abs(l.q)});var st=expStat(s,m);L.push([sn(s),s.day,pad(d.getHours())+":"+pad(d.getMinutes()),m?n:0,m?Math.round((+s.total||0)*100)/100:0,st,(s.void?"نعم":""),(s.ret&&s.mode==="exchange"?"رصيد":(PMN[s.pm||"cash"]||"")),'"'+(s.items||[]).map(function(l){return l.name+" x"+l.q}).join(" | ").replace(/"/g,'""')+'"',m?profitOf([s]).tot.toFixed(2):"0.00",profitOf([s]).unk?"نعم":""].join(","))});dl(expName("gogo-sales",a,b)+".csv",new Blob(["\ufeff"+L.join("\r\n")],{type:"text/csv"}));toast("اتصدّر "+list.length+" فاتورة")})}
 function closeUnsentAll(){try{var a=LS.drawer||[];for(var i=0;i<a.length;i++){var r=a[i];if(r&&!r.del&&r.close&&(+r.u||0)>(+S.pu||0))return true}return false}catch(e){return false}} function checkBanner(){getMeta("lastBackup",0).then(function(t){getAll("sales").then(function(sa){var n=(sa||[]).length,old=isOwner()&&n>0&&Date.now()-(t||0)>864e5;var cu=closeUnsentAll();var sp=document.querySelector("#banner span");if(sp)sp.textContent=cu?"فيه إقفال يوم لسه ما اترفعش للسيرفر":(t?"آخر نسخة أقدم من يوم":"لسه ماعملتش نسخة احتياطية");$("#banner").classList.toggle("on",cu||(old&&!_bkxDis()))})})}
 function _bkxDis(){try{return localStorage.getItem("jpt-bkx")===dayKey(new Date())}catch(e){return false}}
@@ -3401,7 +3447,7 @@ seqNext().then(function(n){var now=Date.now(),items=[];rows.forEach(function(r){
 var rec={id:n,ts:now,day:dayKey(new Date(now)),ret:1,of:s.no||String(s.id),mode:mode,items:items,disc:0,total:-_rv.goods,pm:((document.getElementById("rtPm")||{}).value||s.pm||"cash"),paid:0,shop:s.shop||SET.name,phone:s.phone||SET.phone,foot:s.foot||SET.foot,by:SESS.uid,bn:SESS.name,rwhy:_rwy};if(cid){rec.cid=cid;rec.cn=s.cn}if(dbr>0)rec.dbr=dbr;if(dal)rec.dal=dal;if(dob>0.005)rec.dob=dob;if(_xcr>0.005){rec.xc=Math.round(_xcr*100)/100;rec.xcp=1}
 var _sp2=null;return tx(["sales","meta","stk","products"],"readwrite",function(tr){tr.objectStore("sales").put(rec);tr.objectStore("meta").put({k:"seq",v:n});_sp2=stkPrepTx(tr,rec.items,"بيع/مرتجع",rec.no||n)}).then(function(){stkAfter(_sp2);return rec})}).then(function(rec){saveDone();logIt(rec.ret?"مرتجع":"فاتورة بيع","#"+rec.id+" · "+fmt(rec.total)+" ج"+(rec.rwhy?" · "+rec.rwhy:""));if(_xcr>0.005)addXC(_xcr,rec);refreshAll();try{invRender()}catch(e){}showSale(rec,"ret")}).catch(function(e){saving=false;saveFail("فاتورة المرتجع",e)})});return}
 draw()}})}
-$("#rtBtn").onclick=retFind;$("#xcx").onclick=function(){if(xcr>0){xcr=0;xcid=null;renderCart()}else xcPick()};xrow();
+$("#rtBtn").onclick=retFind;try{if($("#diagBtn"))$("#diagBtn").onclick=diagExport}catch(_e){}$("#xcx").onclick=function(){if(xcr>0){xcr=0;xcid=null;renderCart()}else xcPick()};xrow();
 /* held invoices (kept on this device) */
 var held=[];try{held=(JSON.parse(localStorage.getItem("jpt-held")||"[]")||[]).filter(function(x){return x&&x.key&&!x.del&&Array.isArray(x.cart)&&x.cart.length>0})}catch(e){held=[]}
 var heldDelKeys=[];
@@ -3663,7 +3709,7 @@ document.addEventListener("click",function(e){try{var b=e.target&&e.target.close
 setTimeout(function(){try{pmFillSelects();pmTogRender()}catch(e){}},700);
 setTimeout(function(){try{pmTogRender();pmFillSelects()}catch(e){}},2500);
 setInterval(function(){try{if(document.getElementById("pmTog")&&!document.getElementById("pmTog").children.length)pmTogRender()}catch(e){}},2000);
-var APP_VER="2026.12.07.630"
+var APP_VER="2026.12.07.631"
 try{window.APP_VER=APP_VER}catch(_){};
 var VER_URL="https://gogo-trends-shop.github.io/cashier-test/get/ver.json";
 var GET_URL="https://gogo-trends-shop.github.io/get/";
